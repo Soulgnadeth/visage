@@ -38,6 +38,8 @@ Tags in brackets trace each task to requirements.
   Done when: one engine is chosen and noted in `architecture.md`.
   Done (2026-12-09): chose InsightFace `buffalo_s` (SCRFD-500M + MobileFaceNet 512-d): 20 faces 1.4 s vs 14.7 s for `buffalo_l`; same/different separation 0.7097 vs ≤ 0.038. Noted in `architecture.md` AD-01 (and AD-13); `VISAGE_MODEL_NAME` updated. Comparison: `eval/results/t009_model_comparison.txt`.
 
+**Phase 1 review (2026-12-10): PASS.** Spikes and results committed; NFR-001 met (≤1.2 s worst case on the ≤1600 px copy); AD-01/AD-13 documented; threshold 0.45 still provisional (T-060/T-061).
+
 ## Phase 2 — Backend foundation
 - [x] **T-010** Implement `core/config.py` loading `.env`. 
   Done when: values are read in a small test.
@@ -74,6 +76,8 @@ Tags in brackets trace each task to requirements.
   Done (2026-12-10): `backend/tests/fake_engine.py` — `FakeFaceEngine` (`FaceEngine` subclass, preset faces or one centered face, 512-d one-hot embeddings) + `one_hot_embedding()`; used by the API tests (`tests/api/test_health.py`, `test_static_and_cors.py`). 3 tests in `tests/unit/test_fake_engine.py` pass; ruff clean.
 
 **Phase 2 exit:** `/health` OK, tables created, tests green. Verified (60 tests pass, real-model smoke OK).
+
+**Phase 2 review (2026-12-10): PASS.** Tests/ruff green; real `buffalo_s` startup OK; errors/DB/models align with §4–§5. Open: NFR-012 inference-time logging (Phase 4), httpx/starlette testclient deprecation (Phase 10), Q-01..Q-09. Storage tree in `architecture.md` aligned to the backend-relative contract.
 
 ## Phase 3 — Gallery API (persons and references)
 - [ ] **T-021** Implement `GalleryIndex` (build matrix from DB, `invalidate`, `match` with max-per-person, threshold, greedy one-to-one). [FR-005, Q-01, E-04, AD-08]

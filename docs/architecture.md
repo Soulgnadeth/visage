@@ -176,9 +176,14 @@ visage/
 │   │   ├── unit/                     # gallery_index, image_utils, matching rules
 │   │   ├── api/                      # endpoint tests with fake FaceEngine
 │   │   └── fixtures/                 # small sample images
-│   └── scripts/
-│       ├── evaluate.py               # accuracy metrics on eval/ dataset
-│       └── cleanup_orphans.py
+│   ├── scripts/
+│   │   ├── evaluate.py               # accuracy metrics on eval/ dataset
+│   │   └── cleanup_orphans.py
+│   └── storage/                      # runtime data, git-ignored (paths relative to backend/)
+│       ├── visage.db
+│       ├── uploads/                  # analysis images
+│       ├── thumbs/                   # analysis + reference thumbnails
+│       └── references/               # reference photos / face crops, by person id
 ├── frontend/
 │   ├── package.json
 │   ├── vite.config.ts                # dev proxy /api and /media → :8000
@@ -194,11 +199,6 @@ visage/
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types
 │       └── assets/
-├── storage/                          # runtime data, git-ignored
-│   ├── visage.db
-│   ├── uploads/                      # analysis images
-│   ├── thumbs/                       # analysis + reference thumbnails
-│   └── references/                   # reference photos / face crops, by person id
 └── eval/
     ├── README.md                     # how the test set was built, sources, licenses
     ├── data/                         # test images (not committed if licensed)
@@ -377,8 +377,9 @@ erDiagram
 | `max_faces` | 50 | read-only in MVP |
 
 ### 5.3 File storage layout
+Relative to the `backend/` folder (the run directory; `VISAGE_STORAGE_DIR` also resolves there):
 ```
-storage/
+backend/storage/
   visage.db
   uploads/{uuid}.jpg            # analysis image (re-encoded, EXIF applied)
   thumbs/a_{uuid}.jpg           # analysis thumbnail (≈ 320 px)
