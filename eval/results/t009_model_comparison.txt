@@ -1,0 +1,22 @@
+T-009 — engine comparison (buffalo_l vs buffalo_s), CPU
+Date: 2026-12-09; times = median of 3 app.get runs on <=1600 px copy (12 MP 4:3 input).
+Accuracy = cosine similarity on eval/data portraits.
+
+== buffalo_l ==
+   1 faces:    1353 ms  (detected 1)
+   5 faces:    3453 ms  (detected 5)
+  20 faces:   14747 ms  (detected 20)
+  dim=512
+  same person (Obama 2012 vs 2009): 0.7624
+  different   (Obama 2012 vs Biden): -0.0709
+  different   (Obama 2009 vs Biden): -0.0244
+
+== buffalo_s ==
+   1 faces:     169 ms  (detected 1)
+   5 faces:     284 ms  (detected 5)
+  20 faces:    1366 ms  (detected 20)
+  dim=512
+  same person (Obama 2012 vs 2009): 0.7097
+  different   (Obama 2012 vs Biden): -0.0552
+  different   (Obama 2009 vs Biden): 0.0380
+

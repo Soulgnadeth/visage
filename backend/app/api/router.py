@@ -1,0 +1,8 @@
+"""Aggregates the v1 routers; mounted under `/api/v1` in `main.py`."""
+
+from fastapi import APIRouter
+
+from app.api.v1 import health
+
+api_router = APIRouter()
+api_router.include_router(health.router, tags=["health"])

@@ -1,0 +1,12 @@
+T-007 — cosine similarity of ArcFace embeddings (buffalo_l, 512-d)
+Date: 2026-12-09
+Images: eval/data/t007_obama_2012.jpg, t007_obama_2009.jpg, t007_biden_2021.jpg
+
+same person   Obama 2012 vs Obama 2009 :  0.7624
+different     Obama 2012 vs Biden 2021 : -0.0709
+different     Obama 2009 vs Biden 2021 : -0.0244
+
+First threshold guess: 0.45 (the provisional Q-03 default) lies between the
+lowest same-person score (0.7624) and the highest different-person score
+(-0.0244). This small sample supports 0.45; final value comes from the
+evaluation sweep (T-060, T-061).

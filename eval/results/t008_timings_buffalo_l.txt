@@ -1,0 +1,28 @@
+T-008 — inference timing (buffalo_l, CPU; detection + recognition modules only)
+Date: 2026-12-09; resized = median of 3 runs; detection + embedding only (no decode).
+AD-07 resize: long side <= 1600 px.
+Full-resolution baseline measured once for the 20-face case only.
+
+  MP faces detected   full ms resized ms  <=10 s
+   1     1        1       n/a       1740     yes
+   1     5        5       n/a       3988     yes
+   1    20       20     14823      12855      NO
+   4     1        1       n/a       1306     yes
+   4     5        5       n/a       7116     yes
+   4    20       20     26881      15648      NO
+   8     1        1       n/a       1514     yes
+   8     5        5       n/a       4136     yes
+   8    20       20     12181      13838      NO
+  12     1        1       n/a       1377     yes
+  12     5        5       n/a       3962     yes
+  12    20       20     11798      12304      NO
+
+Diagnosis (2026-12-09):
+- Detection alone at 1600 px with 20 faces: ~0.8 s. Per-face recognition dominates.
+- Per-face recognition: ~0.6-0.7 s; 20 faces ~13-14 s. Batching 20 into one session.run: 13.4 s (no gain).
+- ONNX Runtime intra_op threads 1/2/4: 17.3 / 13.0 / 14.5 s for a batch of 20 (no meaningful gain).
+- CPU: Intel Core i5-2410M, 2 cores / 4 threads, 2.3 GHz (2011 laptop CPU).
+- Resizing below 1600 px cannot fix this: it lowers detection time but not per-face recognition.
+- Outcome: 1 and 5 faces meet <= 10 s; 20 faces do NOT on this machine (12-15 s).
+- Mitigation (T-009): test a lighter recognition model (buffalo_s / MobileFaceNet) behind
+  FaceEngine, or document the hardware limit.

@@ -24,10 +24,18 @@ htmlcov/
 models/
 *.onnx
 
+# Evaluation images (licensed, never committed)
+eval/data/
+
 # Node / frontend
 node_modules/
 dist/
 *.local
+
+# Local tooling (never committed)
+.agents/
+.claude/
+hooks/
 
 # OS / editor
 .DS_Store

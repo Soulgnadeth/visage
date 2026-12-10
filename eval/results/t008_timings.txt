@@ -1,0 +1,18 @@
+T-008 — inference timing (buffalo_s, CPU; detection + recognition modules only)
+Date: 2026-12-09; resized = median of 3 runs; detection + embedding only (no decode).
+AD-07 resize: long side <= 1600 px.
+Full-resolution baseline measured once for the 20-face case only.
+
+  MP faces detected   full ms resized ms  <=10 s
+   1     1        1       n/a        130     yes
+   1     5        5       n/a        322     yes
+   1    20       20       966        955     yes
+   4     1        1       n/a        128     yes
+   4     5        5       n/a        306     yes
+   4    20       20      1132       1191     yes
+   8     1        1       n/a        173     yes
+   8     5        5       n/a        367     yes
+   8    20       20      1103       1106     yes
+  12     1        1       n/a        167     yes
+  12     5        5       n/a        410     yes
+  12    20       20      1510       1155     yes

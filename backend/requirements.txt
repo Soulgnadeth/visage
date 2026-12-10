@@ -1,0 +1,14 @@
+# Backend dependencies (T-002)
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+SQLAlchemy>=2.0,<3.0
+pydantic>=2.7,<3.0
+pydantic-settings>=2.3,<3.0
+Pillow>=10.3,<13.0
+numpy>=1.26,<3.0
+onnxruntime>=1.18,<2.0
+insightface>=0.7.3,<0.8
+python-multipart>=0.0.9,<1.0
+pytest>=8.2,<9.0
+httpx>=0.27,<1.0
+ruff>=0.5,<1.0

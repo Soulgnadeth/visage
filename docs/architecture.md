@@ -53,7 +53,7 @@ sequenceDiagram
 
 | ID | Decision | Rationale / trade-off |
 |---|---|---|
-| AD-01 | Use **InsightFace `buffalo_l`** (SCRFD detector + ArcFace 512-d embeddings) on **ONNX Runtime CPU**. | Strong accuracy, no GPU needed, handles many faces per image. Pretrained weights are for non-commercial research, which fits a study project. Fallback if install is hard on Windows: `face_recognition` (dlib) or `facenet-pytorch`. |
+| AD-01 | Use **InsightFace `buffalo_s`** (SCRFD-500M detector + MobileFaceNet 512-d embeddings) on **ONNX Runtime CPU**. | Chosen in T-009: 20 faces in ~1.4 s vs ~14.7 s for `buffalo_l` on the i5-2410M test machine, while same/different-person separation stayed strong (0.71 vs ≤ 0.04). Pretrained weights are for non-commercial research, which fits a study project. Fallback if install is hard on Windows: `face_recognition` (dlib) or `facenet-pytorch`. |
 | AD-02 | **Face engine behind an interface** (`FaceEngine`). | Satisfies NFR-009; lets you compare models in the evaluation. |
 | AD-03 | Store embeddings as **float32 BLOBs in SQLite**; search by **brute-force cosine similarity** on a NumPy matrix cached in memory. | Gallery is small (A-07); no vector DB needed. Cache is rebuilt after any gallery change. Requires **one backend worker process**. |
 | AD-04 | Store images on **disk**, only paths in the DB. | Keeps the DB small and fast; easy deletion (NFR-004). |
@@ -65,6 +65,7 @@ sequenceDiagram
 | AD-10 | Schema created at startup (`create_all`) in MVP; Alembic can be added later. | Less setup for a small project. |
 | AD-11 | SQLite pragmas: `foreign_keys=ON`, `journal_mode=WAL`. | Cascade deletes work; reads are not blocked by writes. |
 | AD-12 | Uploaded files served through a **static `/media` mount** using random UUID file names. | Simple for localhost use; no path input from users (NFR-006). |
+| AD-13 | Load InsightFace with `allowed_modules=["detection", "recognition"]`. | Landmark/genderage models are unused by Visage and add per-face latency (T-008). |
 
 ### 1.4 Technology list
 

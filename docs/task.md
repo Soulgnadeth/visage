@@ -8,53 +8,72 @@ Tags in brackets trace each task to requirements.
 ---
 
 ## Phase 0 — Project setup
-- [ ] **T-001** Create the repo with the folder layout from `architecture.md` §3 and a `.gitignore` (storage, `.env`, `node_modules`, venv, model files).
+- [x] **T-001** Create the repo with the folder layout from `architecture.md` §3 and a `.gitignore` (storage, `.env`, `node_modules`, venv, model files).
   Done when: structure exists and first commit is made.
-  Status (2026-12-09): folder layout, `.gitignore`, and `git init` done; first commit pending → not ticked.
-- [ ] **T-002** Create the Python 3.11+ virtual environment and a `requirements.txt` with the backend libraries (FastAPI, Uvicorn, SQLAlchemy, Pydantic v2, pydantic-settings, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx, Ruff).
+  Done (2026-12-09): structure + `.gitignore` + first commit `1cb31ab`.
+- [x] **T-002** Create the Python 3.11+ virtual environment and a `requirements.txt` with the backend libraries (FastAPI, Uvicorn, SQLAlchemy, Pydantic v2, pydantic-settings, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx, Ruff).
   Done when: install succeeds on your machine.
-- [ ] **T-003** Scaffold the Vue 3 + TypeScript app with Vite, Vue Router, Pinia, ESLint, Prettier, Vitest.
+  Done (2026-12-09): all 13 libraries installed into `.venv` (CPython 3.12.13); insightface 0.7.3 wheel built from source; `pip check` clean; all imports verified.
+- [x] **T-003** Scaffold the Vue 3 + TypeScript app with Vite, Vue Router, Pinia, ESLint, Prettier, Vitest.
   Done when: dev server shows the default page.
-- [ ] **T-004** Add `.env.example` (DB path, storage dir, max upload MB, max faces, model name, CORS origin).
+  Done (2026-12-09): Vite 8.4.2 scaffold with Vue 3.5, TS 6, vue-router 5, Pinia 4, ESLint 10, Prettier 3.10, Vitest 5.1; `npm run build`, `npm run lint`, `npm test` pass; dev server serves the default page at :5173.
+- [x] **T-004** Add `.env.example` (DB path, storage dir, max upload MB, max faces, model name, CORS origin).
   Done when: all settings are listed and documented.
-- [ ] **T-005** Write the first README section: prerequisites, run commands, ethics notice draft (NFR-005, NFR-008).
+  Done (2026-12-09): `backend/.env.example` with `VISAGE_DB_PATH`, `VISAGE_STORAGE_DIR`, `VISAGE_MAX_UPLOAD_MB`, `VISAGE_MAX_FACES`, `VISAGE_MODEL_NAME`, `VISAGE_CORS_ORIGIN`; each documented with defaults. `.env` stays ignored.
+- [x] **T-005** Write the first README section: prerequisites, run commands, ethics notice draft (NFR-005, NFR-008).
   Done when: a fresh clone can follow it to start both servers (finish in Phase 10).
+  Done (2026-12-09): `README.md` v0.1 — prerequisites (Python 3.11+, Node 20+, Windows C++ build tools), 5-step setup/run (both servers), `.env` copy, ethics notice draft, first-run model-download note. Fresh-clone check deferred to Phase 10 (backend app not implemented yet).
 
 ## Phase 1 — Face engine spike (de-risk first)
-- [ ] **T-006** Run a standalone experiment: load the model, detect faces in 3 sample photos, print boxes and embedding size. [NFR-009]
+- [x] **T-006** Run a standalone experiment: load the model, detect faces in 3 sample photos, print boxes and embedding size. [NFR-009]
   Done when: faces found and embeddings have the expected dimension (512).
-- [ ] **T-007** Compare two photos of the same person and two of different people; record cosine similarities. [Q-03]
+  Done (2026-12-09): `backend/scripts/spike_t006.py`; `buffalo_l` downloaded/loaded on CPU. `t1.jpg` (1280×886) → 6 faces, det_score 0.87–0.92, all embeddings 512-d. Bundled masked/tight-crop images returned 0 faces (expected).
+- [x] **T-007** Compare two photos of the same person and two of different people; record cosine similarities. [Q-03]
   Done when: same-person scores are clearly higher than different-person scores; note a first threshold guess.
-- [ ] **T-008** Measure time per image at 1–12 MP with 1, 5, 20 faces; test the ≤ 1600 px resize idea. [NFR-001, AD-07]
+  Done (2026-12-09): 3 Commons portraits (Obama 2009 + 2012, Biden 2021). Same person 0.7624; different −0.0709 / −0.0244. Provisional threshold 0.45 sits between; recorded in `eval/results/t007_similarities.txt`, sources/licenses in `eval/README.md`.
+- [x] **T-008** Measure time per image at 1–12 MP with 1, 5, 20 faces; test the ≤ 1600 px resize idea. [NFR-001, AD-07]
   Done when: timings are recorded and meet ≤ 10 s; otherwise adjust the resize size.
-- [ ] **T-009** If install or speed fails, try the fallback model and decide. [Risk table]
+  Done (2026-12-09): with the chosen `buffalo_s`, every combination of 1/4/8/12 MP × 1/5/20 faces runs in ≤ 1.2 s on the AD-07 ≤1600 px copy. `buffalo_l` baseline (12–15 s for 20 faces) kept in `eval/results/t008_timings_buffalo_l.txt`.
+- [x] **T-009** If install or speed fails, try the fallback model and decide. [Risk table]
   Done when: one engine is chosen and noted in `architecture.md`.
+  Done (2026-12-09): chose InsightFace `buffalo_s` (SCRFD-500M + MobileFaceNet 512-d): 20 faces 1.4 s vs 14.7 s for `buffalo_l`; same/different separation 0.7097 vs ≤ 0.038. Noted in `architecture.md` AD-01 (and AD-13); `VISAGE_MODEL_NAME` updated. Comparison: `eval/results/t009_model_comparison.txt`.
 
 ## Phase 2 — Backend foundation
-- [ ] **T-010** Implement `core/config.py` loading `.env`. 
+- [x] **T-010** Implement `core/config.py` loading `.env`. 
   Done when: values are read in a small test.
-- [ ] **T-011** Implement logging with request duration. [NFR-012]
+  Done (2026-12-10): `backend/app/core/config.py` — pydantic-settings `Settings`, `VISAGE_` prefix, `backend/.env`, defaults matching `.env.example`; 3 tests in `tests/unit/test_config.py` pass.
+- [x] **T-011** Implement logging with request duration. [NFR-012]
   Done when: each request logs method, path, status, ms.
-- [ ] **T-012** Implement the error classes and global handlers with the common error shape and codes. 
+  Done (2026-12-10): `backend/app/core/logging.py` — `setup_logging()` (root stream handler) and pure-ASGI `RequestLoggingMiddleware` logging `METHOD PATH -> status ms`; failures log `-> 500 ms` with traceback. 2 tests in `tests/unit/test_logging.py` pass; wire `setup_logging()` + middleware in `main.py` (T-018).
+- [x] **T-012** Implement the error classes and global handlers with the common error shape and codes. 
   Done when: a test raises each error and sees the correct HTTP status and code.
-- [ ] **T-013** Implement DB session, SQLite pragmas (foreign keys, WAL), and `init_db`. [AD-11]
+  Done (2026-12-10): `backend/app/core/errors.py` — `ApiError` base + 10 subclasses covering every documented code (400–503), `error_payload()` shape `{error:{code,message,details?}}`, handlers for domain errors, request validation, `HTTPException` and unhandled exceptions, plus `register_exception_handlers()` (to wire in `main.py`, T-018). 15 tests in `tests/unit/test_errors.py` pass; ruff clean.
+- [x] **T-013** Implement DB session, SQLite pragmas (foreign keys, WAL), and `init_db`. [AD-11]
   Done when: pragmas confirmed by a test.
-- [ ] **T-014** Implement the five SQLAlchemy models with constraints, indexes, and cascade rules from `architecture.md` §5. 
+  Done (2026-12-10): `backend/app/db/` — `base.py` (`Base`), `session.py` (`make_engine()` with `foreign_keys=ON` + `journal_mode=WAL`, relative paths resolved against `backend/`, `SessionLocal`, `get_db`, single-worker friendly), `init_db.py` (`create_all`; seeding is T-015). 3 tests in `tests/unit/test_db.py` pass; ruff clean.
+- [x] **T-014** Implement the five SQLAlchemy models with constraints, indexes, and cascade rules from `architecture.md` §5. 
   Done when: tables are created; deleting a person cascades to references and nulls `faces.person_id` (test).
-- [ ] **T-015** Seed default settings (`match_threshold`, `max_upload_mb`, `max_faces`). 
+  Done (2026-12-10): `backend/app/models/` — `Person` (NOCASE unique name, category CHECK), `ReferenceImage`, `Analysis` (checks + created_at index), `Face` (label_status CHECK, FK cascades), `Setting` (key/value); `models/__init__.py` registers all tables for `create_all`. 6 tests in `tests/unit/test_models.py` pass (tables, person/analysis cascades, case-insensitive unique, CHECKs); ruff clean.
+- [x] **T-015** Seed default settings (`match_threshold`, `max_upload_mb`, `max_faces`). 
   Done when: values exist after first start.
-- [ ] **T-016** Implement `utils/image_utils.py`: decode, verify, EXIF rotation, RGB conversion, pixel-limit check, resize with scale factor, crop, thumbnail. [E-08, E-09, E-10]
+  Done (2026-12-10): `init_db()` now seeds the three `settings` rows (`match_threshold` 0.45, upload limits from `VISAGE_*` config); insert-only, existing values are never overwritten. 2 tests in `tests/unit/test_init_db.py` pass; ruff clean.
+- [x] **T-016** Implement `utils/image_utils.py`: decode, verify, EXIF rotation, RGB conversion, pixel-limit check, resize with scale factor, crop, thumbnail. [E-08, E-09, E-10]
   Done when: unit tests pass for rotated, grayscale, corrupted, and oversized images.
-- [ ] **T-017** Implement `StorageService` (save with UUID names, delete, URL building, cleanup on failure). [NFR-004, NFR-006, NFR-010]
+  Done (2026-12-10): `backend/app/utils/image_utils.py` — `decode_image()` (verify + JPEG/PNG format check + 50 MP pixel limit + EXIF transpose + RGB), `resize_for_detection()` (≤1600 px, returns scale), `crop_image()`, `make_thumbnail()` (≤320 px); raises `UnsupportedMediaError`/`ImageTooLargePixelsError`. 11 tests in `tests/unit/test_image_utils.py` pass; ruff clean.
+- [x] **T-017** Implement `StorageService` (save with UUID names, delete, URL building, cleanup on failure). [NFR-004, NFR-006, NFR-010]
   Done when: unit tests show files are created and removed.
-- [ ] **T-018** Implement the `FaceEngine` interface and `InsightFaceEngine`; load once in app lifespan; expose readiness. [NFR-009, E-16]
+  Done (2026-12-10): `backend/app/services/storage_service.py` — `StorageService` with `save_analysis_image/thumbnail`, `save_reference_image/thumbnail` (UUID names, re-encoded JPEG, layout §5.3), `delete`/`delete_many` (idempotent, NFR-010), `url_for` (`/media/...`), path-traversal guard (NFR-006). 9 tests in `tests/unit/test_storage_service.py` pass; ruff clean.
+- [x] **T-018** Implement the `FaceEngine` interface and `InsightFaceEngine`; load once in app lifespan; expose readiness. [NFR-009, E-16]
   Done when: `GET /health` shows `model_ready: true` after startup.
-- [ ] **T-019** Mount CORS (frontend origin only) and the `/media` static route. [NFR-006, AD-12]
+  Done (2026-12-10): `backend/app/services/face_engine.py` (`FaceEngine` ABC, `DetectedFace`, `InsightFaceEngine` with detection on the ≤1600 px copy and boxes mapped to original pixels); `app/main.py` `create_app(engine_factory=None)` + lifespan (init_db, load once, failure → not ready, E-16); `api/v1/health.py` → `GET /api/v1/health`. 2 tests in `tests/api/test_health.py` pass; real `buffalo_s` smoke run returned `model_ready: true`. ruff clean.
+- [x] **T-019** Mount CORS (frontend origin only) and the `/media` static route. [NFR-006, AD-12]
   Done when: browser can load an image from `/media`.
-- [ ] **T-020** Build a **fake FaceEngine** for tests (deterministic boxes and embeddings). 
+  Done (2026-12-10): `create_app()` now mounts `/media` (`StaticFiles` over the storage root, layout §5.3) and `CORSMiddleware` with `allow_origins=[VISAGE_CORS_ORIGIN]` only. 4 tests in `tests/api/test_static_and_cors.py` pass (file served, origin allowed, others rejected, preflight); ruff clean.
+- [x] **T-020** Build a **fake FaceEngine** for tests (deterministic boxes and embeddings). 
   Done when: API tests can run without the real model.
+  Done (2026-12-10): `backend/tests/fake_engine.py` — `FakeFaceEngine` (`FaceEngine` subclass, preset faces or one centered face, 512-d one-hot embeddings) + `one_hot_embedding()`; used by the API tests (`tests/api/test_health.py`, `test_static_and_cors.py`). 3 tests in `tests/unit/test_fake_engine.py` pass; ruff clean.
 
-**Phase 2 exit:** `/health` OK, tables created, tests green.
+**Phase 2 exit:** `/health` OK, tables created, tests green. Verified (60 tests pass, real-model smoke OK).
 
 ## Phase 3 — Gallery API (persons and references)
 - [ ] **T-021** Implement `GalleryIndex` (build matrix from DB, `invalidate`, `match` with max-per-person, threshold, greedy one-to-one). [FR-005, Q-01, E-04, AD-08]
