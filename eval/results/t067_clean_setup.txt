@@ -1,0 +1,43 @@
+T-067 — clean-machine setup check (NFR-008)
+Date: 2026-12-10
+Method: copied the repository to a new temporary directory, excluding
+`.git`, `.venv`, `node_modules`, `dist`, `backend/storage`, `eval/data`,
+`eval/results` and caches, then followed README.md from scratch.
+
+Environment: Windows 10, CPython 3.12.13 (uv-managed build used for `py -3.12`),
+Node 24 / npm 11, MSVC C++ toolset present (needed to build insightface).
+
+Steps and results:
+[x] 1. `python -m venv .venv` (3.12.13)                         — OK
+[x] 2. `pip install -r backend/requirements.txt`                — OK
+       insightface 0.7.3 built from source; fastapi 0.166.0,
+       onnxruntime 1.32.0, numpy 2.5.5, SQLAlchemy 2.1.10 installed.
+[x] 3. `cd frontend && npm install`                             — OK
+       (npm audit reports dev-only advisories; production 0)
+[x] 4. backend: `python -m uvicorn app.main:app --port 8000`    — OK
+       /api/v1/health -> {"status":"ok","model_ready":true,
+       "model_name":"buffalo_s"} (model pack already cached locally)
+[x] 5. frontend: `npm run dev` -> http://127.0.0.1:5173         — OK
+       page served with the Vue app root.
+[x] `cd backend && pytest`                                      — 139 passed
+[x] `cd frontend && npm test`                                   — 76 passed
+[x] `cd frontend && npm run build` (vue-tsc + Vite)             — OK
+
+README coverage:
+- Setup in 5 commands (Windows PowerShell and macOS/Linux variants).
+- First-start model download and cache location.
+- Single Uvicorn worker explained (in-memory gallery cache).
+- Limitations: closed set, E-03 (small/blurry/profile/masked/sunglasses),
+  E-13 (look-alikes/relatives/twins/aging/children), E-14 (photo of a photo,
+  poster, screen), E-07 duplicates, E-12 no recompute, E-02 50-face cap,
+  reference-size gap, localhost/no auth, portability prerequisites.
+- Ethics notice (NFR-005) and data-deletion statement.
+- Tests, evaluation summary and repository layout.
+
+Notes:
+- The README documents `py -3.12`; the test machine only has a uv-managed
+  3.12 build, so that interpreter was used directly. A machine with the
+  python.org 3.12 launcher follows the documented command as written.
+- The evaluation images are not in the copy (`eval/data` is git-ignored);
+  the E2E suite needs them, but setup, run and unit tests do not.
+- Temporary copy left under %TEMP% (not in the repository).

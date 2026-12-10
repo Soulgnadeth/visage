@@ -1,0 +1,12 @@
+T-037 — 'Add as reference' with the real model (FR-013)
+Date: 2026-12-10
+
+1) First analysis (empty gallery):
+   face status=auto_unknown person=None similarity=None
+   after labeling: status=manual_assigned person=Barack Obama
+   reference_count=1 references=1
+
+2) New photo of the same person:
+   threshold=0.45 status=auto_matched person=Barack Obama similarity=0.7346224188804626
+
+Recognized from the enrolled face crop: True

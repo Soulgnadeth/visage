@@ -1,0 +1,92 @@
+T-066 — acceptance criteria run (requirements.md §4)
+Date: 2026-12-10
+Result: every criterion PASS. Evidence comes from the automated checks:
+139 backend tests, 76 Vitest tests and 42 Playwright checks (Chromium, Edge,
+Firefox), plus the recorded real-model runs (T-037, T-060, T-062).
+
+US-001 Upload an image (FR-001, FR-002)
+[x] Valid JPEG → analysis starts and a loading indicator is shown.
+    e2e "US-001 upload shows a loading state…" (spinner + result).
+[x] .txt renamed .jpg → "Unsupported or corrupted image", nothing saved.
+    e2e "US-001 bad files…"; backend 415 tests (test_analyses).
+[x] 11 MB image → size-limit message, nothing saved.
+    e2e (client check against max_upload_mb); backend 413 test.
+
+US-002 Detect multiple faces (FR-003, FR-004)
+[x] 5 clear faces → 5 boxes, one per face.
+    e2e "US-002 five faces produce five boxes".
+[x] Window resize → boxes remain aligned.
+    e2e ratio check: box/image width ratio unchanged 1366 → 1024 px.
+
+US-003 Recognize enrolled people (FR-005, FR-006)
+[x] Enrolled person → label with name and score ≥ threshold.
+    e2e group test asserts both names, scores and similarity ≥ threshold_used.
+[x] Person not in the gallery → "Unknown".
+    e2e "US-003 unknown identities…" (Trump, Putin).
+
+US-004 Clear feedback (FR-007)
+[x] No faces → "No faces detected" and the Analysis is saved.
+    e2e + API check face_count == 0 on the saved row.
+[x] Empty gallery → all faces "Unknown" + "Add people to your gallery".
+    e2e "US-004 no-face and empty-gallery messages".
+
+US-005 Create a person (FR-008)
+[x] New person appears in the list.
+    e2e US-005 (card visible after save).
+[x] Case-insensitive duplicate → "Name already exists", nothing created.
+    e2e US-005 (card count stays 1); backend 409 test.
+
+US-006 Add reference photos (FR-009)
+[x] One-face photo → appears in the person's reference list.
+    e2e mixed batch ("✓ … added").
+[x] 0-face or 2+ faces → rejected with the reason; the rest processed.
+    e2e mixed batch: two-face → "The image contains more than one face",
+    no-face → "No face was found in the image", good photo accepted.
+
+US-007 Browse and edit people (FR-010, FR-011)
+[x] List shows thumbnail, name, category and photo count.
+    e2e enrolment test (3 cards, "Other", "3 photos", thumbnail).
+[x] Rename → new name in the list and in future analyses.
+    e2e edit + People list; analyses read the Person row (backend tests).
+
+US-008 Delete people and photos (FR-012)
+[x] Delete a person with confirmation → rows, photos, embeddings, files gone;
+    cancel changes nothing.
+    e2e cancel/confirm; backend delete tests assert file cleanup.
+[x] Delete one reference of three → two remain and recognition uses them.
+    backend test_person_delete / test_references (gallery invalidation).
+
+US-009 Tag an unknown face (FR-013)
+[x] Assign an Unknown face to a person → the face shows that name.
+    e2e US-009 (trump → Obama, then Biden).
+[x] "Add as reference" on → reference count +1 and a later photo is recognized.
+    backend API tests (T-036) and the real-model run t037_add_reference
+    (Unknown → add reference → second photo matched at 0.7346).
+
+US-010 Correct a wrong label (FR-014)
+[x] Reassign a face → label changes immediately and persists after reload.
+    e2e detail page (Obama → Biden, reload).
+[x] "Mark as Unknown" → face shows Unknown.
+    e2e (mark unknown, reload).
+
+US-011 View history (FR-015, FR-016)
+[x] Analyses listed newest first with thumbnail, date and face count.
+    e2e history test (order by API ids, thumbnail, date, face count).
+[x] Open one → boxes and labels exactly as saved.
+    e2e detail: box and row counts match the saved analysis.
+
+US-012 Delete an analysis (FR-017)
+[x] Confirm deletion → gone from history and files removed from disk.
+    e2e (history count drops); backend delete tests assert file removal.
+
+US-013 Tune the threshold (FR-018)
+[x] Set 0.60 → new analyses use 0.60, old ones unchanged.
+    e2e (new threshold_used 0.6; existing analysis still 0.4).
+[x] Enter 1.5 → validation error and the value is not saved.
+    e2e (message shown; API value stays 0.60).
+
+Notes:
+- Every "Must" functional requirement is exercised by at least one automated
+  check; no criterion is left as a manual gap.
+- The browser check used Playwright Chromium as the Chrome equivalent because
+  Google Chrome is not installed on this machine (recorded in T-065).

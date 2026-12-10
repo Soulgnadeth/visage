@@ -1,0 +1,15 @@
+Phase 4 end-to-end run with the real model (T-028..T-035)
+Date: 2026-12-10; model: buffalo_s; model_ready=True
+
+1) Enrolled person 'Barack Obama' (id=1)
+   reference accepted=1 rejected=0
+
+2) Analysis of the same person (obama_2012.jpg)
+  analysis id=1 faces=1 threshold=0.45 inference_ms=117
+  face bbox={'x': 485, 'y': 105, 'w': 294, 'h': 438} label=Barack Obama status=auto_matched similarity=0.7346
+   media URLs load: True
+
+3) Analysis of someone not enrolled (biden_2021.jpg)
+  analysis id=2 faces=1 threshold=0.45 inference_ms=132
+  face bbox={'x': 453, 'y': 248, 'w': 380, 'h': 558} label=Unknown status=auto_unknown similarity=0.0310
+

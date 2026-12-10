@@ -1,0 +1,57 @@
+T-065 — browser check (NFR-007)
+Date: 2026-12-10
+Automation: Playwright 1.65.2, `frontend/e2e/browser-check.spec.ts`
+14 UI scenarios × 3 browser projects = 42 checks; result 42/42 passed.
+
+Browsers:
+- Chromium 159.0.8154.6 (Playwright build — stands in for Chrome, which is
+  not installed on this machine)
+- Microsoft Edge 158.0.4370.61 (system channel, msedge)
+- Firefox 159.0 (Playwright build)
+
+Viewports: 1366 x 900 for the scenarios; 1024 x 768 for the resize and
+layout checks. Backend: real `buffalo_s`, temporary database and storage per
+run. UI: Vite dev server with the `/api` and `/media` proxy.
+
+Scenarios (each PASS in all three browsers):
+ 1. US-001 valid upload shows "Analyzing image…" and the result; drag-drop
+    selects a file.
+ 2. US-001 a text file renamed .jpg → "Unsupported or corrupted image.";
+    an 11 MB image → "The image exceeds the 10 MB limit."
+ 3. US-005 create a person; a case-variant duplicate → "Name already exists."
+ 4. US-006/US-007 mixed reference batch — one photo accepted, a two-face
+    photo rejected, a no-face photo rejected; edit name/category and see the
+    new name in the People list.
+ 5. US-008 remove a reference and delete a person with cancel/confirm.
+ 6. Enrol the three gallery identities (9 references); the People cards show
+    thumbnail, category and "3 photos".
+ 7. US-002 a five-face image produces five boxes and five list rows.
+ 8. US-002/US-003 two boxes and labels on the group photo; hovering a list
+    row marks its box; named faces have similarity ≥ threshold; box/image
+    ratio unchanged after resizing 1366 → 1024.
+ 9. US-003 Trump and Putin are labelled Unknown.
+10. US-004 "No faces detected" for a landscape and the analysis is saved
+    with face_count 0; empty gallery → "Add people to your gallery".
+11. US-009/US-010 assign an unknown face, correct it to another person, mark
+    it Unknown; each change persists after reload (detail page).
+12. US-011/US-012 history newest first with thumbnail, date and face count;
+    reopen matches the saved boxes/rows; delete with cancel/confirm and the
+    row count drops.
+13. US-013 threshold 0.60 saves and applies to new analyses; 1.5 is rejected
+    with the validation message; old analyses keep 0.40.
+14. NFR-007 no horizontal overflow on all six pages at 1024 px.
+
+Defects found and fixed while automating:
+- `PersonDetailView` showed the full-page loading state on every refresh,
+  unmounting the uploader and hiding its per-file results immediately after
+  upload. It now refreshes silently when a person is already displayed.
+- The Settings form's native `min`/`max` validation blocked the custom
+  threshold message; the form now uses `novalidate` and the app's validation.
+
+Caveats:
+- Chrome itself is not installed; the Chromium project is the Chrome
+  equivalent. Edge and Firefox match the NFR-007 list directly.
+- Machine-readable report: `eval/results/t065_playwright.json` (it also
+  contains the demo walkthrough: 1 pass in Chromium, skipped in Edge/Firefox).
+- Reproduce: `cd frontend && npm run test:e2e` (starts the backend on :8000
+  with a temporary DB/storage and Vite on :5175).

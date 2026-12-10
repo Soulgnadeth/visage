@@ -1,0 +1,22 @@
+T-063 — security and robustness checklist (NFR-006, E-15)
+Date: 2026-12-10
+
+[x] oversized pixel dimensions: PASS
+      422 IMAGE_TOO_LARGE_PIXELS
+[x] wrong extension / corrupted: PASS
+      415 UNSUPPORTED_MEDIA
+[x] path traversal on /media: PASS
+      statuses [404, 404, 404]
+[x] CORS allow/deny: PASS
+      allowed=http://localhost:5173, foreign=None
+[x] two concurrent uploads: PASS
+      statuses [201, 201], ids [1, 2], total 2
+
+[x] security-relevant pytest modules:
+      39 passed, 1 warning in 3.66s
+      (image_utils, storage_service, static_and_cors, analyses)
+
+[x] accepted limitation: reference uploads are not size-capped in MB
+      (decode + 50 MP pixel cap only; recorded since the Phase 3 review).
+
+Overall: PASS

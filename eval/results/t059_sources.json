@@ -1,0 +1,145 @@
+[
+  {
+    "file": "ref_obama_3.jpg",
+    "title": "File:Barack Obama keeps dry.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Barack_Obama_keeps_dry.jpg",
+    "author": "Pete Souza",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 2731,
+    "height": 4096,
+    "bytes": 902080
+  },
+  {
+    "file": "test_obama_dnc.jpg",
+    "title": "File:Barack Obama 2016 DNC (cropped2).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Barack_Obama_2016_DNC_(cropped2).jpg",
+    "author": "VOA",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 680,
+    "height": 688,
+    "bytes": 35386
+  },
+  {
+    "file": "ref_biden_2013.jpg",
+    "title": "File:Joe Biden official portrait 2013 (cropped) 3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Joe_Biden_official_portrait_2013_(cropped)_3.jpg",
+    "author": "The White House",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 1306,
+    "height": 1779,
+    "bytes": 605502
+  },
+  {
+    "file": "ref_biden_3.jpg",
+    "title": "File:Joe Biden in Baghdad - 2016-04-28.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Joe_Biden_in_Baghdad_-_2016-04-28.jpg",
+    "author": "The White House",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 1080,
+    "height": 720,
+    "bytes": 65766
+  },
+  {
+    "file": "test_biden_glasses.jpg",
+    "title": "File:President Joe Biden wears his aviator sunglasses while working at the Resolute Desk (53235198805).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:President_Joe_Biden_wears_his_aviator_sunglasses_while_working_at_the_Resolute_Desk_(53235198805).jpg",
+    "author": "The White House",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 3000,
+    "height": 2000,
+    "bytes": 376567
+  },
+  {
+    "file": "ref_merkel_2016.jpg",
+    "title": "File:Angela Merkel 2016.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel_2016.jpg",
+    "author": "https://www.flickr.com/photos/eppofficial/",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 1056,
+    "height": 1297,
+    "bytes": 571772
+  },
+  {
+    "file": "ref_merkel_2017.jpg",
+    "title": "File:Angela Merkel 2017.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel_2017.jpg",
+    "author": "European People's Party",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 1824,
+    "height": 1216,
+    "bytes": 1003520
+  },
+  {
+    "file": "ref_merkel_2019.jpg",
+    "title": "File:Angela Merkel 2019 cropped.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel_2019_cropped.jpg",
+    "author": "Raimond Spekking",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 1965,
+    "height": 2747,
+    "bytes": 747155
+  },
+  {
+    "file": "test_merkel_summit.jpg",
+    "title": "File:Angela Merkel. Tallinn Digital Summit.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel._Tallinn_Digital_Summit.jpg",
+    "author": "EU2017EE Estonian Presidency",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 480,
+    "height": 663,
+    "bytes": 250848
+  },
+  {
+    "file": "test_merkel_2019.jpg",
+    "title": "File:Angela Merkel 2019.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel_2019.jpg",
+    "author": "Kristof Roomp",
+    "license": "CC0",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "width": 4496,
+    "height": 3000,
+    "bytes": 393625
+  },
+  {
+    "file": "test_group_walking.jpg",
+    "title": "File:Joe Biden and Barack Obama walking.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Joe_Biden_and_Barack_Obama_walking.jpg",
+    "author": "The White House",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 640,
+    "height": 640,
+    "bytes": 107337
+  },
+  {
+    "file": "test_trump.jpg",
+    "title": "File:Donald Trump official portrait.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait.jpg",
+    "author": "Shealeah Craighead",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 2250,
+    "height": 2850,
+    "bytes": 996437
+  },
+  {
+    "file": "test_putin.jpg",
+    "title": "File:Vladimir Putin 2018.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Vladimir_Putin_2018.jpg",
+    "author": "Kremlin.ru",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "width": 732,
+    "height": 932,
+    "bytes": 123352
+  }
+]

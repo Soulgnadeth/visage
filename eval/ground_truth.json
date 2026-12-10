@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "created": "2026-12-10",
+  "unknown_label": "__unknown__",
+  "gallery": {
+    "Barack Obama": [
+      "t007_obama_2009.jpg",
+      "t007_obama_2012.jpg",
+      "ref_obama_3b.jpg"
+    ],
+    "Joe Biden": [
+      "t007_biden_2021.jpg",
+      "ref_biden_2013.jpg",
+      "ref_biden_3c.jpg"
+    ],
+    "Angela Merkel": [
+      "ref_merkel_2016.jpg",
+      "ref_merkel_2019.jpg",
+      "ref_merkel_summit.jpg"
+    ]
+  },
+  "test_images": [
+    {
+      "file": "test_obama_dnc.jpg",
+      "conditions": "frontal, speaking, mouth open",
+      "faces": ["Barack Obama"]
+    },
+    {
+      "file": "test_biden_glasses.jpg",
+      "conditions": "sunglasses, head slightly down",
+      "faces": ["Joe Biden"]
+    },
+    {
+      "file": "test_merkel_2019.jpg",
+      "conditions": "three-quarter view, speaking",
+      "faces": ["Angela Merkel"]
+    },
+    {
+      "file": "test_group_oval.jpg",
+      "conditions": "group photo, two people",
+      "faces": ["Barack Obama", "Joe Biden"]
+    },
+    {
+      "file": "test_trump.jpg",
+      "conditions": "frontal portrait, not enrolled",
+      "faces": ["__unknown__"]
+    },
+    {
+      "file": "test_putin.jpg",
+      "conditions": "three-quarter portrait, not enrolled",
+      "faces": ["__unknown__"]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ DETECT_LONG_SIDE = 1600
 THUMB_LONG_SIDE = 320
 SUPPORTED_FORMATS = ("JPEG", "PNG")
 
-_BAD_FILE = "The file is not a valid JPEG or PNG image."
+_BAD_FILE = "ໄຟລ໌ນີ້ບໍ່ແມ່ນຮູບ JPEG ຫຼື PNG ທີ່ຖືກຕ້ອງ."
 
 
 def decode_image(data: bytes) -> Image.Image:
@@ -35,13 +35,13 @@ def decode_image(data: bytes) -> Image.Image:
         width, height = image.size
         if width * height > MAX_PIXELS:
             raise ImageTooLargePixelsError(
-                f"The image is too large ({width}x{height} pixels; the "
-                f"limit is {MAX_PIXELS // 1_000_000} megapixels)."
+                f"ຮູບໃຫຍ່ເກີນໄປ ({width}x{height} ພິກເຊລ; ຂີດຈຳກັດ "
+                f"{MAX_PIXELS // 1_000_000} ລ້ານພິກເຊລ)."
             )
         image.load()
     except Image.DecompressionBombError as exc:
         raise ImageTooLargePixelsError(
-            "The image dimensions are too large to process."
+            "ຂະໜາດຮູບໃຫຍ່ເກີນໄປ."
         ) from exc
     except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as exc:
         raise UnsupportedMediaError(_BAD_FILE) from exc

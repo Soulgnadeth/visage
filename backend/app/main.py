@@ -22,6 +22,7 @@ from app.core.errors import register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, setup_logging
 from app.db.init_db import init_db
 from app.services.face_engine import FaceEngine, InsightFaceEngine
+from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import StorageService
 
 logger = logging.getLogger("visage.app")
@@ -40,6 +41,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         init_db()
+        app.state.gallery_index = GalleryIndex()
         try:
             app.state.face_engine = factory()
             logger.info("Face engine ready: %s", app.state.face_engine.model_name)
@@ -49,10 +51,11 @@ def create_app(
         yield
         app.state.face_engine = None
 
-    storage_root = StorageService(storage_dir).root
-    storage_root.mkdir(parents=True, exist_ok=True)
+    storage = StorageService(storage_dir)
+    storage.root.mkdir(parents=True, exist_ok=True)
 
     app = FastAPI(title="Visage API", lifespan=lifespan)
+    app.state.storage = storage
     app.add_middleware(RequestLoggingMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -62,7 +65,7 @@ def create_app(
     )
     register_exception_handlers(app)
     app.include_router(api_router, prefix="/api/v1")
-    app.mount("/media", StaticFiles(directory=storage_root), name="media")
+    app.mount("/media", StaticFiles(directory=storage.root), name="media")
     return app
 
 

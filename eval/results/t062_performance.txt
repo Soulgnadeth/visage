@@ -1,0 +1,16 @@
+T-062 — end-to-end analysis performance (NFR-001)
+Date: 2026-12-10
+Model: buffalo_s; 4000x3000 (12 MP) mosaics;
+median/max of 3 POST /api/v1/analyses requests.
+Timed: upload, decode, resize, detection, embedding, matching,
+file writes, DB commit and thumbnail. Excludes client-side work.
+
+faces detected median ms  max ms server ms  <=10 s
+    1        1       871    1311       464     yes
+    5        5       781     812       512     yes
+   20       20      1303    1499       984     yes
+
+T-008 engine-only comparison (12 MP, detection + embedding only):
+  1 face 167 ms; 5 faces 410 ms; 20 faces 1155 ms.
+
+All medians are below the 10 s limit.

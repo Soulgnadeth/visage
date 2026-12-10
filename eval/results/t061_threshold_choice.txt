@@ -1,0 +1,45 @@
+T-061 — default match threshold (Q-03)
+Date: 2026-12-10
+Model: buffalo_s
+Evaluation set: T-059 (7 faces: 5 enrolled, 2 not enrolled)
+Sweep source: eval/results/t060_threshold_sweep.csv
+
+Sweep (from T-060):
+  threshold  rank1_accuracy  false_accepts  false_rejects
+  0.30       1.000           0/2            0/5
+  0.35       1.000           0/2            0/5
+  0.40       1.000           0/2            0/5
+  0.45       0.800           0/2            1/5
+  0.50       0.800           0/2            1/5
+  0.55       0.800           0/2            1/5
+  0.60       0.600           0/2            2/5
+  0.65       0.400           0/2            3/5
+  0.70       0.200           0/2            4/5
+  0.75       0.000           0/2            5/5
+
+Supporting scores at 0.45:
+- hardest genuine face: Biden with sunglasses, similarity 0.422
+- highest non-enrolled face: Trump 0.173; Putin 0.062
+
+Chosen default: 0.40
+
+Reason:
+- 0.40 is the highest tested threshold with zero errors on the set
+  (rank-1 1.000, 0 false accepts, 0 false rejects); 0.45 already rejects the
+  sunglasses photo.
+- Choosing the highest error-free value keeps the most conservative
+  false-accept posture among the perfect rows (0.30 and 0.35 both work but
+  admit lower-scoring impostors).
+- Margins: 0.022 below the hardest genuine face (0.422) and 0.227 above the
+  highest non-enrolled face (0.173). The small upper margin is a known risk;
+  the lower bound matters less because only two unknown faces were available.
+- Caveat: the set has 7 faces, so this is an indicative choice. Revisit when
+  more evaluation photos exist (NFR-002 is measurement, not a guarantee).
+
+Applied:
+- seeded value in backend/app/db/init_db.py: 0.45 -> 0.40
+- fallbacks in backend/app/services/analysis_service.py and
+  backend/app/services/settings_service.py: 0.45 -> 0.40
+- docs/architecture.md settings table, docs/requirements.md Q-03
+- existing analyses keep their stored threshold_used (E-12); the local dev DB
+  setting row was updated to 0.40 so the app uses the new default.

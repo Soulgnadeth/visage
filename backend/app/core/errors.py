@@ -24,7 +24,7 @@ class ApiError(Exception):
 
     status_code = 500
     code = "INTERNAL_ERROR"
-    default_message = "Internal server error."
+    default_message = "ເກີດຂໍ້ຜິດພາດພາຍໃນເຊີບເວີ."
 
     def __init__(self, message: str | None = None, details=None):
         self.message = message or self.default_message
@@ -35,61 +35,61 @@ class ApiError(Exception):
 class BadRequestError(ApiError):
     status_code = 400
     code = "BAD_REQUEST"
-    default_message = "Bad request."
+    default_message = "ຄຳຮ້ອງຂໍບໍ່ຖືກຕ້ອງ."
 
 
 class NotFoundError(ApiError):
     status_code = 404
     code = "NOT_FOUND"
-    default_message = "Resource not found."
+    default_message = "ບໍ່ພົບຂໍ້ມູນ."
 
 
 class DuplicateNameError(ApiError):
     status_code = 409
     code = "DUPLICATE_NAME"
-    default_message = "A person with this name already exists."
+    default_message = "ມີບຸກຄົນຊື່ນີ້ແລ້ວ."
 
 
 class FileTooLargeError(ApiError):
     status_code = 413
     code = "FILE_TOO_LARGE"
-    default_message = "The file exceeds the maximum allowed size."
+    default_message = "ໄຟລ໌ໃຫຍ່ເກີນຂີດຈຳກັດ."
 
 
 class UnsupportedMediaError(ApiError):
     status_code = 415
     code = "UNSUPPORTED_MEDIA"
-    default_message = "Only JPEG and PNG images are supported."
+    default_message = "ຮອງຮັບສະເພາະຮູບ JPEG ແລະ PNG."
 
 
 class InvalidInputError(ApiError):
     status_code = 422
     code = "VALIDATION_ERROR"
-    default_message = "Invalid input."
+    default_message = "ຂໍ້ມູນບໍ່ຖືກຕ້ອງ."
 
 
 class NoFaceError(ApiError):
     status_code = 422
     code = "NO_FACE"
-    default_message = "No face was found in the image."
+    default_message = "ບໍ່ພົບໜ້າໃນຮູບ."
 
 
 class MultipleFacesError(ApiError):
     status_code = 422
     code = "MULTIPLE_FACES"
-    default_message = "The image must contain exactly one face."
+    default_message = "ຮູບຕ້ອງມີໜ້າໜຶ່ງໜ້າເທົ່ານັ້ນ."
 
 
 class ImageTooLargePixelsError(ApiError):
     status_code = 422
     code = "IMAGE_TOO_LARGE_PIXELS"
-    default_message = "The image dimensions exceed the allowed pixel limit."
+    default_message = "ຂະໜາດຮູບເກີນຂີດຈຳກັດພິກເຊລ."
 
 
 class ModelNotReadyError(ApiError):
     status_code = 503
     code = "MODEL_NOT_READY"
-    default_message = "The face model is not ready yet."
+    default_message = "ໂມເດລໜ້າຍັງບໍ່ພ້ອມ."
 
 
 # Starlette status -> code for HTTPException raised by the framework itself
@@ -126,7 +126,7 @@ def validation_error_handler(
     return JSONResponse(
         status_code=422,
         content=error_payload(
-            "VALIDATION_ERROR", "Invalid input.", jsonable_encoder(exc.errors())
+            "VALIDATION_ERROR", "ຂໍ້ມູນບໍ່ຖືກຕ້ອງ.", jsonable_encoder(exc.errors())
         ),
     )
 
@@ -150,7 +150,7 @@ def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
     )
     return JSONResponse(
         status_code=500,
-        content=error_payload("INTERNAL_ERROR", "Internal server error."),
+        content=error_payload("INTERNAL_ERROR", "ເກີດຂໍ້ຜິດພາດພາຍໃນເຊີບເວີ."),
     )
 
 

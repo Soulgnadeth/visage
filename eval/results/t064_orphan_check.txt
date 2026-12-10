@@ -1,0 +1,15 @@
+T-064 — orphan check after the failure tests (NFR-010)
+Date: 2026-12-10
+
+[x] failure tests:
+      3 passed, 1 warning in 0.49s
+
+cleanup_orphans.py on each failure-test database:
+  [x] test_db_failure_rolls_back_and0: exit 0 (missing files: 0; orphan files: 0)
+  [x] test_disk_failure_removes_the_0: exit 0 (missing files: 0; orphan files: 0)
+  [x] test_engine_failure_leaves_no_0: exit 0 (missing files: 0; orphan files: 0)
+
+[x] checker sanity (planted orphan):
+  [x] exit 1 (missing files: 0; orphan files: 1)
+
+Overall: PASS

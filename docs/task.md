@@ -1,215 +1,277 @@
-# Visage — Implementation Tasks (MVP)
+# Visage — ໜ້າວຽກການຈັດຕັ້ງປະຕິບັດ (MVP)
 
-Based on `requirements.md` v0.1 and `architecture.md` v0.1. Work top to bottom; do not start a phase before the previous exit criterion is met.
-Tags in brackets trace each task to requirements.
+ອີງໃສ່ `requirements.md` v0.1 ແລະ `architecture.md` v0.1. ເຮັດຈາກເທິງລົງລຸ່ມ; ຢ່າເລີ່ມໄລຍະໃໝ່ກ່ອນທີ່ເງື່ອນໄຂສິ້ນສຸດຂອງໄລຍະກ່ອນຈະບັນລຸ.
+ແທັກໃນວົງເລັບສະແດງການເຊື່ອມໂຍງແຕ່ລະໜ້າວຽກກັບຂໍ້ກຳນົດ.
 
-**Legend:** `[ ]` to do · `[x]` done · **Done when** = how you verify the task.
-
----
-
-## Phase 0 — Project setup
-- [x] **T-001** Create the repo with the folder layout from `architecture.md` §3 and a `.gitignore` (storage, `.env`, `node_modules`, venv, model files).
-  Done when: structure exists and first commit is made.
-  Done (2026-12-09): structure + `.gitignore` + first commit `1cb31ab`.
-- [x] **T-002** Create the Python 3.11+ virtual environment and a `requirements.txt` with the backend libraries (FastAPI, Uvicorn, SQLAlchemy, Pydantic v2, pydantic-settings, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx, Ruff).
-  Done when: install succeeds on your machine.
-  Done (2026-12-09): all 13 libraries installed into `.venv` (CPython 3.12.13); insightface 0.7.3 wheel built from source; `pip check` clean; all imports verified.
-- [x] **T-003** Scaffold the Vue 3 + TypeScript app with Vite, Vue Router, Pinia, ESLint, Prettier, Vitest.
-  Done when: dev server shows the default page.
-  Done (2026-12-09): Vite 8.4.2 scaffold with Vue 3.5, TS 6, vue-router 5, Pinia 4, ESLint 10, Prettier 3.10, Vitest 5.1; `npm run build`, `npm run lint`, `npm test` pass; dev server serves the default page at :5173.
-- [x] **T-004** Add `.env.example` (DB path, storage dir, max upload MB, max faces, model name, CORS origin).
-  Done when: all settings are listed and documented.
-  Done (2026-12-09): `backend/.env.example` with `VISAGE_DB_PATH`, `VISAGE_STORAGE_DIR`, `VISAGE_MAX_UPLOAD_MB`, `VISAGE_MAX_FACES`, `VISAGE_MODEL_NAME`, `VISAGE_CORS_ORIGIN`; each documented with defaults. `.env` stays ignored.
-- [x] **T-005** Write the first README section: prerequisites, run commands, ethics notice draft (NFR-005, NFR-008).
-  Done when: a fresh clone can follow it to start both servers (finish in Phase 10).
-  Done (2026-12-09): `README.md` v0.1 — prerequisites (Python 3.11+, Node 20+, Windows C++ build tools), 5-step setup/run (both servers), `.env` copy, ethics notice draft, first-run model-download note. Fresh-clone check deferred to Phase 10 (backend app not implemented yet).
-
-## Phase 1 — Face engine spike (de-risk first)
-- [x] **T-006** Run a standalone experiment: load the model, detect faces in 3 sample photos, print boxes and embedding size. [NFR-009]
-  Done when: faces found and embeddings have the expected dimension (512).
-  Done (2026-12-09): `backend/scripts/spike_t006.py`; `buffalo_l` downloaded/loaded on CPU. `t1.jpg` (1280×886) → 6 faces, det_score 0.87–0.92, all embeddings 512-d. Bundled masked/tight-crop images returned 0 faces (expected).
-- [x] **T-007** Compare two photos of the same person and two of different people; record cosine similarities. [Q-03]
-  Done when: same-person scores are clearly higher than different-person scores; note a first threshold guess.
-  Done (2026-12-09): 3 Commons portraits (Obama 2009 + 2012, Biden 2021). Same person 0.7624; different −0.0709 / −0.0244. Provisional threshold 0.45 sits between; recorded in `eval/results/t007_similarities.txt`, sources/licenses in `eval/README.md`.
-- [x] **T-008** Measure time per image at 1–12 MP with 1, 5, 20 faces; test the ≤ 1600 px resize idea. [NFR-001, AD-07]
-  Done when: timings are recorded and meet ≤ 10 s; otherwise adjust the resize size.
-  Done (2026-12-09): with the chosen `buffalo_s`, every combination of 1/4/8/12 MP × 1/5/20 faces runs in ≤ 1.2 s on the AD-07 ≤1600 px copy. `buffalo_l` baseline (12–15 s for 20 faces) kept in `eval/results/t008_timings_buffalo_l.txt`.
-- [x] **T-009** If install or speed fails, try the fallback model and decide. [Risk table]
-  Done when: one engine is chosen and noted in `architecture.md`.
-  Done (2026-12-09): chose InsightFace `buffalo_s` (SCRFD-500M + MobileFaceNet 512-d): 20 faces 1.4 s vs 14.7 s for `buffalo_l`; same/different separation 0.7097 vs ≤ 0.038. Noted in `architecture.md` AD-01 (and AD-13); `VISAGE_MODEL_NAME` updated. Comparison: `eval/results/t009_model_comparison.txt`.
-
-**Phase 1 review (2026-12-10): PASS.** Spikes and results committed; NFR-001 met (≤1.2 s worst case on the ≤1600 px copy); AD-01/AD-13 documented; threshold 0.45 still provisional (T-060/T-061).
-
-## Phase 2 — Backend foundation
-- [x] **T-010** Implement `core/config.py` loading `.env`. 
-  Done when: values are read in a small test.
-  Done (2026-12-10): `backend/app/core/config.py` — pydantic-settings `Settings`, `VISAGE_` prefix, `backend/.env`, defaults matching `.env.example`; 3 tests in `tests/unit/test_config.py` pass.
-- [x] **T-011** Implement logging with request duration. [NFR-012]
-  Done when: each request logs method, path, status, ms.
-  Done (2026-12-10): `backend/app/core/logging.py` — `setup_logging()` (root stream handler) and pure-ASGI `RequestLoggingMiddleware` logging `METHOD PATH -> status ms`; failures log `-> 500 ms` with traceback. 2 tests in `tests/unit/test_logging.py` pass; wire `setup_logging()` + middleware in `main.py` (T-018).
-- [x] **T-012** Implement the error classes and global handlers with the common error shape and codes. 
-  Done when: a test raises each error and sees the correct HTTP status and code.
-  Done (2026-12-10): `backend/app/core/errors.py` — `ApiError` base + 10 subclasses covering every documented code (400–503), `error_payload()` shape `{error:{code,message,details?}}`, handlers for domain errors, request validation, `HTTPException` and unhandled exceptions, plus `register_exception_handlers()` (to wire in `main.py`, T-018). 15 tests in `tests/unit/test_errors.py` pass; ruff clean.
-- [x] **T-013** Implement DB session, SQLite pragmas (foreign keys, WAL), and `init_db`. [AD-11]
-  Done when: pragmas confirmed by a test.
-  Done (2026-12-10): `backend/app/db/` — `base.py` (`Base`), `session.py` (`make_engine()` with `foreign_keys=ON` + `journal_mode=WAL`, relative paths resolved against `backend/`, `SessionLocal`, `get_db`, single-worker friendly), `init_db.py` (`create_all`; seeding is T-015). 3 tests in `tests/unit/test_db.py` pass; ruff clean.
-- [x] **T-014** Implement the five SQLAlchemy models with constraints, indexes, and cascade rules from `architecture.md` §5. 
-  Done when: tables are created; deleting a person cascades to references and nulls `faces.person_id` (test).
-  Done (2026-12-10): `backend/app/models/` — `Person` (NOCASE unique name, category CHECK), `ReferenceImage`, `Analysis` (checks + created_at index), `Face` (label_status CHECK, FK cascades), `Setting` (key/value); `models/__init__.py` registers all tables for `create_all`. 6 tests in `tests/unit/test_models.py` pass (tables, person/analysis cascades, case-insensitive unique, CHECKs); ruff clean.
-- [x] **T-015** Seed default settings (`match_threshold`, `max_upload_mb`, `max_faces`). 
-  Done when: values exist after first start.
-  Done (2026-12-10): `init_db()` now seeds the three `settings` rows (`match_threshold` 0.45, upload limits from `VISAGE_*` config); insert-only, existing values are never overwritten. 2 tests in `tests/unit/test_init_db.py` pass; ruff clean.
-- [x] **T-016** Implement `utils/image_utils.py`: decode, verify, EXIF rotation, RGB conversion, pixel-limit check, resize with scale factor, crop, thumbnail. [E-08, E-09, E-10]
-  Done when: unit tests pass for rotated, grayscale, corrupted, and oversized images.
-  Done (2026-12-10): `backend/app/utils/image_utils.py` — `decode_image()` (verify + JPEG/PNG format check + 50 MP pixel limit + EXIF transpose + RGB), `resize_for_detection()` (≤1600 px, returns scale), `crop_image()`, `make_thumbnail()` (≤320 px); raises `UnsupportedMediaError`/`ImageTooLargePixelsError`. 11 tests in `tests/unit/test_image_utils.py` pass; ruff clean.
-- [x] **T-017** Implement `StorageService` (save with UUID names, delete, URL building, cleanup on failure). [NFR-004, NFR-006, NFR-010]
-  Done when: unit tests show files are created and removed.
-  Done (2026-12-10): `backend/app/services/storage_service.py` — `StorageService` with `save_analysis_image/thumbnail`, `save_reference_image/thumbnail` (UUID names, re-encoded JPEG, layout §5.3), `delete`/`delete_many` (idempotent, NFR-010), `url_for` (`/media/...`), path-traversal guard (NFR-006). 9 tests in `tests/unit/test_storage_service.py` pass; ruff clean.
-- [x] **T-018** Implement the `FaceEngine` interface and `InsightFaceEngine`; load once in app lifespan; expose readiness. [NFR-009, E-16]
-  Done when: `GET /health` shows `model_ready: true` after startup.
-  Done (2026-12-10): `backend/app/services/face_engine.py` (`FaceEngine` ABC, `DetectedFace`, `InsightFaceEngine` with detection on the ≤1600 px copy and boxes mapped to original pixels); `app/main.py` `create_app(engine_factory=None)` + lifespan (init_db, load once, failure → not ready, E-16); `api/v1/health.py` → `GET /api/v1/health`. 2 tests in `tests/api/test_health.py` pass; real `buffalo_s` smoke run returned `model_ready: true`. ruff clean.
-- [x] **T-019** Mount CORS (frontend origin only) and the `/media` static route. [NFR-006, AD-12]
-  Done when: browser can load an image from `/media`.
-  Done (2026-12-10): `create_app()` now mounts `/media` (`StaticFiles` over the storage root, layout §5.3) and `CORSMiddleware` with `allow_origins=[VISAGE_CORS_ORIGIN]` only. 4 tests in `tests/api/test_static_and_cors.py` pass (file served, origin allowed, others rejected, preflight); ruff clean.
-- [x] **T-020** Build a **fake FaceEngine** for tests (deterministic boxes and embeddings). 
-  Done when: API tests can run without the real model.
-  Done (2026-12-10): `backend/tests/fake_engine.py` — `FakeFaceEngine` (`FaceEngine` subclass, preset faces or one centered face, 512-d one-hot embeddings) + `one_hot_embedding()`; used by the API tests (`tests/api/test_health.py`, `test_static_and_cors.py`). 3 tests in `tests/unit/test_fake_engine.py` pass; ruff clean.
-
-**Phase 2 exit:** `/health` OK, tables created, tests green. Verified (60 tests pass, real-model smoke OK).
-
-**Phase 2 review (2026-12-10): PASS.** Tests/ruff green; real `buffalo_s` startup OK; errors/DB/models align with §4–§5. Open: NFR-012 inference-time logging (Phase 4), httpx/starlette testclient deprecation (Phase 10), Q-01..Q-09. Storage tree in `architecture.md` aligned to the backend-relative contract.
-
-## Phase 3 — Gallery API (persons and references)
-- [ ] **T-021** Implement `GalleryIndex` (build matrix from DB, `invalidate`, `match` with max-per-person, threshold, greedy one-to-one). [FR-005, Q-01, E-04, AD-08]
-  Done when: unit tests cover: empty gallery, one match, below threshold, two faces competing for one person.
-- [ ] **T-022** `POST /persons` with unique case-insensitive name. [FR-008, E-05]
-  Done when: duplicate returns 409 `DUPLICATE_NAME`.
-- [ ] **T-023** `GET /persons` (search, category filter, pagination) and `GET /persons/{id}`. [FR-010]
-  Done when: list shows reference count and thumbnail.
-- [ ] **T-024** `PATCH /persons/{id}`. [FR-011]
-  Done when: rename to an existing name returns 409; invalid category returns 422.
-- [ ] **T-025** `POST /persons/{id}/references` — batch upload, require exactly one face, save embedding, per-file accepted/rejected results, invalidate gallery. [FR-009, Q-04, E-06]
-  Done when: 0-face and 2-face files are rejected with `NO_FACE` / `MULTIPLE_FACES` while valid ones in the same batch are saved.
-- [ ] **T-026** `DELETE /persons/{id}/references/{ref_id}` and `DELETE /persons/{id}` with file cleanup and index invalidation. [FR-012, NFR-004]
-  Done when: DB rows and files are gone; matching no longer uses them.
-- [ ] **T-027** API tests for all of the above using the fake engine.
-  Done when: tests green.
-
-**Phase 3 exit:** FR-008 … FR-012 verified through API tests.
-
-## Phase 4 — Analysis API
-- [ ] **T-028** Upload validation: type by decoding, size limit, pixel limit. [FR-002, E-10]
-  Done when: wrong type → 415, too large → 413, corrupt → 422/415 with the right code.
-- [ ] **T-029** `AnalysisService.analyze`: decode → resize copy → detect/embed → map boxes back → cap at 50 faces → match → save in one transaction with model name and threshold. [FR-001, FR-003, FR-005, E-02, NFR-011, AD-06, AD-07]
-  Done when: `POST /analyses` returns a full Analysis for a multi-face test image.
-- [ ] **T-030** Create analysis thumbnail and store the re-encoded image. 
-  Done when: both URLs load from `/media`.
-- [ ] **T-031** Zero-face and empty-gallery cases return correct data for the UI messages. [FR-007, E-01]
-  Done when: tests check `face_count = 0` and all-Unknown results.
-- [ ] **T-032** Failure handling: simulate an engine/DB/disk error and confirm rollback and file cleanup. [NFR-010, E-17]
-  Done when: no orphan rows or files remain after a forced failure.
-- [ ] **T-033** `GET /analyses` (paged, newest first), `GET /analyses/{id}`. [FR-015, FR-016]
-  Done when: order and pagination tests pass.
-- [ ] **T-034** `DELETE /analyses/{id}` removing rows and files. [FR-017]
-  Done when: files are gone from disk (test).
-- [ ] **T-035** Log inference time for each analysis and store `inference_ms`. [NFR-012]
-  Done when: value present in response and log.
-
-**Phase 4 exit:** FR-001 … FR-007, FR-015 … FR-017 verified; first end-to-end run with the **real model** on sample photos.
-
-## Phase 5 — Tagging, correction, settings API
-- [ ] **T-036** `PUT /analyses/{id}/faces/{face_id}/label`: assign to existing Person, create new Person, or mark Unknown; set `label_status`. [FR-013, FR-014, Q-05]
-  Done when: all three paths work and persist.
-- [ ] **T-037** "Add as reference": crop the face, save file and thumbnail, copy stored embedding as a new reference, invalidate gallery. [FR-013]
-  Done when: reference count +1; a new photo of that person is recognized afterwards (real-model check).
-- [ ] **T-038** `GET /settings`, `PUT /settings` with 0–1 validation; applies to new analyses only. [FR-018, E-12]
-  Done when: 1.5 → 422; old analyses keep their `threshold_used`.
-- [ ] **T-039** API tests for T-036 … T-038.
-  Done when: tests green.
-
-**Phase 5 exit:** FR-013, FR-014, FR-018 verified. **Backend MVP complete.**
-
-## Phase 6 — Frontend foundation
-- [ ] **T-040** Configure the Vite dev proxy for `/api` and `/media`; create the HTTP client with error-code mapping.
-  Done when: the Settings call from the browser returns data.
-- [ ] **T-041** Define TypeScript types for Person, Analysis, Face, Settings, Error.
-  Done when: API modules compile with no `any`.
-- [ ] **T-042** Create the router, app layout (nav: Analyze, People, History, Settings), and the Pinia stores.
-  Done when: all routes render a placeholder.
-- [ ] **T-043** Shared components: `ConfirmDialog`, `ToastHost`, loading and empty-state components.
-  Done when: used by at least one page.
-- [ ] **T-044** Add the ethics notice in the footer or Settings page. [NFR-005]
-  Done when: notice visible on every page or on Settings.
-
-## Phase 7 — UI: People and references
-- [ ] **T-045** `PersonsView` list with search and category filter. [FR-010]
-  Done when: shows thumbnail, name, category, photo count.
-- [ ] **T-046** `PersonForm` (create/edit) with validation and duplicate-name message. [FR-008, FR-011, US-005, US-007]
-  Done when: duplicate shows "Name already exists".
-- [ ] **T-047** `PersonDetailView` with reference grid. [FR-010]
-  Done when: references show as thumbnails.
-- [ ] **T-048** `ReferenceUploader` with multi-file selection and per-file result list (accepted / rejected + reason). [FR-009, US-006]
-  Done when: mixed batch shows both outcomes.
-- [ ] **T-049** Delete reference and delete person with confirmation. [FR-012, US-008]
-  Done when: cancel does nothing; confirm removes and refreshes the list.
-
-**Phase 7 exit:** US-005 … US-008 pass manually.
-
-## Phase 8 — UI: Analyze, overlay, tagging
-- [ ] **T-050** `ImageUploader` with drag-drop, client-side type/size check, loading indicator. [FR-001, FR-002, US-001]
-  Done when: bad files show messages before or after upload.
-- [ ] **T-051** `FaceOverlay` drawing boxes and labels scaled to the displayed image; handles window resize. [FR-004, NFR-007, AD-06, US-002]
-  Done when: boxes stay aligned at several widths.
-- [ ] **T-052** `FaceList` with label, score, hover/click sync with boxes; distinct style for Unknown. [FR-006, US-003]
-  Done when: hovering a list row highlights the box.
-- [ ] **T-053** Empty states: "No faces detected" and "Add people to your gallery". [FR-007, US-004]
-  Done when: both appear in the right situations.
-- [ ] **T-054** `AssignFaceDialog`: pick existing Person (searchable), create new Person, "Add as reference" checkbox (default on), "Mark as Unknown". [FR-013, FR-014, US-009, US-010]
-  Done when: label updates immediately and stays after reload.
-- [ ] **T-055** Show notice when faces were skipped due to the 50-face cap. [E-02]
-  Done when: message visible in an over-limit test.
-
-**Phase 8 exit:** US-001 … US-004, US-009, US-010 pass manually.
-
-## Phase 9 — UI: History and Settings
-- [ ] **T-056** `HistoryView` with paged list (thumbnail, date, face count). [FR-015, US-011]
-  Done when: newest first.
-- [ ] **T-057** `AnalysisDetailView` reusing overlay and list; delete with confirmation. [FR-016, FR-017, US-011, US-012]
-  Done when: reopened analysis looks identical to the original result.
-- [ ] **T-058** `SettingsView` with threshold slider/number input, validation, and explanation of the trade-off. [FR-018, US-013]
-  Done when: invalid value is rejected; valid value persists.
-
-**Phase 9 exit:** US-011 … US-013 pass manually. **Frontend MVP complete.**
-
-## Phase 10 — Evaluation, hardening, documentation
-- [ ] **T-059** Build the evaluation set in `eval/`: enrolled people (3–5 reference photos each), test photos with known identities (frontal, side, glasses, group photos), plus photos of people **not** enrolled. Record sources and licenses in `eval/README.md`. [NFR-002, NFR-005]
-  Done when: ground-truth file lists the identity of every test face.
-- [ ] **T-060** Write `scripts/evaluate.py` to compute detection recall, rank-1 accuracy, false-accept and false-reject rates, and a threshold sweep. [NFR-002]
-  Done when: results saved in `eval/results/`.
-- [ ] **T-061** Choose the default threshold from the sweep and update the seed value. [Q-03]
-  Done when: chosen value and the reason are documented.
-- [ ] **T-062** Performance check on 1, 5, 20-face images. [NFR-001]
-  Done when: all ≤ 10 s, or results and mitigation recorded.
-- [ ] **T-063** Security and robustness pass: oversized pixels, wrong extensions, path names, CORS, concurrent uploads. [NFR-006, E-15]
-  Done when: manual checklist is ticked.
-- [ ] **T-064** Run `cleanup_orphans.py` after the failure tests to confirm no orphans. [NFR-010]
-  Done when: reports zero orphans.
-- [ ] **T-065** Browser check on Chrome, Edge, Firefox at ≥ 1024 px. [NFR-007]
-  Done when: all stories pass in each browser.
-- [ ] **T-066** Run through every acceptance criterion in `requirements.md` §4 and record pass/fail.
-  Done when: all **Must** criteria pass.
-- [ ] **T-067** Finish the README: setup in ≤ 5 commands, model download note, single-worker note, limitations (E-03, E-13, E-14), ethics notice. [NFR-005, NFR-008]
-  Done when: a clean machine follows it successfully.
-- [ ] **T-068** Prepare a demo script and screenshots for the study report.
-  Done when: demo runs end to end without errors.
-
-**Phase 10 exit = MVP Definition of Done** (`requirements.md` §6.3).
+**ຄຳອະທິບາຍ:** `[ ]` ຕ້ອງເຮັດ · `[x]` ແລ້ວ · **ສຳເລັດເມື່ອ** = ວິທີກວດສອບໜ້າວຽກ.
 
 ---
 
-## Requirement coverage check
+## ໄລຍະທີ 0 — ການຕິດຕັ້ງໂຄງການ
+- [x] **T-001** ສ້າງ repo ດ້ວຍໂຄງສ້າງໂຟນເດີຈາກ `architecture.md` §3 ແລະ `.gitignore` (storage, `.env`, `node_modules`, venv, ໄຟລ໌ໂມເດລ).
+  ສຳເລັດເມື່ອ: ມີໂຄງສ້າງ ແລະ ມີ commit ທຳອິດ.
+  ສຳເລັດ (2026-12-09): ໂຄງສ້າງ + `.gitignore` + commit ທຳອິດ `1cb31ab`.
+- [x] **T-002** ສ້າງ virtual environment ຂອງ Python 3.11+ ແລະ `requirements.txt` ທີ່ມີໄລບຣາລີຝັ່ງ backend (FastAPI, Uvicorn, SQLAlchemy, Pydantic v2, pydantic-settings, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx, Ruff).
+  ສຳເລັດເມື່ອ: ການຕິດຕັ້ງສຳເລັດເທິງເຄື່ອງຂອງທ່ານ.
+  ສຳເລັດ (2026-12-09): ຕິດຕັ້ງທັງ 13 ໄລບຣາລີໃນ `.venv` (CPython 3.12.13); ສ້າງ wheel insightface 0.7.3 ຈາກ source; `pip check` ຜ່ານ; ກວດ import ທັງໝົດແລ້ວ.
+- [x] **T-003** ສ້າງໂຄງແອັບ Vue 3 + TypeScript ດ້ວຍ Vite, Vue Router, Pinia, ESLint, Prettier, Vitest.
+  ສຳເລັດເມື່ອ: dev server ສະແດງໜ້າເລີ່ມຕົ້ນ.
+  ສຳເລັດ (2026-12-09): scaffold Vite 8.4.2 ດ້ວຍ Vue 3.5, TS 6, vue-router 5, Pinia 4, ESLint 10, Prettier 3.10, Vitest 5.1; `npm run build`, `npm run lint`, `npm test` ຜ່ານ; dev server ໃຫ້ບໍລິການໜ້າເລີ່ມຕົ້ນທີ່ :5173.
+- [x] **T-004** ເພີ່ມ `.env.example` (ເສັ້ນທາງ DB, storage dir, ຂະໜາດອັບໂຫຼດສູງສຸດເປັນ MB, ຈຳນວນໜ້າສູງສຸດ, ຊື່ໂມເດລ, CORS origin).
+  ສຳເລັດເມື່ອ: ທຸກການຕັ້ງຄ່າຖືກລາຍຊື່ ແລະ ອະທິບາຍ.
+  ສຳເລັດ (2026-12-09): `backend/.env.example` ມີ `VISAGE_DB_PATH`, `VISAGE_STORAGE_DIR`, `VISAGE_MAX_UPLOAD_MB`, `VISAGE_MAX_FACES`, `VISAGE_MODEL_NAME`, `VISAGE_CORS_ORIGIN`; ແຕ່ລະອັນອະທິບາຍພ້ອມຄ່າເລີ່ມຕົ້ນ. `.env` ຍັງຖືກລະເວັ້ນ.
+- [x] **T-005** ຂຽນພາກ README ທຳອິດ: ຂໍ້ກຳນົດເບື້ອງຕົ້ນ, ຄຳສັ່ງລັນ, ຮ່າງປະກາດດ້ານຈັນຍາບັນ (NFR-005, NFR-008).
+  ສຳເລັດເມື່ອ: clone ໃໝ່ສາມາດເຮັດຕາມເພື່ອເລີ່ມເຊີບເວີທັງສອງ (ສຳເລັດໃນໄລຍະທີ 10).
+  ສຳເລັດ (2026-12-09): `README.md` v0.1 — ຂໍ້ກຳນົດເບື້ອງຕົ້ນ (Python 3.11+, Node 20+, Windows C++ build tools), ການຕິດຕັ້ງ/ລັນ 5 ຂັ້ນ (ເຊີບເວີທັງສອງ), ການຄັດລອກ `.env`, ຮ່າງປະກາດດ້ານຈັນຍາບັນ, ໝາຍເຫດການດາວໂຫຼດໂມເດລຄັ້ງທຳອິດ. ການກວດ clone ໃໝ່ເລື່ອນໄປໄລຍະທີ 10 (ແອັບ backend ຍັງບໍ່ໄດ້ຈັດຕັ້ງ).
 
-| Requirement | Tasks |
+## ໄລຍະທີ 1 — ການທົດລອງເຄື່ອງຈັກໜ້າ (ຫຼຸດຄວາມສ່ຽງກ່ອນ)
+- [x] **T-006** ລັນການທົດລອງແຍກ: ໂຫຼດໂມເດລ, ກວດຈັບໜ້າໃນຮູບຕົວຢ່າງ 3 ຮູບ, ພິມກອບ ແລະ ຂະໜາດ embedding. [NFR-009]
+  ສຳເລັດເມື່ອ: ພົບໜ້າ ແລະ embedding ມີຂະໜາດທີ່ຄາດວ່າ (512).
+  ສຳເລັດ (2026-12-09): `backend/scripts/spike_t006.py`; ດາວໂຫຼດ/ໂຫຼດ `buffalo_l` ເທິງ CPU. `t1.jpg` (1280×886) → 6 ໜ້າ, det_score 0.87–0.92, embedding ທັງໝົດ 512-d. ຮູບທີ່ຕິດມາພ້ອມທີ່ປິດໜ້າ/ຕັດແໜ້ນໃຫ້ຜົນ 0 ໜ້າ (ຕາມຄາດ).
+- [x] **T-007** ປຽບທຽບຮູບສອງຮູບຂອງຄົນດຽວກັນ ແລະ ສອງຮູບຂອງຄົນລະຄົນ; ບັນທຶກຄວາມຄ້າຍຄືງແບບໂຄຊິນ. [Q-03]
+  ສຳເລັດເມື່ອ: ຄະແນນຄົນດຽວກັນສູງກວ່າຄະແນນຄົນລະຄົນຢ່າງຊັດເຈນ; ບັນທຶກການເດົາຂີດຈຳກັດຄັ້ງທຳອິດ.
+  ສຳເລັດ (2026-12-09): 3 ຮູບຄົນຈາກ Commons (Obama 2009 + 2012, Biden 2021). ຄົນດຽວກັນ 0.7624; ຄົນລະຄົນ −0.0709 / −0.0244. ຂີດຈຳກັດຊົ່ວຄາວ 0.45 ຢູ່ລະຫວ່າງກາງ; ບັນທຶກໃນ `eval/results/t007_similarities.txt`, ແຫຼ່ງ/ອາະສິດໃນ `eval/README.md`.
+- [x] **T-008** ວັດເວລາຕໍ່ຮູບທີ່ 1–12 MP ດ້ວຍ 1, 5, 20 ໜ້າ; ທົດສອບແນວຄິດການຫຍໍ້ຂະໜາດ ≤ 1600 px. [NFR-001, AD-07]
+  ສຳເລັດເມື່ອ: ບັນທຶກເວລາແລ້ວ ແລະ ຕອບສະໜອງ ≤ 10 s; ຖ້າບໍ່ດັ່ງນັ້ນ ໃຫ້ປັບຂະໜາດຫຍໍ້.
+  ສຳເລັດ (2026-12-09): ດ້ວຍ `buffalo_s` ທີ່ເລືອກ, ທຸກການປະສົມຂອງ 1/4/8/12 MP × 1/5/20 ໜ້າ ໃຊ້ເວລາ ≤ 1.2 s ເທິງສຳເນົາ ≤1600 px ຕາມ AD-07. ຄ່າພື້ນຖານ `buffalo_l` (12–15 s ສຳລັບ 20 ໜ້າ) ເກັບໄວ້ໃນ `eval/results/t008_timings_buffalo_l.txt`.
+- [x] **T-009** ຖ້າການຕິດຕັ້ງ ຫຼື ຄວາມໄວລົ້ມເຫຼວ, ລອງໂມເດລສຳຮອງ ແລະ ຕັດສິນໃຈ. [Risk table]
+  ສຳເລັດເມື່ອ: ເລືອກເຄື່ອງຈັກໜຶ່ງ ແລະ ບັນທຶກໃນ `architecture.md`.
+  ສຳເລັດ (2026-12-09): ເລືອກ InsightFace `buffalo_s` (SCRFD-500M + MobileFaceNet 512-d): 20 ໜ້າ 1.4 s ທຽບກັບ 14.7 s ຂອງ `buffalo_l`; ການແຍກຄົນດຽວ/ຄົນລະຄົນ 0.7097 ທຽບກັບ ≤ 0.038. ບັນທຶກໃນ `architecture.md` AD-01 (ແລະ AD-13); ອັບເດດ `VISAGE_MODEL_NAME`. ການປຽບທຽບ: `eval/results/t009_model_comparison.txt`.
+
+**ການທົບທວນໄລຍະທີ 1 (2026-12-10): PASS.** ການ spike ແລະ ຜົນຖືກ commit; NFR-001 ບັນລຸ (ກໍລະນີແຍ່ທີ່ສຸດ ≤1.2 s ເທິງສຳເນົາ ≤1600 px); AD-01/AD-13 ບັນທຶກ; ຂີດຈຳກັດ 0.45 ຍັງເປັນຊົ່ວຄາວ (T-060/T-061).
+
+## ໄລຍະທີ 2 — ພື້ນຖານ backend
+- [x] **T-010** ຈັດຕັ້ງ `core/config.py` ເພື່ອໂຫຼດ `.env`.
+  ສຳເລັດເມື່ອ: ຄ່າຖືກອ່ານໃນການທົດສອບນ້ອຍ.
+  ສຳເລັດ (2026-12-10): `backend/app/core/config.py` — pydantic-settings `Settings`, prefix `VISAGE_`, `backend/.env`, ຄ່າເລີ່ມຕົ້ນກົງກັບ `.env.example`; 3 ການທົດສອບໃນ `tests/unit/test_config.py` ຜ່ານ.
+- [x] **T-011** ຈັດຕັ້ງການ log ພ້ອມໄລຍະເວລາຂອງ request. [NFR-012]
+  ສຳເລັດເມື່ອ: ແຕ່ລະ request log method, path, status, ms.
+  ສຳເລັດ (2026-12-10): `backend/app/core/logging.py` — `setup_logging()` (root stream handler) ແລະ `RequestLoggingMiddleware` ແບບ ASGI ລ້ວນ logging `METHOD PATH -> status ms`; ຄວາມລົ້ມເຫຼວ log `-> 500 ms` ພ້ອມ traceback. 2 ການທົດສອບໃນ `tests/unit/test_logging.py` ຜ່ານ; ເຊື່ອມ `setup_logging()` + middleware ໃນ `main.py` (T-018).
+- [x] **T-012** ຈັດຕັ້ງຄລາສຂໍ້ຜິດພາດ ແລະ handler ທົ່ວໂລກດ້ວຍຮູບແບບ ແລະ ລະຫັດຂໍ້ຜິດພາດຮ່ວມ.
+  ສຳເລັດເມື່ອ: ການທົດສອບເຮັດໃຫ້ເກີດແຕ່ລະຂໍ້ຜິດພາດ ແລະ ເຫັນ HTTP status ແລະ ລະຫັດທີ່ຖືກຕ້ອງ.
+  ສຳເລັດ (2026-12-10): `backend/app/core/errors.py` — ຖານ `ApiError` + 10 ຄລາສຍ່ອຍກວມທຸກລະຫັດທີ່ບັນທຶກ (400–503), ຮູບແບບ `error_payload()` ເປັນ `{error:{code,message,details?}}`, handler ສຳລັບຂໍ້ຜິດພາດໂດເມນ, ການກວດສອບ request, `HTTPException` ແລະ ຂໍ້ຜິດພາດທີ່ບໍ່ໄດ້ຈັດການ, ພ້ອມ `register_exception_handlers()` (ເຊື່ອມໃນ `main.py`, T-018). 15 ການທົດສອບໃນ `tests/unit/test_errors.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-013** ຈັດຕັ້ງ DB session, pragma ຂອງ SQLite (foreign keys, WAL) ແລະ `init_db`. [AD-11]
+  ສຳເລັດເມື່ອ: pragma ຖືກຢືນຢັນດ້ວຍການທົດສອບ.
+  ສຳເລັດ (2026-12-10): `backend/app/db/` — `base.py` (`Base`), `session.py` (`make_engine()` ດ້ວຍ `foreign_keys=ON` + `journal_mode=WAL`, ເສັ້ນທາງສຳພັນຖືກແກ້ທຽບກັບ `backend/`, `SessionLocal`, `get_db`, ເໝາະກັບ worker ດຽວ), `init_db.py` (`create_all`; ການໃສ່ຄ່າເລີ່ມຕົ້ນແມ່ນ T-015). 3 ການທົດສອບໃນ `tests/unit/test_db.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-014** ຈັດຕັ້ງຫ້າໂມເດລ SQLAlchemy ພ້ອມຂໍ້ຈຳກັດ, index ແລະກົດ cascade ຈາກ `architecture.md` §5.
+  ສຳເລັດເມື່ອ: ຕາຕະລາງຖືກສ້າງ; ການລຶບບຸກຄົນ cascade ໄປຫາຮູບອ້າງອິງ ແລະ ຕັ້ງ `faces.person_id` ເປັນ null (ການທົດສອບ).
+  ສຳເລັດ (2026-12-10): `backend/app/models/` — `Person` (ຊື່ NOCASE ບໍ່ຊ້ຳ, category CHECK), `ReferenceImage`, `Analysis` (check + index created_at), `Face` (label_status CHECK, FK cascade), `Setting` (key/value); `models/__init__.py` ລົງທະບຽນທຸກຕາຕະລາງສຳລັບ `create_all`. 6 ການທົດສອບໃນ `tests/unit/test_models.py` ຜ່ານ (ຕາຕະລາງ, cascade ບຸກຄົນ/ການວິເຄາະ, ຊື່ບໍ່ຊ້ຳແບບບໍ່ສົນໂຕພິມ, CHECK); ruff ສະອາດ.
+- [x] **T-015** ໃສ່ຄ່າເລີ່ມຕົ້ນການຕັ້ງຄ່າ (`match_threshold`, `max_upload_mb`, `max_faces`).
+  ສຳເລັດເມື່ອ: ຄ່າມີຢູ່ຫຼັງການເລີ່ມຄັ້ງທຳອິດ.
+  ສຳເລັດ (2026-12-10): `init_db()` ຕອນນີ້ໃສ່ສາມແຖວ `settings` (`match_threshold` 0.45, ຂີດຈຳກັດການອັບໂຫຼດຈາກ config `VISAGE_*`); ໃສ່ສະເພາະເມື່ອຍັງບໍ່ມີ, ຄ່າທີ່ມີຢູ່ບໍ່ເຄີຍຖືກຂຽນທັບ. 2 ການທົດສອບໃນ `tests/unit/test_init_db.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-016** ຈັດຕັ້ງ `utils/image_utils.py`: decode, verify, ໝຸນຕາມ EXIF, ແປງເປັນ RGB, ກວດຂີດຈຳກັດ pixel, ຫຍໍ້ພ້ອມ scale factor, crop, thumbnail. [E-08, E-09, E-10]
+  ສຳເລັດເມື່ອ: ການທົດສອບຫົວໜ່ວຍຜ່ານສຳລັບຮູບທີ່ໝຸນ, ສີເທົາ, ເສຍຫາຍ ແລະ ໃຫຍ່ເກີນ.
+  ສຳເລັດ (2026-12-10): `backend/app/utils/image_utils.py` — `decode_image()` (verify + ກວດຮູບແບບ JPEG/PNG + ຂີດຈຳກັດ 50 MP + EXIF transpose + RGB), `resize_for_detection()` (≤1600 px, ຄືນ scale), `crop_image()`, `make_thumbnail()` (≤320 px); ຍົກ `UnsupportedMediaError`/`ImageTooLargePixelsError`. 11 ການທົດສອບໃນ `tests/unit/test_image_utils.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-017** ຈັດຕັ້ງ `StorageService` (ບັນທຶກດ້ວຍຊື່ UUID, ລຶບ, ສ້າງ URL, cleanup ເມື່ອລົ້ມເຫຼວ). [NFR-004, NFR-006, NFR-010]
+  ສຳເລັດເມື່ອ: ການທົດສອບຫົວໜ່ວຍສະແດງວ່າໄຟລ໌ຖືກສ້າງ ແລະ ລຶບ.
+  ສຳເລັດ (2026-12-10): `backend/app/services/storage_service.py` — `StorageService` ມີ `save_analysis_image/thumbnail`, `save_reference_image/thumbnail` (ຊື່ UUID, ເຂົ້າລະຫັດ JPEG ໃໝ່, layout §5.3), `delete`/`delete_many` (idempotent, NFR-010), `url_for` (`/media/...`), ການປ້ອງກັນ path traversal (NFR-006). 9 ການທົດສອບໃນ `tests/unit/test_storage_service.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-018** ຈັດຕັ້ງ interface `FaceEngine` ແລະ `InsightFaceEngine`; ໂຫຼດໜຶ່ງຄັ້ງໃນ lifespan ຂອງແອັບ; ເຜີຍສະຖານະຄວາມພ້ອມ. [NFR-009, E-16]
+  ສຳເລັດເມື່ອ: `GET /health` ສະແດງ `model_ready: true` ຫຼັງເລີ່ມ.
+  ສຳເລັດ (2026-12-10): `backend/app/services/face_engine.py` (`FaceEngine` ABC, `DetectedFace`, `InsightFaceEngine` ກວດຈັບເທິງສຳເນົາ ≤1600 px ແລະ ແປງກອບກັບເປັນ pixel ຂອງຮູບຕົ້ນສະບັບ); `app/main.py` `create_app(engine_factory=None)` + lifespan (init_db, ໂຫຼດໜຶ່ງຄັ້ງ, ລົ້ມເຫຼວ → ບໍ່ພ້ອມ, E-16); `api/v1/health.py` → `GET /api/v1/health`. 2 ການທົດສອບໃນ `tests/api/test_health.py` ຜ່ານ; ການລັນ smoke ດ້ວຍ `buffalo_s` ຈິງຄືນ `model_ready: true`. ruff ສະອາດ.
+- [x] **T-019** ຕິດ CORS (ສະເພາະ origin ຂອງ frontend) ແລະ static route `/media`. [NFR-006, AD-12]
+  ສຳເລັດເມື່ອ: ບຣາວເຊີສາມາດໂຫຼດຮູບຈາກ `/media`.
+  ສຳເລັດ (2026-12-10): `create_app()` ຕອນນີ້ຕິດ `/media` (`StaticFiles` ເທິງ storage root, layout §5.3) ແລະ `CORSMiddleware` ດ້ວຍ `allow_origins=[VISAGE_CORS_ORIGIN]` ເທົ່ານັ້ນ. 4 ການທົດສອບໃນ `tests/api/test_static_and_cors.py` ຜ່ານ (ໄຟລ໌ຖືກສົ່ງ, origin ຖືກອະນຸຍາດ, ອື່ນໆຖືກປະຕິເສດ, preflight); ruff ສະອາດ.
+- [x] **T-020** ສ້າງ **FaceEngine ປອມ** ສຳລັບການທົດສອບ (ກອບ ແລະ embedding ທີ່ກຳນົດໄດ້).
+  ສຳເລັດເມື່ອ: ການທົດສອບ API ສາມາດລັນໄດ້ໂດຍບໍ່ມີໂມເດລຈິງ.
+  ສຳເລັດ (2026-12-10): `backend/tests/fake_engine.py` — `FakeFaceEngine` (ຄລາສຍ່ອຍຂອງ `FaceEngine`, ໜ້າທີ່ກຳນົດໄວ້ ຫຼື ໜ້າກາງໜຶ່ງໜ້າ, embedding one-hot 512-d) + `one_hot_embedding()`; ຖືກໃຊ້ໂດຍການທົດສອບ API (`tests/api/test_health.py`, `test_static_and_cors.py`). 3 ການທົດສອບໃນ `tests/unit/test_fake_engine.py` ຜ່ານ; ruff ສະອາດ.
+
+**ທາງອອກໄລຍະທີ 2:** `/health` OK, ສ້າງຕາຕະລາງແລ້ວ, ການທົດສອບຜ່ານ. ກວດສອບແລ້ວ (60 ການທົດສອບຜ່ານ, smoke ດ້ວຍໂມເດລຈິງ OK).
+
+**ການທົບທວນໄລຍະທີ 2 (2026-12-10): PASS.** ການທົດສອບ/ruff ຜ່ານ; ການເລີ່ມ `buffalo_s` ຈິງ OK; ຂໍ້ຜິດພາດ/DB/ໂມເດລ ກົງກັບ §4–§5. ຄ້າງ: ການ log ເວລາ inference NFR-012 (ໄລຍະທີ 4), ການ deprecate testclient ຂອງ httpx/starlette (ໄລຍະທີ 10), Q-01..Q-09. ໂຄງສ້າງ storage ໃນ `architecture.md` ຖືກປັບໃຫ້ກົງກັບສັນຍາ backend-relative.
+
+## ໄລຍະທີ 3 — API ຄັງຮູບ (ບຸກຄົນ ແລະ ຮູບອ້າງອິງ)
+- [x] **T-021** ຈັດຕັ້ງ `GalleryIndex` (ສ້າງ matrix ຈາກ DB, `invalidate`, `match` ແບບສູງສຸດຕໍ່ບຸກຄົນ, ຂີດຈຳກັດ, greedy ໜຶ່ງຕໍ່ໜຶ່ງ). [FR-005, Q-01, E-04, AD-08]
+  ສຳເລັດເມື່ອ: ການທົດສອບຫົວໜ່ວຍກວມ: ຄັງຮູບຫວ່າງ, ຈັບຄູ່ໜຶ່ງ, ຕ່ຳກວ່າຂີດຈຳກັດ, ສອງໜ້າແຂ່ງກັນສຳລັບບຸກຄົນດຽວ.
+  ສຳເລັດ (2026-12-10): `backend/app/services/gallery_index.py` — `GalleryIndex` (`build`, `build_from_session` ທີ່ຂ້າມໂມເດລອື່ນ, `invalidate`, `is_loaded`) ພ້ອມການຄົ້ນຫາແບບໂຄຊິນ, ສູງສຸດຕໍ່ບຸກຄົນ, `>= threshold`, greedy ໜຶ່ງຕໍ່ໜຶ່ງພ້ອມຄ່າສຳຮອງອັນດັບຖັດໄປ; `MatchResult(person_id, similarity)` ເກັບຄະແນນດີທີ່ສຸດເມື່ອເປັນ Unknown. 9 ການທົດສອບໃນ `tests/unit/test_gallery_index.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-022** `POST /persons` ດ້ວຍຊື່ບໍ່ຊ້ຳແບບບໍ່ສົນໂຕພິມ. [FR-008, E-05]
+  ສຳເລັດເມື່ອ: ຊື່ຊ້ຳຄືນ 409 `DUPLICATE_NAME`.
+  ສຳເລັດ (2026-12-10): `schemas/person.py` (`PersonCreate` ພ້ອມຕັດຊ່ອງວ່າງ + category Literal, `PersonOut`), `services/person_service.py` (`create_person`, `IntegrityError` → `DuplicateNameError`), `api/v1/persons.py` (`POST /api/v1/persons`, 201) ເຊື່ອມໃນ router; fixture client ໃນ `tests/api/conftest.py` ເທິງ DB ຊົ່ວຄາວ. 4 ການທົດສອບຜ່ານ; ruff ສະອາດ (ຫຼີກ B008 ດ້ວຍ `Annotated[..., Depends(get_db)]`).
+- [x] **T-023** `GET /persons` (ຄົ້ນຫາ, ຕົວກອງໝວດ, ການແບ່ງໜ້າ) ແລະ `GET /persons/{id}`. [FR-010]
+  ສຳເລັດເມື່ອ: ລາຍການສະແດງຈຳນວນຮູບອ້າງອິງ ແລະ ຮູບຫຍໍ້.
+  ສຳເລັດ (2026-12-10): `GET /api/v1/persons` (ຄົ້ນຫາຊື່ `query`, `category`, `page`/`page_size`, ລຽງຕາມຊື່) ແລະ `GET /api/v1/persons/{id}` (ໝາຍເຫດ + ຮູບອ້າງອິງພ້ອມ URL `/media`); `schemas/common.py` `Page[T]`; ຈຳນວນຮູບອ້າງອິງ + ຮູບຫຍໍ້ຂອງຮູບອ້າງອິງຫຼ້າສຸດຜ່ານ query ແບບຈັດກຸ່ມ (ບໍ່ມີ N+1). 7 ການທົດສອບໃໝ່ (11 ໃນ `tests/api/test_persons.py`); ruff ສະອາດ.
+- [x] **T-024** `PATCH /persons/{id}`. [FR-011]
+  ສຳເລັດເມື່ອ: ປ່ຽນຊື່ເປັນຊື່ທີ່ມີຢູ່ຄືນ 409; ໝວດບໍ່ຖືກຕ້ອງຄືນ 422.
+  ສຳເລັດ (2026-12-10): `PersonUpdate` (ບາງສ່ວນ, ຕັດຊ່ອງວ່າງ) + `person_service.update_person` (ສະເພາະຊ່ອງທີ່ສົ່ງມາ; `IntegrityError` → 409) + `PATCH /api/v1/persons/{id}` ຄືນສະຫຼຸບທີ່ອັບເດດ. 6 ການທົດສອບໃໝ່ (16 ໃນ `tests/api/test_persons.py`); ruff ສະອາດ.
+- [x] **T-025** `POST /persons/{id}/references` — ອັບໂຫຼດເປັນຊຸດ, ຕ້ອງມີໜ້າດຽວເທົ່ານັ້ນ, ບັນທຶກ embedding, ຜົນຮັບ/ປະຕິເສດຕໍ່ໄຟລ໌, ເຮັດໃຫ້ຄັງຮູບໃໝ່. [FR-009, Q-04, E-06]
+  ສຳເລັດເມື່ອ: ໄຟລ໌ 0 ໜ້າ ແລະ 2 ໜ້າຖືກປະຕິເສດດ້ວຍ `NO_FACE` / `MULTIPLE_FACES` ໃນຂະນະທີ່ໄຟລ໌ທີ່ຖືກຕ້ອງໃນຊຸດດຽວກັນຖືກບັນທຶກ.
+  ສຳເລັດ (2026-12-10): `POST /api/v1/persons/{id}/references` (multipart `files[]`, ສູງສຸດ 10 → 400) ຜ່ານ `person_service.add_references` — decode/detect ຕໍ່ໄຟລ໌, ໜ້າດຽວເທົ່ານັ້ນ (Q-04), ບັນທຶກຮູບ + ຮູບຫຍໍ້, commit ແຖວ, cleanup ໄຟລ໌ເມື່ອລົ້ມເຫຼວ; ຜົນຕໍ່ໄຟລ໌ `accepted[] {filename,id,image_url,thumb_url,created_at}` / `rejected[] {filename,code,message}`; ຄັງຮູບຖືກເຮັດໃໝ່ເມື່ອມີການບັນທຶກ. `api/deps.py` ໃໝ່ (`FaceEngineDep` → 503 ເມື່ອໂມເດລບໍ່ພ້ອມ, `GalleryIndexDep`, `StorageDep`; storage ຕອນນີ້ຢູ່ເທິງ `app.state` ເພື່ອໃຫ້ການທົດສອບໃຊ້ໂຟນເດີຊົ່ວຄາວຂອງຕົນ). 6 ການທົດສອບໃໝ່; ruff ສະອາດ.
+- [x] **T-026** `DELETE /persons/{id}/references/{ref_id}` ແລະ `DELETE /persons/{id}` ພ້ອມ cleanup ໄຟລ໌ ແລະ ເຮັດ index ໃໝ່. [FR-012, NFR-004]
+  ສຳເລັດເມື່ອ: ແຖວ DB ແລະ ໄຟລ໌ຫາຍໄປ; ການຈັບຄູ່ບໍ່ໃຊ້ພວກມັນອີກ.
+  ສຳເລັດ (2026-12-10): `DELETE /api/v1/persons/{id}/references/{ref_id}` ແລະ `DELETE /api/v1/persons/{id}` (204); `person_service.delete_reference/delete_person` ລຶບແຖວ, ແລ້ວລຶບໄຟລ໌ຮູບ + ຮູບຫຍໍ້, ແລ້ວເຮັດຄັງຮູບໃໝ່; ການລຶບບຸກຄົນອາໄສ FK cascade ແລະ ປະໃຫ້ໜ້າມີ `person_id = NULL` (E-11). 5 ການທົດສອບໃນ `tests/api/test_person_delete.py` ຜ່ານ; ruff ສະອາດ.
+- [x] **T-027** ການທົດສອບ API ສຳລັບທັງໝົດຂ້າງເທິງໂດຍໃຊ້ເຄື່ອງຈັກປອມ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ.
+  ສຳເລັດ (2026-12-10): ສະຖານະການ end-to-end ດ້ວຍເຄື່ອງຈັກປອມໃນ `tests/api/test_gallery_flow.py` (ສ້າງ → ຄົ້ນຫາ/ຕົວກອງ → ອັບໂຫຼດຮູບອ້າງອິງແບບປະສົມ → ລາຍລະອຽດ/ຮູບຫຍໍ້ → ຈຳແນກ → ແກ້ໄຂ → ລຶບຮູບອ້າງອິງ/ບຸກຄົນ). ຊຸດໄລຍະທີ 3: 29 ການທົດສອບ API, ທັງໝົດ 97, ຜ່ານທັງໝົດ; ruff ສະອາດ.
+
+**ທາງອອກໄລຍະທີ 3:** FR-008 … FR-012 ຖືກກວດສອບຜ່ານການທົດສອບ API. ກວດສອບແລ້ວ (2026-12-10).
+
+**ການທົບທວນໄລຍະທີ 3 (2026-12-10): PASS.** Endpoint §4.2 #7–#13 ກົງກັນ; FR-008..FR-012, Q-01/Q-04, E-04/E-05/E-06/E-11 ຖືກກວດສອບ. ສົມມຸດຕິຖານ: `accepted[]` ລວມ `filename`; ລາຍການບຸກຄົນລຽງຕາມຊື່; `thumb_url` = ຮູບອ້າງອິງຫຼ້າສຸດ. ຄ້າງ: ການອັບໂຫຼດຮູບອ້າງອິງບໍ່ມີຂີດຈຳກັດ MB (ພຽງ decode + ຂີດຈຳກັດ pixel) — ຕັດສິນໃນການເຮັດໃຫ້ແຂງແກ່ນໄລຍະທີ 10.
+
+## ໄລຍະທີ 4 — API ການວິເຄາະ
+- [x] **T-028** ການກວດສອບການອັບໂຫຼດ: ປະເພດໂດຍ decode, ຂີດຈຳກັດຂະໜາດ, ຂີດຈຳກັດ pixel. [FR-002, E-10]
+  ສຳເລັດເມື່ອ: ປະເພດຜິດ → 415, ໃຫຍ່ເກີນ → 413, ເສຍຫາຍ → 422/415 ພ້ອມລະຫັດທີ່ຖືກ.
+  ສຳເລັດ (2026-12-10): `services/analysis_service.py` `decode_upload()` — ຂີດຈຳກັດ `VISAGE_MAX_UPLOAD_MB` → 413 `FILE_TOO_LARGE`, ກວດ JPEG/PNG ດ້ວຍ decode → 415 `UNSUPPORTED_MEDIA` (ເສຍຫາຍກໍຄືກັນ), ຂີດຈຳກັດ 50 MP → 422 `IMAGE_TOO_LARGE_PIXELS`; ຄືນຮູບ RGB. 6 ການທົດສອບໃນ `tests/unit/test_analysis_upload.py` ຜ່ານ; ruff ສະອາດ. ການເຊື່ອມ HTTP ມາພ້ອມ `POST /analyses` (T-029).
+- [x] **T-029** `AnalysisService.analyze`: decode → ສຳເນົາຫຍໍ້ → detect/embed → ແປງກອບກັບ → ຈຳກັດ 50 ໜ້າ → match → ບັນທຶກໃນທຸລະກຳດຽວພ້ອມຊື່ໂມເດລ ແລະ ຂີດຈຳກັດ. [FR-001, FR-003, FR-005, E-02, NFR-011, AD-06, AD-07]
+  ສຳເລັດເມື່ອ: `POST /analyses` ຄືນ Analysis ເຕັມສຳລັບຮູບທົດສອບຫຼາຍໜ້າ.
+  ສຳເລັດ (2026-12-10): `analysis_service.analyze()` (ວັດເວລາ detect/embed, ຈຳກັດ `max_faces`, ຂີດຈຳກັດຈາກຕາຕະລາງ `settings` ພ້ອມຄ່າສຳຮອງ 0.45, ສ້າງຄັງຮູບແບບ lazy, ໄຟລ໌ຮູບ + ແຖວ Analysis ແລະ Face ໃນທຸລະກຳດຽວພ້ອມ cleanup ເມື່ອລົ້ມເຫຼວ); `schemas/analysis.py`; `POST /api/v1/analyses` (201, Analysis ເຕັມພ້ອມໜ້າ). 6 ການທົດສອບໃນ `tests/api/test_analyses.py` ຜ່ານ (ຫຼາຍໜ້າ, ຈັບຄູ່ໄດ້, 413/415, ຈຳກັດ); ruff ສະອາດ. `thumb_path` ຍັງຫວ່າງຈົນຮອດ T-030.
+- [x] **T-030** ສ້າງຮູບຫຍໍ້ຂອງການວິເຄາະ ແລະ ບັນທຶກຮູບທີ່ເຂົ້າລະຫັດໃໝ່.
+  ສຳເລັດເມື່ອ: URL ທັງສອງໂຫຼດໄດ້ຈາກ `/media`.
+  ສຳເລັດ (2026-12-10): `analyze()` ບັນທຶກຮູບທີ່ເຂົ້າລະຫັດໃໝ່ (`uploads/{uuid}.jpg`) ແລະ ຮູບຫຍໍ້ ≤320 px (`thumbs/a_{uuid}.jpg`), ທັງສອງຖືກລຶບຖ້າການບັນທຶກ ຫຼື commit ລົ້ມເຫຼວ; ຄຳຕອບຕອນນີ້ຄືນ `thumb_url` ຈິງ. ການທົດສອບຢືນຢັນວ່າ URL ທັງສອງໂຫຼດໄດ້ ແລະ ຮູບຫຍໍ້ເປັນ 320×240. 110 ການທົດສອບຜ່ານ; ruff ສະອາດ.
+- [x] **T-031** ກໍລະນີບໍ່ມີໜ້າ ແລະ ຄັງຮູບຫວ່າງ ຄືນຂໍ້ມູນທີ່ຖືກສຳລັບຂໍ້ຄວາມ UI. [FR-007, E-01]
+  ສຳເລັດເມື່ອ: ການທົດສອບກວດ `face_count = 0` ແລະ ຜົນທີ່ເປັນ Unknown ທັງໝົດ.
+  ສຳເລັດ (2026-12-10): ການທົດສອບຢືນຢັນວ່າຮູບ 0 ໜ້າຄືນ 201 ພ້ອມ `face_count: 0` ແລະ `faces: []` (E-01) ແລະ ຄັງຮູບຫວ່າງຄືນທຸກໜ້າເປັນ `auto_unknown` ພ້ອມ `person: null`, `similarity: null`. 2 ການທົດສອບໃໝ່ (9 ໃນ `tests/api/test_analyses.py`); ທັງໝົດ 112 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-032** ການຈັດການຄວາມລົ້ມເຫຼວ: ຈຳລອງຂໍ້ຜິດພາດ engine/DB/disk ແລະ ຢືນຢັນການ rollback ແລະ cleanup ໄຟລ໌. [NFR-010, E-17]
+  ສຳເລັດເມື່ອ: ບໍ່ມີແຖວ ຫຼື ໄຟລ໌ກຳພ້າຄົງເຫຼືອຫຼັງການລົ້ມເຫຼວທີ່ຖືກບັງຄັບ.
+  ສຳເລັດ (2026-12-10): `tests/api/test_analysis_failures.py` ບັງຄັບໃຫ້ເກີດຂໍ້ຜິດພາດ engine, ການ commit DB ລົ້ມເຫຼວ ແລະ ຂໍ້ຜິດພາດ disk ຂອງຮູບຫຍໍ້; ແຕ່ລະກໍລະນີຄືນ 500 `INTERNAL_ERROR` ແລະ ບໍ່ເຫຼືອແຖວ Analysis/Face ແລະ ໄຟລ໌ໃນ storage. Client ທົດສອບຕອນນີ້ໃຊ້ `raise_server_exceptions=False`. 3 ການທົດສອບໃໝ່; ທັງໝົດ 115 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-033** `GET /analyses` (ແບ່ງໜ້າ, ໃໝ່ສຸດກ່ອນ), `GET /analyses/{id}`. [FR-015, FR-016]
+  ສຳເລັດເມື່ອ: ການທົດສອບລຳດັບ ແລະ ການແບ່ງໜ້າຜ່ານ.
+  ສຳເລັດ (2026-12-10): `GET /api/v1/analyses` (`page`/`page_size`, `created_at DESC, id DESC`, `Page[AnalysisSummary]`) ແລະ `GET /api/v1/analyses/{id}` (AnalysisOut ເຕັມ; 404 `NOT_FOUND`); `analysis_service.list_analyses/get_analysis`. 3 ການທົດສອບໃໝ່ (12 ໃນ `tests/api/test_analyses.py`); ທັງໝົດ 118 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-034** `DELETE /analyses/{id}` ລຶບແຖວ ແລະ ໄຟລ໌. [FR-017]
+  ສຳເລັດເມື່ອ: ໄຟລ໌ຫາຍຈາກດິສ (ການທົດສອບ).
+  ສຳເລັດ (2026-12-10): `DELETE /api/v1/analyses/{id}` (204; 404 ເມື່ອບໍ່ພົບ) ຜ່ານ `analysis_service.delete_analysis` — ແຖວ DB ກ່ອນ (ໜ້າ cascade), ແລ້ວໄຟລ໌ຮູບ + ຮູບຫຍໍ້. 2 ການທົດສອບໃໝ່ (14 ໃນ `tests/api/test_analyses.py`); ທັງໝົດ 120 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-035** Log ເວລາ inference ຂອງແຕ່ລະການວິເຄາະ ແລະ ບັນທຶກ `inference_ms`. [NFR-012]
+  ສຳເລັດເມື່ອ: ຄ່າມີໃນຄຳຕອບ ແລະ log.
+  ສຳເລັດ (2026-12-10): `analysis_service` log `analysis inference model=… faces=… inference_ms=…` (logger `visage.analysis`) ແລະ `inference_ms` ຢູ່ໃນແຖວ Analysis ແລະ ໃນທຸກຄຳຕອບ. ການທົດສອບໃຊ້ `caplog` + ການຢືນຢັນຄຳຕອບ. ທັງໝົດ 121 ຜ່ານ; ruff ສະອາດ.
+
+**ທາງອອກໄລຍະທີ 4:** FR-001 … FR-007, FR-015 … FR-017 ຖືກກວດສອບ; ການລັນ end-to-end ຄັ້ງທຳອິດດ້ວຍ **ໂມເດລຈິງ** ເທິງຮູບຕົວຢ່າງ. ກວດສອບແລ້ວ (2026-12-10): `backend/scripts/phase4_e2e.py` → `eval/results/phase4_e2e.txt` (Obama ຈັບຄູ່ 0.7346, Biden ບໍ່ຮູ້ຈັກ 0.0310, inference 117–133 ms, URL ສື່ໂຫຼດໄດ້).
+
+**ການທົບທວນໄລຍະທີ 4 (2026-12-10): PASS.** ຊຸດ API ດ້ວຍເຄື່ອງຈັກປອມ ບວກກັບການລັນ `buffalo_s` ຈິງ ກວມ FR-001..FR-007, FR-015..FR-017; NFR-001 (inference ≈0.15 s), NFR-010 (ຄວາມລົ້ມເຫຼວທີ່ບັງຄັບບໍ່ເຫຼືອ orphan), NFR-011 (ບັນທຶກໂມເດລ + ຂີດຈຳກັດ), NFR-012 (log request + inference). ຄ້າງ: ການຕັດຕາມ E-02 ບໍ່ຖືກສະແດງໃນຄຳຕອບ (ມີພຽງ `face_count`); ຄຳຖາມຂີດຈຳກັດ MB ຂອງການອັບໂຫຼດຮູບອ້າງອິງຈາກການທົບທວນໄລຍະທີ 3.
+
+## ໄລຍະທີ 5 — API ການຕິດປ້າຍ, ການແກ້ໄຂ, ການຕັ້ງຄ່າ
+- [x] **T-036** `PUT /analyses/{id}/faces/{face_id}/label`: ມອບໝາຍໃຫ້ Person ທີ່ມີຢູ່, ສ້າງ Person ໃໝ່, ຫຼື ໝາຍເປັນ Unknown; ຕັ້ງ `label_status`. [FR-013, FR-014, Q-05]
+  ສຳເລັດເມື່ອ: ທັງສາມເສັ້ນທາງເຮັດວຽກ ແລະ ຄົງຢູ່.
+  ສຳເລັດ (2026-12-10): `PUT /api/v1/analyses/{id}/faces/{face_id}/label` (person ທີ່ມີຢູ່ → `manual_assigned`; `new_person` ຖືກສ້າງໃນທຸລະກຳດຽວ, ຊື່ຊ້ຳ → 409; ບໍ່ມີທັງສອງ → `manual_unknown`; ມີທັງສອງ → 422; ໜ້າຕ້ອງເປັນຂອງການວິເຄາະນັ້ນ). `add_as_reference` (ຄ່າເລີ່ມຕົ້ນ true) ຕັດຮູບທີ່ບັນທຶກໄວ້ ແລະ ລົງທະບຽນ embedding ທີ່ເກັບໄວ້ຂອງໜ້າເປັນຮູບອ້າງອິງ, ແລ້ວເຮັດຄັງຮູບໃໝ່ (Architecture §4.4); T-037 ກວມການກວດສອບດ້ວຍໂມເດລຈິງ. `schemas/analysis.py` `FaceLabelUpdate`/`NewPersonIn`; 10 ການທົດສອບໃນ `tests/api/test_face_labels.py`; ທັງໝົດ 131 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-037** "ເພີ່ມເປັນຮູບອ້າງອິງ": ຕັດໜ້າ, ບັນທຶກໄຟລ໌ ແລະ ຮູບຫຍໍ້, ຄັດລອກ embedding ທີ່ເກັບໄວ້ເປັນຮູບອ້າງອິງໃໝ່, ເຮັດຄັງຮູບໃໝ່. [FR-013]
+  ສຳເລັດເມື່ອ: ຈຳນວນຮູບອ້າງອິງ +1; ຮູບໃໝ່ຂອງບຸກຄົນນັ້ນຖືກຈຳແນກໄດ້ພາຍຫຼັງ (ການກວດດ້ວຍໂມເດລຈິງ).
+  ສຳເລັດ (2026-12-10): ພຶດຕິກຳຖືກຈັດຕັ້ງໃນ T-036; ການກວດສອບດ້ວຍໂມເດລຈິງໃນ `backend/scripts/t037_add_reference.py` → `eval/results/t037_add_reference.txt`: ໜ້າໃນຄັງຮູບຫວ່າງເປັນ Unknown → ຕິດປ້າຍດ້ວຍ `add_as_reference` → reference_count 1 → ຮູບ Obama ທີສອງຖືກຈຳແນກທີ່ 0.7346 (≥ 0.45). 131 ການທົດສອບຜ່ານ; ruff ສະອາດ.
+- [x] **T-038** `GET /settings`, `PUT /settings` ດ້ວຍການກວດ 0–1; ໃຊ້ກັບການວິເຄາະໃໝ່ເທົ່ານັ້ນ. [FR-018, E-12]
+  ສຳເລັດເມື່ອ: 1.5 → 422; ການວິເຄາະເກົ່າຍັງຄົງ `threshold_used` ຂອງຕົນ.
+  ສຳເລັດ (2026-12-10): `GET /api/v1/settings` (`match_threshold`, `max_upload_mb`, `max_faces` ພ້ອມຄ່າສຳຮອງຈາກ config/0.45) ແລະ `PUT /api/v1/settings` (`match_threshold` 0–1, ຖ້າບໍ່ດັ່ງນັ້ນ 422); `services/settings_service.py` ບັນທຶກຂີດຈຳກັດ, `analyze()` ອ່ານຕໍ່ request ດັ່ງນັ້ນມີພຽງການວິເຄາະໃໝ່ທີ່ປ່ຽນ (E-12). 5 ການທົດສອບໃນ `tests/api/test_settings.py`; ທັງໝົດ 136 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-039** ການທົດສອບ API ສຳລັບ T-036 … T-038.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ.
+  ສຳເລັດ (2026-12-10): `tests/api/test_tagging_settings_flow.py` — ການປ່ຽນຂີດຈຳກັດກະທົບສະເພາະການວິເຄາະໃໝ່ (E-12), ບຸກຄົນໃໝ່ + ຮູບອ້າງອິງຖືກຈຳແນກໃນການວິເຄາະຕໍ່ໄປ, ການແກ້ໄຂແບບຄູ່ມືໄປຫາບຸກຄົນອື່ນໂດຍບໍ່ມີຮູບອ້າງອິງ. 3 ການທົດສອບໃໝ່; ທັງໝົດ 139 ຜ່ານ; ruff ສະອາດ.
+
+**ທາງອອກໄລຍະທີ 5:** FR-013, FR-014, FR-018 ຖືກກວດສອບ. **Backend MVP ສຳເລັດ.** ກວດສອບແລ້ວ (2026-12-10) ຜ່ານຊຸດ API ດ້ວຍເຄື່ອງຈັກປອມ ບວກກັບການລັນ T-037 ດ້ວຍໂມເດລຈິງ.
+
+**ການທົບທວນໄລຍະທີ 5 (2026-12-10): PASS.** Endpoint §4.2 #6 ແລະ §4.4 ກົງກັນ: ເສັ້ນທາງ assign/ບຸກຄົນໃໝ່/Unknown ຄົງຢູ່, `add_as_reference` ເປີດເປັນຄ່າເລີ່ມຕົ້ນ, ການເຮັດຄັງຮູບໃໝ່, ຂີດຈຳກັດ 0–1 ກະທົບສະເພາະການວິເຄາະໃໝ່ (E-12), Q-05 ຖືກເຄົາລົບ. ໝາຍເຫດ: ປ້າຍແບບຄູ່ມືຍັງເກັບ `similarity` ອັດຕະໂນມັດ; ການຕິດປ້າຍຄືນດ້ວຍ add-as-reference ອາດເຮັດໃຫ້ຮູບອ້າງອິງຊ້ຳ (ຄ້າຍ E-07); ຄ່າສຳຮອງ `0.45` ຊ້ຳໃນ `init_db`/`settings_service`. ຄ້າງ (ສືບຕໍ່): ການຕັດ E-02 ບໍ່ຖືກສະແດງໃນ API, ການອັບໂຫຼດຮູບອ້າງອິງບໍ່ມີຂີດຈຳກັດ MB, ການ deprecate testclient ຂອງ httpx/starlette, Q-01..Q-09.
+
+## ໄລຍະທີ 6 — ພື້ນຖານ frontend
+- [x] **T-040** ຕັ້ງ Vite dev proxy ສຳລັບ `/api` ແລະ `/media`; ສ້າງ HTTP client ພ້ອມການແປລະຫັດຂໍ້ຜິດພາດ.
+  ສຳເລັດເມື່ອ: ການເອີ້ນ Settings ຈາກບຣາວເຊີຄືນຂໍ້ມູນ.
+  ສຳເລັດ (2026-12-10): `vite.config.ts` proxy `/api` ແລະ `/media` → `:8000`; `src/api/http.ts` (fetch wrapper, `ApiError` ພ້ອມລະຫັດ backend, ການແປ `ERROR_MESSAGES`, ຈັດການ 204/network) + `src/api/settings.ts` (`getSettings`/`updateSettings`); 5 ການທົດສອບ Vitest. ກວດຜ່ານ proxy: `GET http://localhost:5173/api/v1/settings` → `{match_threshold: 0.45, max_upload_mb: 10, max_faces: 50}`. `npm test`, `npm run lint`, `npm run build` ຜ່ານ.
+- [x] **T-041** ກຳນົດປະເພດ TypeScript ສຳລັບ Person, Analysis, Face, Settings, Error.
+  ສຳເລັດເມື່ອ: ໂມດູນ API compile ໄດ້ໂດຍບໍ່ມີ `any`.
+  ສຳເລັດ (2026-12-10): `src/types/` — `person.ts` (Category, Reference, PersonSummary/Detail, create/update, ຜົນການອັບໂຫຼດຮູບອ້າງອິງ), `analysis.ts` (LabelStatus, Bbox, PersonBrief, Face, AnalysisSummary/Analysis, FaceLabelUpdate), `settings.ts`, `common.ts` (`Page<T>`), `error.ts` (`ErrorBody`), barrel `index.ts`; `api/settings.ts` ແລະ `api/http.ts` ຕອນນີ້ import ຈາກ `types/`; ບໍ່ມີ `any` ໃນ `src`. `npm test`, `npm run lint`, `npm run build` ຜ່ານ.
+- [x] **T-042** ສ້າງ router, layout ຂອງແອັບ (nav: Analyze, People, History, Settings) ແລະ Pinia store.
+  ສຳເລັດເມື່ອ: ທຸກ route ສະແດງ placeholder.
+  ສຳເລັດ (2026-12-10): `src/router/index.ts` (`/`→`/analyze`, `/analyze`, `/people`, `/people/:id`, `/history`, `/analyses/:id`, `/settings`); layout `App.vue` ພ້ອມ nav; ຫົກ view placeholder; `stores/{settings,persons,analyses}.ts` (settings store ເຊື່ອມກັບ API). 7 ການທົດສອບ route ໃນ `src/App.spec.ts`; `npm test` 12 ຜ່ານ, lint/build ຜ່ານ.
+- [x] **T-043** ຄອມໂປເນັນຮ່ວມ: `ConfirmDialog`, `ToastHost`, ຄອມໂປເນັນການໂຫຼດ ແລະ ສະຖານະຫວ່າງ.
+  ສຳເລັດເມື່ອ: ຖືກໃຊ້ໂດຍຢ່າງໜ້ອຍໜຶ່ງໜ້າ.
+  ສຳເລັດ (2026-12-10): `components/ConfirmDialog.vue`, `LoadingState.vue`, `EmptyState.vue`, `ToastHost.vue` + `composables/useToast.ts`; `ToastHost` ຕິດໃນ layout ຂອງແອັບ; ໜ້າ History ແລະ People ສະແດງສະຖານະ loading/empty ຈາກ store ຂອງຕົນ; ConfirmDialog ມີການທົດສອບຄອມໂປເນັນ ແລະ ຖືກເຊື່ອມໃນໜ້າທີ່ມີການລຶບ (T-049). 5 ການທົດສອບໃໝ່ (ທັງໝົດ 17 frontend); lint/build ຜ່ານ.
+- [x] **T-044** ເພີ່ມປະກາດດ້ານຈັນຍາບັນໃນ footer ຫຼື ໜ້າ Settings. [NFR-005]
+  ສຳເລັດເມື່ອ: ປະກາດເຫັນໄດ້ໃນທຸກໜ້າ ຫຼື ໃນ Settings.
+  ສຳເລັດ (2026-12-10): footer ໃນ layout ຂອງແອັບພ້ອມປະກາດ NFR-005 (ການໃຊ້ທາງວິຊາການ, ຈຳແນກສະເພາະຄັງຮູບທີ່ລົງທະບຽນ, ຮູບອ້າງອິງທີ່ຖືກກົດໝາຍ/ມີຄວາມຍິນຍອມ, ບໍ່ມີຖານຂໍ້ມູນຄົນດັງ ຫຼື ການຂູດຂໍ້ມູນ, ປະມວນຜົນໃນເຄື່ອງທ້ອງຖິ່ນ); ການທົດສອບ route ຢືນຢັນທຸກໜ້າ. 17 ການທົດສອບ frontend; lint/build ຜ່ານ.
+
+**ທາງອອກໄລຍະທີ 6:** SPA ເລີ່ມທຽບກັບ API, route ສະແດງ, client ແລະ store ພ້ອມ. ກວດສອບແລ້ວ (2026-12-10).
+
+**ການທົບທວນໄລຍະທີ 6 (2026-12-10): PASS.** 17 ການທົດສອບ frontend, lint ແລະ build ຜ່ານ; proxy ກວດສົດແລ້ວ; `src/` ກົງກັບໂຄງສ້າງໃນ architecture. ໝາຍເຫດ: ປະກາດດ້ານຈັນຍາບັນຢູ່ໃນ footer (ໜ້າວຽກອະນຸຍາດ footer ຫຼື Settings); ມີພຽງໂມດູນ API ຂອງ settings ຈົນເຖິງຕອນນີ້ (ໂມດູນ persons/analyses ມາພ້ອມ view ຂອງມັນ); store `persons`/`analyses` ເປັນໂຄງ skeleton ທີ່ມີແຕ່ state; `ConfirmDialog` ໄດ້ຮັບການເຊື່ອມໜ້າຄັ້ງທຳອິດໃນ T-049. ຄ້າງ: 5 ຄຳແນະນຳ npm ລະດັບ moderate ສຳລັບ dev ເທົ່ານັ້ນ; ຄຳແນະນຳປະສິດທິພາບການສ້າງ jsdom ຂອງ Vitest.
+
+## ໄລຍະທີ 7 — UI: ບຸກຄົນ ແລະ ຮູບອ້າງອິງ
+- [x] **T-045** ລາຍການ `PersonsView` ພ້ອມການຄົ້ນຫາ ແລະ ຕົວກອງໝວດ. [FR-010]
+  ສຳເລັດເມື່ອ: ສະແດງຮູບຫຍໍ້, ຊື່, ໝວດ, ຈຳນວນຮູບ.
+  ສຳເລັດ (2026-12-10): `src/api/persons.ts` (`listPersons` ພ້ອມ query/category/page) + persons store `load()`; `PersonsView` ພ້ອມຊ່ອງຄົ້ນຫາ, select ໝວດ, ກອບ card (ຮູບຫຍໍ້ ຫຼື ຕົວອັກສອນທຳອິດແທນ, ຊື່, ປ້າຍໝວດ, ຈຳນວນຮູບ), ການແບ່ງໜ້າ, ສະຖານະ loading/empty/error. 5 ການທົດສອບໃໝ່ (store + view); 22 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-046** `PersonForm` (ສ້າງ/ແກ້ໄຂ) ພ້ອມການກວດສອບ ແລະ ຂໍ້ຄວາມຊື່ຊ້ຳ. [FR-008, FR-011, US-005, US-007]
+  ສຳເລັດເມື່ອ: ຊື່ຊ້ຳສະແດງ "Name already exists".
+  ສຳເລັດ (2026-12-10): `api/persons.ts` `createPerson`/`updatePerson`/`getPerson`; `components/PersonForm.vue` (ຊື່ຈຳເປັນ, select ໝວດ, ໝາຍເຫດ, ສ້າງ POST / ແກ້ໄຂ PATCH, ຊື່ຊ້ຳ → "Name already exists."); ເຊື່ອມໃນໜ້າ People ຜ່ານ "Add person" + ແຈ້ງເຕືອນສຳເລັດ + ໂຫຼດລາຍການໃໝ່. 4 ການທົດສອບ; 26 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-047** `PersonDetailView` ພ້ອມກອບຮູບອ້າງອິງ. [FR-010]
+  ສຳເລັດເມື່ອ: ຮູບອ້າງອິງສະແດງເປັນຮູບຫຍໍ້.
+  ສຳເລັດ (2026-12-10): `PersonDetailView` ໂຫຼດ `GET /persons/{id}`; ຊື່, ໝວດ, ຈຳນວນຮູບອ້າງອິງ, ໝາຍເຫດ, ກອບຮູບຫຍໍ້ຮູບອ້າງອິງ (ລິ້ງໄປຮູບເຕັມ), ສະຖານະຫວ່າງ, ລິ້ງກັບ, ແກ້ໄຂຜ່ານ `PersonForm`. 3 ການທົດສອບ; 29 ການທົດສອບ frontend, lint/build ຜ່ານ (ການທົດສອບ route ຂອງ App ຕອນນີ້ stub ຄຳຕອບ API ຕາມ URL).
+- [x] **T-048** `ReferenceUploader` ພ້ອມການເລືອກຫຼາຍໄຟລ໌ ແລະ ລາຍການຜົນຕໍ່ໄຟລ໌ (ຮັບ / ປະຕິເສດ + ເຫດຜົນ). [FR-009, US-006]
+  ສຳເລັດເມື່ອ: ຊຸດປະສົມສະແດງທັງສອງຜົນ.
+  ສຳເລັດ (2026-12-10): `api/persons.ts` `uploadReferences` (FormData `files[]`); `ReferenceUploader.vue` — ເລືອກ JPEG/PNG ຫຼາຍໄຟລ໌, ຈຳກັດ 10 ໄຟລ໌ຝັ່ງ client, ປຸ່ມອັບໂຫຼດ, ຜົນຕໍ່ໄຟລ໌ ✓ ເພີ່ມແລ້ວ / ✗ ເຫດຜົນ (ແປລະຫັດເປັນຂໍ້ຄວາມທີ່ເປັນມິດ); ເຊື່ອມໃນ `PersonDetailView` (ແຈ້ງເຕືອນສຳເລັດ + ໂຫຼດໃໝ່). 3 ການທົດສອບ; 32 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-049** ລຶບຮູບອ້າງອິງ ແລະ ລຶບບຸກຄົນພ້ອມການຢືນຢັນ. [FR-012, US-008]
+  ສຳເລັດເມື່ອ: ຍົກເລີກບໍ່ເຮັດຫຍັງ; ຢືນຢັນລຶບ ແລະ ໂຫຼດລາຍການໃໝ່.
+  ສຳເລັດ (2026-12-10): `api/persons.ts` `deleteReference`/`deletePerson`; `PersonDetailView` ໄດ້ຮັບ "Delete person" ແລະ ການກະທຳ "Remove" ຕໍ່ຮູບຫຍໍ້ຜ່ານ `ConfirmDialog` (ຍົກເລີກບໍ່ເຮັດຫຍັງ; ຢືນຢັນລຶບ, ແຈ້ງເຕືອນ, ແລະ ໂຫຼດຮູບອ້າງອິງໃໝ່ ຫຼື ກັບໄປ `/people`). 3 ການທົດສອບ; 35 ການທົດສອບ frontend, lint/build ຜ່ານ.
+
+**ທາງອອກໄລຍະທີ 7:** ການທົດສອບຄອມໂປເນັນກວມຂະບວນການ (ສ້າງ/ແກ້ໄຂພ້ອມຂໍ້ຄວາມຊ້ຳ, ກອບຮູບອ້າງອິງ, ຜົນການອັບໂຫຼດ, ການຢືນຢັນລຶບ); ການລັນດ້ວຍມືໃນບຣາວເຊີຍັງຄ້າງຢູ່ໃນໄລຍະທີ 10.
+**ການທົບທວນໄລຍະທີ 7 (2026-12-10): PASS.** FR-008..FR-012 ແລະ US-005..US-008 ຖືກກວດສອບ; 35 ການທົດສອບ frontend, lint/build ຜ່ານ. ໝາຍເຫດ: dialog ລຶບບໍ່ມີສະຖານະ busy (ຢືນຢັນສອງຄັ້ງອາດສົ່ງ DELETE ຊ້ຳ); uploader ຍັງເກັບໄຟລ໌ທີ່ເລືອກຫຼັງອັບໂຫຼດ; add-person ບໍ່ reset ຕົວກອງທີ່ເປີດຢູ່; `ConfirmDialog` ຂາດການຈັດການ Escape/focus; ຂະບວນການສ້າງ/ແກ້ໄຂ People ຖືກກວມພຽງແຕ່ຜ່ານການທົດສອບຫົວໜ່ວຍ `PersonForm`.
+
+## ໄລຍະທີ 8 — UI: ການວິເຄາະ, overlay, ການຕິດປ້າຍ
+- [x] **T-050** `ImageUploader` ພ້ອມ drag-drop, ກວດປະເພດ/ຂະໜາດຝັ່ງ client, ຕົວຊີ້ການໂຫຼດ. [FR-001, FR-002, US-001]
+  ສຳເລັດເມື່ອ: ໄຟລ໌ຜິດສະແດງຂໍ້ຄວາມກ່ອນ ຫຼື ຫຼັງອັບໂຫຼດ.
+  ສຳເລັດ (2026-12-10): `api/analyses.ts` `analyzeImage` (FormData field `image` → `POST /api/v1/analyses`); `components/ImageUploader.vue` — ເຂດ drag-drop + ເລືອກໄຟລ໌, ກວດ JPEG/PNG ແລະ `max_upload_mb` ຝັ່ງ client ກ່ອນອັບໂຫຼດ, ສະຫຼຸບໄຟລ໌ທີ່ເລືອກ, `LoadingState` ຂະນະວິເຄາະ, ແປການປະຕິເສດຈາກເຊີບເວີ (UNSUPPORTED_MEDIA → "Unsupported or corrupted image."); ເຊື່ອມໃນ `AnalyzeView` (ຂີດຈຳກັດຈາກ settings, ສະຫຼຸບຈຳນວນໜ້າ). 5 ການທົດສອບ; 40 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-051** `FaceOverlay` ວາດກອບ ແລະ ປ້າຍທີ່ຂະຫຍາຍຕາມຮູບທີ່ສະແດງ; ຮອງຮັບການປັບຂະໜາດໜ້າຕ່າງ. [FR-004, NFR-007, AD-06, US-002]
+  ສຳເລັດເມື່ອ: ກອບຍັງກົງກັນໃນຫຼາຍຄວາມກວ້າງ.
+  ສຳເລັດ (2026-12-10): `components/FaceOverlay.vue` — `<img>` ບວກ SVG ທີ່ວາງແບບ absolute ໂດຍ `viewBox` ເປັນຂະໜາດຮູບຕົ້ນສະບັບ (AD-06), ໜຶ່ງ `rect` ຕໍ່ໜ້າໃນ pixel ຕົ້ນສະບັບ, `vector-effect="non-scaling-stroke"`; ປ້າຍ HTML ຢູ່ມຸມກອບ (`Name · 73%`, `Unknown` ສີແດງ, ກອບເສັ້ນປະ). ການຂະຫຍາຍເປັນສັດສ່ວນຜ່ານ viewBox — ບໍ່ຕ້ອງ listener ປັບຂະໜາດ. ເຊື່ອມໃນ `AnalyzeView`. 4 ການທົດສອບ; 44 ການທົດສອບ frontend, lint/build ຜ່ານ. ການກົງກັນຂອງ pixel ໃນຫຼາຍຄວາມກວ້າງຈະຖືກຢືນຢັນໃນການກວດບຣາວເຊີ (T-065).
+- [x] **T-052** `FaceList` ພ້ອມປ້າຍ, ຄະແນນ, ການຊີ້/ຄລິກທີ່ຊິງກັບກອບ; ຮູບແບບແຕກຕ່າງສຳລັບ Unknown. [FR-006, US-003]
+  ສຳເລັດເມື່ອ: ການຊີ້ແຖວໃນລາຍການເນັ້ນກອບ.
+  ສຳເລັດ (2026-12-10): `components/FaceList.vue` — ໜຶ່ງແຖວຕໍ່ໜ້າພ້ອມຊື່ (ຫຼື "Unknown", ສີແດງ + ກອບເສັ້ນປະ) ແລະ ຄະແນນ (`73%` / `—`); `mouseenter`/`focus` ສົ່ງ `hover`, `click` ສົ່ງ `select`. `FaceOverlay` ໄດ້ຮັບ `activeFaceId`, `hover`/`select` ຈາກກອບ ແລະ ປ້າຍ, ແລະ ຮູບແບບ `active`; `AnalyzeView` ຖື state hover + selection (hover ທັບ selection) ແລະ ວາງ overlay ກັບລາຍການຂ້າງກັນ. 7 ການທົດສອບ; 51 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-053** ສະຖານະຫວ່າງ: "No faces detected" ແລະ "Add people to your gallery". [FR-007, US-004]
+  ສຳເລັດເມື່ອ: ທັງສອງປາກົດໃນສະຖານະການທີ່ຖືກ.
+  ສຳເລັດ (2026-12-10): `AnalyzeView` ສະແດງ `EmptyState` "No faces detected" ເມື່ອ `face_count === 0` (ການວິເຄາະຍັງຖືກບັນທຶກ); ຖ້າບໍ່ດັ່ງນັ້ນ ຖ້າຄັງຮູບຫວ່າງ (ກວດດ້ວຍ `GET /persons?page=1&page_size=1` → `total === 0`) ຈະສະແດງຄຳແນະນຳລິ້ງໄປ `/people` ("Add people to your gallery"). ຈຳນວນຖືກໂຫຼດຕອນ mount ແລະ ການກວດທີ່ລົ້ມເຫຼວພຽງແຕ່ເຊື່ອງຄຳແນະນຳ. 3 ການທົດສອບ; 54 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-054** `AssignFaceDialog`: ເລືອກ Person ທີ່ມີຢູ່ (ຄົ້ນຫາໄດ້), ສ້າງ Person ໃໝ່, ຊ່ອງ "Add as reference" (ເປີດເປັນຄ່າເລີ່ມຕົ້ນ), "Mark as Unknown". [FR-013, FR-014, US-009, US-010]
+  ສຳເລັດເມື່ອ: ປ້າຍອັບເດດທັນທີ ແລະ ຍັງຄົງຢູ່ຫຼັງໂຫຼດໃໝ່.
+  ສຳເລັດ (2026-12-10): `api/analyses.ts` `labelFace`; `components/AssignFaceDialog.vue` — ຄົ້ນຫາ person ທີ່ມີຢູ່ (`GET /persons?query=`), ຊື່/ໝວດ person ໃໝ່, "Add this face as a reference photo" ຖືກໝາຍເປັນຄ່າເລີ່ມຕົ້ນ, "Mark as Unknown" ສົ່ງ `{}` (Q-05); 409 → "Name already exists." ແຖວ `FaceList` ໄດ້ຮັບປຸ່ມ "Assign"; `AnalyzeView` ແທນໜ້າທີ່ຄືນມາໃນ state (ຊື່/ຄະແນນອັບເດດທັນທີ), ແຈ້ງເຕືອນ ແລະ ໂຫຼດຈຳນວນຄັງຮູບໃໝ່. 8 ການທົດສອບ; 62 ການທົດສອບ frontend, lint/build ຜ່ານ. ການຄົງຢູ່ຫຼັງໂຫຼດໃໝ່ອາໄສ `PUT .../label` ຂອງ backend (ກວດໃນ T-036/T-037).
+- [x] **T-055** ສະແດງໝາຍເຫດເມື່ອມີໜ້າຖືກຂ້າມເພາະຂີດຈຳກັດ 50 ໜ້າ. [E-02]
+  ສຳເລັດເມື່ອ: ຂໍ້ຄວາມເຫັນໃນການທົດສອບເກີນຂີດຈຳກັດ.
+  ສຳເລັດ (2026-12-10): backend — ຖັນ `analyses.faces_skipped` (ຄ່າເລີ່ມຕົ້ນ 0, ≥ 0) ຕື່ມຈາກຈຳນວນກວດພົບກ່ອນຈຳກັດໃນ `analyze()` ແລະ ຄືນໃນ `AnalysisOut`; `architecture.md` §4.3/§4.4/§5 ອັບເດດ; dev DB ທີ່ມີຢູ່ຖືກແກ້ໃນທີ່ (`ALTER TABLE`, ບໍ່ເສຍຂໍ້ມູນ). Frontend — `Analysis.faces_skipped`; `AnalyzeView` ສະແດງ "N face(s) skipped because the 50-face limit was reached." ການທົດສອບຈຳກັດຝັ່ງ backend ຢືນຢັນ `faces_skipped == 1`; 1 ການທົດສອບ frontend ໃໝ່. 139 backend + 63 frontend, ruff/lint/build ຜ່ານ.
+
+**ທາງອອກໄລຍະທີ 8:** US-001 … US-004, US-009, US-010 ຜ່ານດ້ວຍມື.
+**ການທົບທວນໄລຍະທີ 8 (2026-12-10): PASS.** FR-001/002/004/006/007/013/014, US-001..004/009/010 ແລະ E-02 ຖືກກວດສອບ; ສະຖານະໂຫຼດ NFR-001 ແລະ ການຂະຫຍາຍຕາມສັດສ່ວນ NFR-007 (viewBox) ພ້ອມແລ້ວ — ການກວດການກົງກັນໃນບຣາວເຊີເລື່ອນໄປ T-065. 139 ການທົດສອບ backend + ruff, 63 ການທົດສອບ frontend, lint ແລະ build `vue-tsc`/Vite ຜ່ານ. ໝາຍເຫດ: rect ຂອງ overlay ຕອບສະໜອງສະເພາະເສັ້ນຂອບ (`fill: none` + `pointer-events: auto`); dialog ຍັງຖື person ທີ່ເລືອກເກົ່າຫຼັງຄົ້ນຫາໃໝ່; Cancel ຍັງເປີດໃນຂະນະບັນທຶກ (PUT ອາດຢູ່ຕໍ່ຫຼັງ dialog); ບໍ່ມີ Escape/focus trap; uploader ຍັງເກັບໄຟລ໌ຫຼັງສຳເລັດ (ວິເຄາະຊ້ຳ); ການທົດສອບ request ຄົ້ນຫາຂອງ dialog ຂາດ.
+
+## ໄລຍະທີ 9 — UI: ປະຫວັດ ແລະ ການຕັ້ງຄ່າ
+- [x] **T-056** `HistoryView` ພ້ອມລາຍການແບ່ງໜ້າ (ຮູບຫຍໍ້, ວັນທີ, ຈຳນວນໜ້າ). [FR-015, US-011]
+  ສຳເລັດເມື່ອ: ໃໝ່ສຸດກ່ອນ.
+  ສຳເລັດ (2026-12-10): `api/analyses.ts` `listAnalyses` (page/page_size); analyses store `load()`; `HistoryView` ລາຍການການວິເຄາະຕາມລຳດັບ API (ໃໝ່ສຸດກ່ອນ) ພ້ອມຮູບຫຍໍ້, ວັນທີ/ເວລາ `Intl` en-GB ແລະ ຈຳນວນໜ້າ, ລິ້ງໄປ `/analyses/:id`, ການແບ່ງໜ້າ, ສະຖານະ loading/empty/error. ການທົດສອບ route ຂອງ App stub `GET /analyses`. 3 ການທົດສອບ; 66 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-057** `AnalysisDetailView` ນຳໃຊ້ overlay ແລະ ລາຍການຄືນ; ລຶບພ້ອມການຢືນຢັນ. [FR-016, FR-017, US-011, US-012]
+  ສຳເລັດເມື່ອ: ການວິເຄາະທີ່ເປີດຄືນເບິ່ງຄືກັບຜົນເດີມ.
+  ສຳເລັດ (2026-12-10): `api/analyses.ts` `getAnalysis`/`deleteAnalysis`; `AnalysisDetailView` ໂຫຼດ `GET /analyses/{id}`, ສະແດງ `FaceOverlay` + `FaceList` ດຽວກັນ (ລວມ hover/selection/assign, ການປ່ຽນປ້າຍຄົງຢູ່ຜ່ານ `PUT .../label`), ສະແດງໝາຍເຫດການຕັດ ແລະ ບໍ່ມີໜ້າ; ລຶບຜ່ານ `ConfirmDialog` → `DELETE` → ກັບໄປ `/history` ພ້ອມແຈ້ງເຕືອນ; ສະຖານະບໍ່ພົບ. ການທົດສອບ route ຂອງ App stub request ລາຍລະອຽດ. 5 ການທົດສອບ; 71 ການທົດສອບ frontend, lint/build ຜ່ານ.
+- [x] **T-058** `SettingsView` ພ້ອມ slider/ຊ່ອງຕົວເລກຂອງຂີດຈຳກັດ, ການກວດສອບ ແລະ ຄຳອະທິບາຍການແລກປ່ຽນ. [FR-018, US-013]
+  ສຳເລັດເມື່ອ: ຄ່າບໍ່ຖືກຕ້ອງຖືກປະຕິເສດ; ຄ່າຖືກຕ້ອງຄົງຢູ່.
+  ສຳເລັດ (2026-12-10): `SettingsView` ໂຫຼດ settings (store), slider ຂີດຈຳກັດ + ຊ່ອງຕົວເລກຊິງກັນ, ການກວດຝັ່ງ client 0.00–1.00 (ນອກຊ່ວງ → error, ບໍ່ສົ່ງ request), `PUT /settings` ຕອນບັນທຶກພ້ອມແຈ້ງເຕືອນສຳເລັດ, ຄຳອະທິບາຍການແລກປ່ຽນ false-match/ການພາດ ແລະ ວ່າການວິເຄາະເກົ່າຍັງຄົງຂີດຈຳກັດຂອງຕົນ; ສະແດງຂີດຈຳກັດການອັບໂຫຼດ/ໜ້າແບບອ່ານຢ່າງດຽວ. ການທົດສອບ route ຂອງ App stub `GET /settings`. 4 ການທົດສອບ; 75 ການທົດສອບ frontend, lint/build ຜ່ານ.
+
+**ທາງອອກໄລຍະທີ 9:** US-011 … US-013 ຜ່ານດ້ວຍມື. **Frontend MVP ສຳເລັດ.**
+**ການທົບທວນໄລຍະທີ 9 (2026-12-10): PASS.** FR-015..FR-018 ແລະ US-011..US-013 ຖືກກວດສອບ; 76 ການທົດສອບ frontend, lint ແລະ build `vue-tsc`/Vite ຜ່ານ; backend ບໍ່ປ່ຽນ (139 ການທົດສອບ + ruff). ພົບ ແລະ ແກ້ສອງຂໍ້ບົກພ່ອງລະຫວ່າງການທົບທວນ: ຊ່ອງຂີດຈຳກັດຫວ່າງຖືກແປງເປັນ `0.00` (ຕອນນີ້ຖືກປະຕິເສດວ່າບໍ່ຖືກຕ້ອງ, ມີການທົດສອບເພີ່ມ); timestamp UTC ແບບ naive ຖືກຕີຄວາມເປັນເວລາທ້ອງຖິ່ນໃນ History/Detail (ຕອນນີ້ອ່ານເປັນ UTC, ການທົດສອບໃຊ້ຄວາມຄາດຫວັງທີ່ບໍ່ຂຶ້ນກັບເຂດເວລາ). ໝາຍເຫດນ້ອຍທີ່ເຫຼືອ: error ແລະ empty state ສະແດງທັງສອງເມື່ອໂຫຼດປະຫວັດລົ້ມເຫຼວ; `deleting` ບໍ່ເຄີຍປິດ dialog ລຶບ; ໝາຍເຫດການຕັດໃນ detail ບອກ "face limit" ໃນຂະນະທີ່ Analyze ບອກຊື່ຂີດຈຳກັດ.
+
+## ໄລຍະທີ 10 — ການປະເມີນຜົນ, ການເຮັດໃຫ້ແຂງແກ່ນ, ເອກະສານ
+- [x] **T-059** ສ້າງຊຸດປະເມີນຜົນໃນ `eval/`: ຄົນທີ່ລົງທະບຽນ (3–5 ຮູບອ້າງອິງຕໍ່ຄົນ), ຮູບທົດສອບທີ່ຮູ້ຕົວຕົນ (ໜ້າຊື່, ຂ້າງ, ໃສ່ແວ່ນ, ຮູບໝູ່), ບວກຮູບຂອງຄົນທີ່ **ບໍ່** ໄດ້ລົງທະບຽນ. ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດໃນ `eval/README.md`. [NFR-002, NFR-005]
+  ສຳເລັດເມື່ອ: ໄຟລ໌ ground-truth ລາຍຊື່ຕົວຕົນຂອງທຸກໜ້າທົດສອບ.
+  ສຳເລັດ (2026-12-10): ຊຸດຈາກ Wikimedia Commons — 3 ຕົວຕົນທີ່ລົງທະບຽນ (Obama, Biden, Merkel) × 3 ຮູບອ້າງອິງ; ຮູບທົດສອບ 6 ຮູບ (ໜ້າຊື່, ໃສ່ແວ່ນກັນແດດ, ມຸມສາມສ່ວນສີ່, ກຸ່ມ 2 ໜ້າ, Trump ແລະ Putin ບໍ່ໄດ້ລົງທະບຽນ). `eval/ground_truth.json` v1 ລາຍຊື່ `gallery`, `test_images` ແລະໜ້າ `__unknown__`; `eval/README.md` ບັນທຶກໜ້າແຫຼ່ງ, ຜູ້ຂຽນ ແລະ ອາະສິດຂອງທຸກໄຟລ໌ (ລວມຮູບຕັດທີ່ຜະລິດ ແລະ ຜູ້ສະໝັກທີ່ບໍ່ໄດ້ໃຊ້). ການກວດດ້ວຍ `buffalo_s`: ຮູບອ້າງອິງທັງ 9 ຮູບໃຫ້ 1 ໜ້າທັງໝົດ; ຮູບທົດສອບໃຫ້ 1/1/1/2/1/1, ກົງກັບ ground truth. ຂໍ້ມູນຍັງຖືກ git-ignore.
+- [x] **T-060** ຂຽນ `scripts/evaluate.py` ເພື່ອຄິດໄລ່ detection recall, ຄວາມແມ່ນຍຳ rank-1, ອັດຕາ false-accept ແລະ false-reject, ແລະ ການກວາດຄ່າຂີດຈຳກັດ. [NFR-002]
+  ສຳເລັດເມື່ອ: ຜົນຖືກບັນທຶກໃນ `eval/results/`.
+  ສຳເລັດ (2026-12-10): `backend/scripts/evaluate.py` (argparse `--threshold`, `--model`) ສ້າງ embedding ສຳລັບຄັງຮູບ, ກວດຮູບທົດສອບ, ຈັດກຸ່ມການຄາດຄະເນຕໍ່ຮູບ ແລະ ຂຽນ `eval/results/t060_evaluation.txt` + `t060_threshold_sweep.csv` (0.30–0.75 ຂັ້ນ 0.05). ຜົນ: detection recall 1.000 (7/7); ທີ່ 0.45 rank-1 0.800, false accept 0, false reject 1 (Biden ໃສ່ແວ່ນກັນແດດ, 0.422), ປ້າຍຜິດ 0; ການກວາດຄ່າສົມບູນ (1.000) ທີ່ 0.30–0.40. ຂໍ້ຄວນລະວັງທີ່ບັນທຶກ: ມີພຽງ 7 ໜ້າ (5 ລົງທະບຽນ, 2 ບໍ່ຮູ້ຈັກ), ດັ່ງນັ້ນອັດຕາເປັນພຽງຕົວຊີ້ບອກ. ruff ສະອາດ.
+- [x] **T-061** ເລືອກຂີດຈຳກັດເລີ່ມຕົ້ນຈາກການກວາດຄ່າ ແລະ ອັບເດດຄ່າ seed. [Q-03]
+  ສຳເລັດເມື່ອ: ຄ່າທີ່ເລືອກ ແລະ ເຫດຜົນຖືກບັນທຶກ.
+  ສຳເລັດ (2026-12-10): ປ່ຽນຄ່າເລີ່ມຕົ້ນ 0.45 → **0.40** — ຂີດຈຳກັດສູງສຸດທີ່ທົດສອບແລ້ວທີ່ມີຂໍ້ຜິດພາດສູນເທິງຊຸດ T-059 (rank-1 1.000, false accept 0, false reject 0); 0.45 ປະຕິເສດ Biden ທີ່ໃສ່ແວ່ນກັນແດດແລ້ວ (0.422). ນຳໃຊ້ກັບ seed ຂອງ `init_db` ແລະ ຄ່າສຳຮອງທັງສອງ; `architecture.md` §5.2 ແລະ Q-03 ອັບເດດ; ແຖວການຕັ້ງຄ່າໃນ dev DB ຖືກຕັ້ງເປັນ 0.40; ຫຼັກຖານ ແລະ ເຫດຜົນໃນ `eval/results/t061_threshold_choice.txt`. 139 ການທົດສອບ backend + ruff ຜ່ານ.
+- [x] **T-062** ກວດປະສິດທິພາບເທິງຮູບ 1, 5, 20 ໜ້າ. [NFR-001]
+  ສຳເລັດເມື່ອ: ທັງໝົດ ≤ 10 s, ຫຼື ບັນທຶກຜົນ ແລະ ການບັນເທົາຜົນກະທົບ.
+  ສຳເລັດ (2026-12-10): `backend/scripts/t062_performance.py` — ໂມເຊກ 4000×3000 (12 MP), `buffalo_s` ຈິງ, 3 ການລັນ `POST /analyses` ຕໍ່ຮູບ. ຄ່າມັດທະຍົມ end-to-end: 871 ms (1 ໜ້າ), 781 ms (5), 1303 ms (20); ສູງສຸດ 1499 ms. ຕ່ຳກວ່າ 10 s ຫຼາຍ; inference ຝັ່ງເຊີບເວີ 464–984 ms. ຫຼັກຖານໃນ `eval/results/t062_performance.txt` ພ້ອມການປຽບທຽບ engine-only ຂອງ T-008.
+- [x] **T-063** ການກວດດ້ານຄວາມປອດໄພ ແລະ ຄວາມແຂງແກ່ນ: pixel ໃຫຍ່ເກີນ, ນາມສະກຸນຜິດ, ຊື່ເສັ້ນທາງ, CORS, ການອັບໂຫຼດພ້ອມກັນ. [NFR-006, E-15]
+  ສຳເລັດເມື່ອ: ລາຍການກວດແບບຄູ່ມືຖືກໝາຍ.
+  ສຳເລັດ (2026-12-10): `backend/scripts/t063_security_check.py` ເລີ່ມເຊີບເວີ Uvicorn ຊົ່ວຄາວ ແລະ ກວດ: ຮູບ 64 MP → 422 `IMAGE_TOO_LARGE_PIXELS`; ໄຟລ໌ຂໍ້ຄວາມທີ່ປ່ຽນຊື່ເປັນ `.jpg` → 415 `UNSUPPORTED_MEDIA`; ເສັ້ນທາງ traversal ໃນ `/media` → 404; CORS ອະນຸຍາດ `http://localhost:5173`, ບໍ່ມີສຳລັບ origin ຕ່າງປະເທດ; ການອັບໂຫຼດພ້ອມກັນສອງອັນ → 201/201, id ຕ່າງກັນ, ບັນທຶກທັງສອງ. ໂມດູນ pytest ທີ່ກ່ຽວກັບຄວາມປອດໄພຜ່ານ (39 ການທົດສອບ). ລາຍການກວດຖືກບັນທຶກໃນ `eval/results/t063_security_checklist.txt`; ຂໍ້ຈຳກັດທີ່ຍອມຮັບໄດ້ຖືກບັນທຶກ (ການອັບໂຫຼດຮູບອ້າງອິງບໍ່ມີຂີດຈຳກັດ MB).
+- [x] **T-064** ລັນ `cleanup_orphans.py` ຫຼັງການທົດສອບຄວາມລົ້ມເຫຼວເພື່ອຢືນຢັນວ່າບໍ່ມີ orphan. [NFR-010]
+  ສຳເລັດເມື່ອ: ລາຍງານ orphan ສູນ.
+  ສຳເລັດ (2026-12-10): ເພີ່ມ `backend/scripts/cleanup_orphans.py` (ລາຍງານ + `--delete` ທາງເລືອກສຳລັບໄຟລ໌ orphan) ແລະ `t064_orphan_check.py`. ການທົດສອບຄວາມລົ້ມເຫຼວ 3 ອັນລັນດ້ວຍ basetemp ທີ່ຄົງຢູ່; `cleanup_orphans.py` ລາຍງານ 0 ຂາດ / 0 orphan ສຳລັບແຕ່ລະຄູ່ DB/storage ທັງ 3, ແລະ ການທົດສອບ sanity ຂອງ checker ກວດພົບ orphan ທີ່ປູກໄວ້ (exit 1). ຫຼັກຖານ: `eval/results/t064_orphan_check.txt`. ການຄົ້ນພົບແຍກ: dev DB ຫວ່າງໃນຂະນະທີ່ `backend/storage` ມີ 16 ຮູບຕັດ/ຮູບຫຍໍ້ອ້າງອິງທີ່ບໍ່ຖືກອ້າງເຖິງ; ດ້ວຍການອະນຸມັດຈາກຜູ້ເປັນເຈົ້າຂອງໂຄງການ ພວກມັນຖືກລຶບຜ່ານ `cleanup_orphans.py --delete`, ແລະ ການລັນຄືນລາຍງານ 0 ຂາດ / 0 orphan.
+- [x] **T-065** ການກວດໃນບຣາວເຊີ Chrome, Edge, Firefox ທີ່ ≥ 1024 px. [NFR-007]
+  ສຳເລັດເມື່ອ: ທຸກເລື່ອງຜ່ານໃນແຕ່ລະບຣາວເຊີ.
+  ສຳເລັດ (2026-12-10): ອັດຕະໂນມັດດ້ວຍ Playwright — 14 ສະຖານະການ UI × Chromium 159 / Edge 158 / Firefox 159 = **42/42 ຜ່ານ**, ທີ່ 1366×900 ບວກການກວດ resize/layout 1024×768. ຫຼັກຖານ: `eval/results/t065_browser_check.txt` ແລະ `t065_playwright.json`; ຊຸດ `frontend/e2e/browser-check.spec.ts`, ລັນດ້ວຍ `npm run test:e2e`. Chrome ບໍ່ໄດ້ຕິດຕັ້ງ, ດັ່ງນັ້ນ build Chromium ຂອງ Playwright ເປັນຕົວແທນ Chrome (ບັນທຶກເປັນຂໍ້ຄວນລະວັງ); Edge ໃຊ້ channel ຂອງລະບົບ. ພົບ ແລະ ແກ້ສອງຂໍ້ບົກພ່ອງ: `PersonDetailView` unmount ຕອນ refresh ແລະ ເຊື່ອງຜົນຕໍ່ໄຟລ໌ຂອງ uploader; min/max ພື້ນເມືອງຂອງຟອມ Settings ບລັອກຂໍ້ຄວາມການກວດສອບແບບກຳນົດເອງ. 76 ການທົດສອບຫົວໜ່ວຍ frontend, lint ແລະ build ຜ່ານ.
+- [x] **T-066** ລັນຜ່ານທຸກເງື່ອນໄຂການຍອມຮັບໃນ `requirements.md` §4 ແລະ ບັນທຶກຜ່ານ/ຕົກ.
+  ສຳເລັດເມື່ອ: ເງື່ອນໄຂ **Must** ທັງໝົດຜ່ານ.
+  ສຳເລັດ (2026-12-10): ທຸກເງື່ອນໄຂ US-001..US-013 PASS; ບັນທຶກໃນ `eval/results/t066_acceptance.txt` ພ້ອມຫຼັກຖານແຕ່ລະຂໍ້ (139 ການທົດສອບ backend, 76 ການທົດສອບ Vitest, 42 ການກວດ Playwright, ການລັນໂມເດລຈິງ T-037/T-060/T-062). ບໍ່ມີເງື່ອນໄຂໃດຖືກປະໄວ້ເປັນຊ່ອງຫວ່າງແບບຄູ່ມື; ບັນທຶກຂໍ້ຄວນລະວັງ Chrome (ໃຊ້ Chromium ແທນ).
+- [x] **T-067** ເຮັດ README ໃຫ້ສຳເລັດ: ການຕິດຕັ້ງໃນ ≤ 5 ຄຳສັ່ງ, ໝາຍເຫດການດາວໂຫຼດໂມເດລ, ໝາຍເຫດ worker ດຽວ, ຂໍ້ຈຳກັດ (E-03, E-13, E-14), ປະກາດດ້ານຈັນຍາບັນ. [NFR-005, NFR-008]
+  ສຳເລັດເມື່ອ: ເຄື່ອງທີ່ສະອາດເຮັດຕາມໄດ້ສຳເລັດ.
+  ສຳເລັດ (2026-12-10): ຂຽນ README ໃໝ່ — quick start 5 ຄຳສັ່ງສຳລັບ Windows ແລະ macOS/Linux, ການດາວໂຫຼດ/ແຄຊໂມເດລຄັ້ງທຳອິດ, ເຫດຜົນ worker ດຽວ, ຕາຕະລາງການຕັ້ງຄ່າ, ການທົດສອບ, ສະຫຼຸບການປະເມີນຜົນ, ຂໍ້ຈຳກັດ (E-02/E-03/E-07/E-12/E-13/E-14 + ຊ່ອງຫວ່າງຂະໜາດຮູບອ້າງອິງ + localhost/ບໍ່ມີ auth), ປະກາດດ້ານຈັນຍາບັນ. ກວດສອບເທິງສຳເນົາໃໝ່ທີ່ບໍ່ມີ `.venv`/`node_modules`/storage/data: venv backend + requirements (insightface ຖືກ build) → health `model_ready` → frontend ຖືກໃຫ້ບໍລິການ; 139 backend + 76 frontend ແລະ build ຜ່ານ. ຫຼັກຖານ `eval/results/t067_clean_setup.txt`.
+- [x] **T-068** ກະກຽມບົດສາທິດ ແລະ ຮູບໜ້າຈໍສຳລັບລາຍງານການສຶກສາ.
+  ສຳເລັດເມື່ອ: ການສາທິດລັນໄດ້ end-to-end ໂດຍບໍ່ມີຂໍ້ຜິດພາດ.
+  ສຳເລັດ (2026-12-10): `docs/demo.md` — ການທົບທວນ 14 ຂັ້ນພ້ອມຜົນທີ່ຄາດວ່າ, ຮູບໜ້າຈໍ ແລະ ຈຸດທີ່ຈະເວົ້າ; `frontend/e2e/demo.spec.ts` ລັນການສາທິດ ແລະ ບັນທຶກ 10 ຮູບໜ້າຈໍໃນ `eval/screenshots/` (git-ignored, Chromium ເທົ່ານັ້ນ). ການສາທິດຜ່ານ (10.5 s); ຮູບໜ້າຈໍຖືກກວດ (ຜົນກຸ່ມພ້ອມກອບ/ປ້າຍ; Unknown → ການຕິດປ້າຍເປັນບຸກຄົນໃໝ່).
+
+**ທາງອອກໄລຍະທີ 10 = MVP Definition of Done** (`requirements.md` §6.3).
+**ການທົບທວນໄລຍະທີ 10 (2026-12-10): PASS.** T-059..T-068 ສຳເລັດ; ຂໍ້ 1–4 ຂອງ MVP DoD ບັນລຸ (ເງື່ອນໄຂ Must ທັງໝົດຜ່ານ, NFR-001/004/005/010 ກວດສອບແລ້ວ, ບັນທຶກຄ່າ metric ການປະເມີນຜົນ, README ກວດເທິງສຳເນົາໃໝ່). ກວດຄືນແລ້ວ: 139 ການທົດສອບ backend + ruff, 76 ການທົດສອບ frontend + lint/build, 43 ການກວດ Playwright ຜ່ານ / 2 ຂ້າມ (demo ໃນ Edge/Firefox). ແກ້ໃນລະຫວ່າງການທົບທວນ: ການລັນ demo ຂຽນທັບໄຟລ໌ຫຼັກຖານ JSON ຂອງ T-065 (ຕອນນີ້ demo ລັນ `--reporter=list` ແລະ ສະເພາະ Chromium; ລາຍງານເຕັມຖືກສ້າງຄືນ). ໝາຍເຫດທີ່ສືບຕໍ່: ຊຸດປະເມີນຜົນມີ 7 ໜ້າ ດັ່ງນັ້ນອັດຕາ/ຂີດຈຳກັດເປັນພຽງຕົວຊີ້ບອກ; ການອັບໂຫຼດຮູບອ້າງອິງບໍ່ມີຂີດຈຳກັດ MB; Chrome ຖືກແທນດ້ວຍ Playwright Chromium; ໂຟນເດີສຳເນົາສະອາດຊົ່ວຄາວຍັງຢູ່ໃນ `%TEMP%`.
+
+---
+
+## ການກວດການກວມຂໍ້ກຳນົດ
+
+| ຂໍ້ກຳນົດ | ໜ້າວຽກ |
 |---|---|
 | FR-001, FR-002 | T-028, T-029, T-050 |
 | FR-003, FR-004 | T-029, T-051 |

@@ -1,58 +1,165 @@
 # Visage
 
-Face detection and closed-set recognition web app (master's study project).
+ແອັບພລິເຄຊັນເວັບສຳລັບກວດຈັບໜ້າ ແລະ ການຈຳແນກແບບປິດຊຸດ (ໂຄງການສຶກສາລະດັບປະລິນຍາໂທ).
 
-Visage detects every face in an uploaded photo and tries to name each person by
-matching it against a gallery **you** enrolled (reference photos of people you
-choose). Anyone not enrolled is reported as **Unknown**. Everything runs
-locally on your CPU — no cloud service, no built-in celebrity database.
+Visage ກວດຈັບທຸກໜ້າໃນຮູບທີ່ອັບໂຫຼດ ແລ້ວພະຍາຍາມລະບຸຊື່ຂອງແຕ່ລະບຸກຄົນໂດຍການຈັບຄູ່ກັບຄັງຮູບທີ່ **ທ່ານ** ໄດ້ລົງທະບຽນໄວ້ (ຮູບອ້າງອິງຂອງບຸກຄົນທີ່ທ່ານເລືອກ). ຜູ້ໃດທີ່ບໍ່ໄດ້ລົງທະບຽນຈະຖືກລາຍງານເປັນ **ບໍ່ຮູ້ຈັກ**. ທຸກຢ່າງເຮັດວຽກຢູ່ໃນເຄື່ອງຂອງທ່ານເອງເທິງ CPU — ບໍ່ມີບໍລິການຄລາວ ແລະ ບໍ່ມີຖານຂໍ້ມູນຄົນດັງທີ່ຕິດມາພ້ອມ.
 
-Design documents: [`docs/requirements.md`](docs/requirements.md),
+ເອກະສານອອກແບບ: [`docs/requirements.md`](docs/requirements.md),
 [`docs/architecture.md`](docs/architecture.md), [`docs/task.md`](docs/task.md).
 
-> This README section is a v0.1 draft (T-005); it is finished in Phase 10.
+## ຄຸນສົມບັດ
 
-## Prerequisites
+- ອັບໂຫຼດ JPEG/PNG, ກວດຈັບໜ້າໄດ້ເຖິງ 50 ໜ້າ ແລະ ວາດກອບພ້ອມຊື່ ແລະ ຄະແນນ.
+- ບຸກຄົນທີ່ລົງທະບຽນໄວ້ຈະຖືກຈັບຄູ່ດ້ວຍຄວາມຄ້າຍຄືງແບບໂຄຊິນທຽບກັບຮູບອ້າງອິງຂອງເຂົາເຈົ້າ; ຄົນອື່ນໆທັງໝົດຈະເປັນ "ບໍ່ຮູ້ຈັກ".
+- ການຈັດການຄັງຮູບ: ສ້າງ/ແກ້ໄຂ/ລຶບບຸກຄົນ ແລະ ຮູບອ້າງອິງ.
+- ຕິດປ້າຍໜ້າທີ່ບໍ່ຮູ້ຈັກ, ແກ້ໄຂປ້າຍທີ່ຜິດ, ຫຼື "ເພີ່ມເປັນຮູບອ້າງອິງ".
+- ປະຫວັດການວິເຄາະທີ່ຜ່ານມາ (ເປີດຄືນ, ລຶບ) ແລະ ໜ້າການຕັ້ງຄ່າສຳລັບຂີດຈຳກັດການຈັບຄູ່.
+- ເຮັດວຽກໃນເຄື່ອງທ້ອງຖິ່ນ, ໃຊ້ CPU ເທົ່ານັ້ນ, ຜູ້ໃຊ້ດຽວ. ຮູບ ແລະ embedding ບໍ່ເຄີຍອອກຈາກເຄື່ອງ.
 
-- **Python 3.11+** (tested with CPython 3.12.13)
-- **Node.js 20+ and npm** (tested with Node 24 / npm 11)
-- **Windows only:** the MSVC C++ build tools — *Desktop development with C++*
-  in Visual Studio (the `insightface` package compiles a Cython extension at
-  install time)
-- Git
+## ຂໍ້ກຳນົດເບື້ອງຕົ້ນ
 
-## Setup and run
+- **Python 3.11–3.12** (ທົດສອບກັບ CPython 3.12.13). ເວີຊັນ 3.13/3.14 ອາດບໍ່ມີ prebuilt wheel ສຳລັບບາງ dependency.
+- **Node.js 20+ ແລະ npm** (ທົດສອບກັບ Node 24 / npm 11).
+- **Windows ເທົ່ານັ້ນ:** MSVC C++ build tools — *Desktop development with C++* ໃນ Visual Studio — ເພາະ `insightface` ຕ້ອງຄອມໄພລ໌ Cython extension.
+- Git.
 
-Run from the repository root:
+## ເລີ່ມຕົ້ນຢ່າງໄວ (5 ຄຳສັ່ງ)
 
-```bash
-# 1) Python virtual environment and backend dependencies
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
+Windows PowerShell (ລັນຄຳສັ່ງທີ 4 ແລະ 5 ໃນເທີມິນະນະແຍກກັນ):
 
-# 2) Configuration (optional — defaults work for localhost)
-cp backend/.env.example backend/.env # Windows: copy backend\.env.example backend\.env
-
-# 3) Frontend dependencies
-cd frontend && npm install && cd ..
-
-# 4) Backend API — single worker, port 8000 (new terminal)
-cd backend && uvicorn app.main:app --reload --port 8000
-
-# 5) Frontend dev server — http://localhost:5173 (another terminal)
-cd frontend && npm run dev
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r backend/requirements.txt
+cd frontend; npm install; cd ..
+cd backend; ..\.venv\Scripts\python -m uvicorn app.main:app --port 8000
+cd frontend; npm run dev
 ```
 
-On first backend start InsightFace downloads its model pack (~hundreds of MB);
-startup is slower until the download completes. The model is cached locally
-afterwards.
+macOS / Linux (ຄຳສັ່ງທີ 4 ແລະ 5 ໃນເທີມິນະນະແຍກກັນ):
 
-## Ethics notice (draft for the UI, NFR-005)
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r backend/requirements.txt
+(cd frontend && npm install)
+(cd backend && ../.venv/bin/python -m uvicorn app.main:app --port 8000)
+(cd frontend && npm run dev)
+```
 
-Visage is an academic project for local, single-user use. It recognizes only
-people whose reference photos you have enrolled in your own gallery; everyone
-else is shown as "Unknown". Reference photos must be obtained lawfully and used
-with the consent of the people shown. There is no built-in celebrity database
-and the app does not scrape the web for photos. All images and embeddings stay
-on this machine and are never sent to an external service.
+ເປີດ <http://localhost:5173>. Vite dev server ສົ່ງຕໍ່ `/api` ແລະ `/media`
+ໄປຫາ backend ຢູ່ພອດ 8000.
+
+ການຕັ້ງຄ່າເສີມ: ຄັດລອກ `backend/.env.example` ໄປເປັນ `backend/.env` ເພື່ອປ່ຽນ
+ເສັ້ນທາງ DB/storage, ຂີດຈຳກັດການອັບໂຫຼດ, ຊື່ໂມເດລ ຫຼື CORS origin. ຄ່າເລີ່ມຕົ້ນ
+ໃຊ້ໄດ້ກັບ localhost.
+
+## ຟອນ
+
+UI ໃຊ້ **Noto Serif Lao** ເປັນຟອນຫຼັກ (ມາພ້ອມກັບແອັບ, ຢູ່ `frontend/public/fonts/noto-serif-lao/`),
+ຮອງລົງມາດ້ວຍ **Phetsarath OT** ເມື່ອຟອນນີ້ຕິດຕັ້ງໃນລະບົບ, ແລ້ວ **Times New Roman** ແລະ
+**Noto Sans Lao** ສຳລັບ glyph ທີ່ຂາດ. ການສະແດງຜົນບໍ່ຕ້ອງການອິນເຕີເນັດ. ຟອນ Noto ຢູ່ພາຍໃຕ້
+SIL Open Font License 1.1 (`frontend/public/fonts/noto-serif-lao/OFL.txt` ແລະ
+`frontend/public/fonts/noto-sans-lao/OFL.txt`).
+
+## ການດາວໂຫຼດໂມເດລ
+
+ເມື່ອເລີ່ມ backend ຄັ້ງທຳອິດ InsightFace ຈະດາວໂຫຼດຊຸດໂມເດລ `buffalo_s`
+(SCRFD-500M detector + MobileFaceNet recogniser) ໄປໄວ້ທີ່
+`%USERPROFILE%\.insightface\models\` (Windows) ຫຼື `~/.insightface/models/`
+(macOS/Linux). ຕ້ອງໃຊ້ອິນເຕີເນັດໜຶ່ງຄັ້ງ ແລະ ເຮັດໃຫ້ການເລີ່ມຄັ້ງທຳອິດຊັກລົງ; ຫຼັງຈາກນັ້ນ
+ໂມເດລຈະຖືກແຄຊ ແລະ ໃຊ້ແບບອອບລາຍ. ຖ້າໂມເດລໂຫຼດບໍ່ໄດ້, endpoint
+`/api/v1/health` ຈະລາຍງານວ່າໂມເດລບໍ່ພ້ອມ ແລະ ການອັບໂຫຼດຈະລົ້ມເຫຼວ
+ພ້ອມຂໍ້ຄວາມທີ່ຊັດເຈນ.
+
+## ຜູ້ຈັດການດຽວ
+
+ລັນ Uvicorn **ພຽງໜຶ່ງ** worker. ດັດຊະນີຄັງຮູບຖືກແຄຊໃນຫນ່ວຍຄວາມຈຳຂອງ process ແລະ
+ຖືກເຮັດໃຫ້ໃໝ່ເມື່ອບຸກຄົນ ຫຼື ຮູບອ້າງອິງປ່ຽນ; ຫາກໃຊ້ຫຼາຍ worker ແຕ່ລະ worker
+ຈະມີແຄຊຂອງຕົນເອງ ແລະ ອາດສົ່ງຜົນຈັບຄູ່ທີ່ເກົ່າ. ຫ້າມໃຊ້ `--workers`.
+
+## ການຕັ້ງຄ່າ
+
+ຕົວແປສະພາບແວດລ້ອມ (prefix `VISAGE_`, ໂຫຼດຈາກ `backend/.env`):
+
+| ຕົວແປ | ຄ່າເລີ່ມຕົ້ນ | ຈຸດປະສົງ |
+|---|---|---|
+| `VISAGE_DB_PATH` | `storage/visage.db` | ຖານຂໍ້ມູນ SQLite (ອ້າງອີງຈາກ `backend/`) |
+| `VISAGE_STORAGE_DIR` | `storage` | ໄຟລ໌ຮູບ (ອ້າງອີງຈາກ `backend/`) |
+| `VISAGE_MAX_UPLOAD_MB` | `10` | ຂີດຈຳກັດຂະໜາດການອັບໂຫຼດ |
+| `VISAGE_MAX_FACES` | `50` | ຈຳນວນໜ້າທີ່ບັນທຶກຕໍ່ການວິເຄາະ (ສ່ວນທີ່ເຫຼືອຖືກລາຍງານວ່າຂ້າມໄປ) |
+| `VISAGE_MODEL_NAME` | `buffalo_s` | ຊຸດໂມເດລ InsightFace |
+| `VISAGE_CORS_ORIGIN` | `http://localhost:5173` | origin ຂອງ frontend ທີ່ອະນຸຍາດ |
+
+ຂີດຈຳກັດການຈັບຄູ່ຖືກເກັບໃນຖານຂໍ້ມູນ (ຄ່າເລີ່ມຕົ້ນ **0.40**) ແລະ ແກ້ໄຂໄດ້
+ໃນໜ້າການຕັ້ງຄ່າ. ມັນໃຊ້ກັບການວິເຄາະໃໝ່ເທົ່ານັ້ນ; ການວິເຄາະທີ່ຜ່ານມາຍັງຄົງ
+ຂີດຈຳກັດທີ່ບັນທຶກໄວ້ຕອນນັ້ນ.
+
+## ການທົດສອບ
+
+```bash
+cd backend && pytest            # 139 backend tests (fake face engine)
+cd frontend && npm test         # 76 component/unit tests
+cd frontend && npx playwright install chromium firefox
+cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
+```
+
+ຊຸດ E2E ຈະເລີ່ມ backend ຂອງຕົນເອງ (DB/storage ຊົ່ວຄາວ) ແລະ Vite ຢູ່ພອດ
+5175 ດ້ວຍໂມເດລຈິງ; ຕ້ອງມີຮູບໃນ `eval/data`.
+
+## ການປະເມີນຜົນ
+
+- `eval/ground_truth.json` — 3 ຕົວຕົນທີ່ລົງທະບຽນ (Obama, Biden, Merkel),
+  ຮູບທົດສອບ 6 ຮູບ, ຕົວຕົນຂອງທຸກໜ້າ (`__unknown__` = ບໍ່ໄດ້ລົງທະບຽນ).
+- `eval/results/t060_evaluation.txt` — detection recall 1.000 (7/7), rank-1
+  0.800 ທີ່ຂີດຈຳກັດ 0.45 (ຮູບໃສ່ແວ່ນກັນແດດໄດ້ຄະແນນ 0.422); ບໍ່ມີການຮັບຜິດ
+  (false accept). ການກວາດຄ່າສົມບູນໃນຊ່ວງ 0.30–0.40.
+- `eval/results/t061_threshold_choice.txt` — ເຫດຜົນທີ່ຄ່າເລີ່ມຕົ້ນເປັນ **0.40**.
+- `eval/results/t062_performance.txt` — ຮູບ 12 MP ທີ່ມີ 1/5/20 ໜ້າ:
+  ຄ່າມັດທະຍົມ end-to-end 0.87 / 0.78 / 1.30 ວິນາທີ (ຕ່ຳກວ່າ 10 ວິນາທີຫຼາຍ).
+- `backend/scripts/evaluate.py` — ຄິດໄລ່ຄ່າ metric ຄືນ;
+  `eval/README.md` ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດຂອງທຸກຮູບ.
+
+ຊຸດປະເມີນຜົນມີຂະໜາດນ້ອຍ (7 ໜ້າ), ດັ່ງນັ້ນອັດຕາທີ່ລາຍງານເປັນພຽງຕົວຊີ້ບອກ,
+ບໍ່ແມ່ນການຮັບປະກັນ.
+
+## ຂໍ້ຈຳກັດ
+
+- **ປິດຊຸດເທົ່ານັ້ນ.** ລະບຸໄດ້ສະເພາະບຸກຄົນທີ່ທ່ານລົງທະບຽນໄວ້; ໜ້າທີ່ຢູ່ນອກ
+  ຄັງຮູບຈະເປັນ "ບໍ່ຮູ້ຈັກ" ແລະ ຈະບໍ່ມີການເດົາ.
+- **ໜ້າທີ່ນ້ອຍ, ມົວ, ຂ້າງ, ປິດໜ້າ ຫຼື ໃສ່ແວ່ນກັນແດດ** ອາດຖືກກວດພາດ ຫຼື ໄດ້ຄະແນນ
+  ຕ່ຳ; ບໍ່ມີການຈັດການພິເສດ (E-03).
+- **ຄົນທີ່ໜ້າຄ້າຍກັນ, ຍາດພີ່ນ້ອງ, ຝາແຝດ, ຄວາມແກ່ ຫຼື ເດັກນ້ອຍ** ອາດເຮັດໃຫ້
+  ຈັບຄູ່ຜິດ (E-13).
+- **ຮູບຂອງຮູບ, ໂປສເຕີ ຫຼື ໜ້າຈໍ** ບໍ່ຖືກກວດພົບວ່າເປັນການປອມ; ບໍ່ມີການກວດສອບ
+  ຊີວິດ (liveness) (E-14).
+- **ຂີດຈຳກັດ (0.40)** ຖືກເລືອກຈາກຊຸດນ້ອຍ; ກັບຄັງຮູບອື່ນ ຄາດວ່າຈະມີການຈັບຄູ່ຜິດ
+  ຫຼາຍຂຶ້ນ (ຖ້າຕ່ຳລົງ) ຫຼື ພາດຫຼາຍຂຶ້ນ (ຖ້າສູງຂຶ້ນ).
+- **ອະນຸຍາດໃຫ້ມີຂໍ້ມູນຊ້ຳ** — ຮູບອ້າງອິງດຽວກັນສາມາດຖືກເພີ່ມສອງຄັ້ງ
+  (E-07), ແລະ ການວິເຄາະທີ່ຜ່ານມາຈະບໍ່ຖືກຄິດໄລ່ຄືນເມື່ອຄັງຮູບ ຫຼື ຂີດຈຳກັດ
+  ປ່ຽນ (E-12).
+- **ບັນທຶກໄດ້ສູງສຸດ 50 ໜ້າ** ຕໍ່ການວິເຄາະ; UI ຈະລາຍງານຈຳນວນທີ່ຖືກຂ້າມ (E-02).
+- **ການອັບໂຫຼດຮູບອ້າງອິງ** ຖືກກວດສອບດ້ວຍການ decode ແລະ ຂີດຈຳກັດ 50 MP ແຕ່
+  ບໍ່ມີຂີດຈຳກັດຂະໜາດເປັນ MB (ການອັບໂຫຼດຮູບວິເຄາະມີ).
+- **Localhost, ຜູ້ໃຊ້ດຽວ, ບໍ່ມີການພິສູດຕົວຕົນ** — ຫ້າມເປີດເຊີບເວີອອກສູ່
+  ເຄືອຂ່າຍ (NFR-006).
+- **ການພົດພາ:** Windows, macOS ແລະ Linux ທີ່ມີ Python 3.11+ ແລະ Node 20+;
+  Windows ຕ້ອງມີ MSVC C++ toolset ເພື່ອສ້າງ `insightface`.
+
+## ປະກາດດ້ານຈັນຍາບັນ (NFR-005)
+
+Visage ເປັນໂຄງການທາງວິຊາການສຳລັບໃຊ້ໃນເຄື່ອງທ້ອງຖິ່ນໂດຍຜູ້ໃຊ້ດຽວ. ມັນຈຳແນກສະເພາະ
+ບຸກຄົນທີ່ທ່ານໄດ້ລົງທະບຽນຮູບອ້າງອິງໄວ້ໃນຄັງຮູບຂອງຕົນເອງ; ຄົນອື່ນໆຈະສະແດງເປັນ "ບໍ່ຮູ້ຈັກ".
+ຮູບອ້າງອິງຕ້ອງໄດ້ມາຢ່າງຖືກກົດໝາຍ ແລະ ໃຊ້ດ້ວຍຄວາມຍິນຍອມຂອງຜູ້ທີ່ຢູ່ໃນຮູບ. ບໍ່ມີ
+ຖານຂໍ້ມູນຄົນດັງທີ່ຕິດມາພ້ອມ ແລະ ແອັບບໍ່ໄດ້ຂູດເອົາຮູບຈາກເວັບ. ຮູບ ແລະ embedding ທັງໝົດ
+ຢູ່ໃນເຄື່ອງນີ້ ແລະ ບໍ່ເຄີຍຖືກສົ່ງໄປບໍລິການພາຍນອກ. ການລຶບການວິເຄາະ ຫຼື ບຸກຄົນ
+ຈະລຶບໄຟລ໌ທີ່ກ່ຽວຂ້ອງອອກຈາກດິສ.
+
+## ໂຄງສ້າງບໍລິເວນ
+
+```
+backend/     FastAPI app, SQLite models, face engine, scripts (evaluate,
+             cleanup_orphans, spikes), tests
+frontend/    Vue 3 + TypeScript app, API modules, Pinia stores, Playwright suite
+docs/        requirements, architecture and task list
+eval/        evaluation images (git-ignored), ground truth, README, results
+storage/     runtime data, created on first start (git-ignored)
+```

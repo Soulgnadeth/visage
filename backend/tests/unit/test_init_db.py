@@ -20,7 +20,7 @@ def test_init_db_seeds_default_settings(tmp_path):
         init_db(bind=engine)
 
         assert read_settings(engine) == {
-            "match_threshold": "0.45",
+            "match_threshold": "0.40",
             "max_upload_mb": str(app_settings.max_upload_mb),
             "max_faces": str(app_settings.max_faces),
         }

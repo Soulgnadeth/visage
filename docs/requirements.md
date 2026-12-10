@@ -1,170 +1,170 @@
-# Visage — Requirements Specification (MVP)
+# Visage — ຂໍ້ກຳນົດຄວາມຕ້ອງການ (MVP)
 
-| Item | Value |
+| ລາຍການ | ຄ່າ |
 |---|---|
-| Project | Visage — multi-face detection and recognition web app |
-| Context | Master's degree computer vision study project |
-| Stack | Vue 3 (frontend), FastAPI (backend), SQLite (database) |
-| Version / Date | 0.1 draft / 2026-12-09 |
-| Status | Draft for approval |
+| ໂຄງການ | Visage — ເວັບແອັບກວດຫາ ແລະ ຈຳແນກຫຼາຍໜ້າ |
+| ບໍລິບົດ | ໂຄງການສຶກສາລະດັບປະລິນຍາໂທ ດ້ານວິໄສທັດຄອມພິວເຕີ |
+| ເທັກໂນໂລຊີ | Vue 3 (ສ່ວນໜ້າ), FastAPI (ສ່ວນຫຼັງ), SQLite (ຖານຂໍ້ມູນ) |
+| ສະບັບ / ວັນທີ | ສະບັບຮ່າງ 0.1 / 2026-12-09 |
+| ສະຖານະ | ຮ່າງເພື່ອລໍການອະນຸມັດ |
 
 ---
 
-## 1. Purpose and Vision
+## 1. ຈຸດປະສົງ ແລະ ວິໄສທັດ
 
-Visage lets a user upload a photo, detects **every face** in it, and tells **who each person is**, similar to Facebook's photo tagging. People of interest (for example artists or football players) are recognized only if they have been **enrolled in the user's own gallery** with reference photos.
+Visage ຊ່ວຍໃຫ້ຜູ້ໃຊ້ອັບໂຫຼດຮູບ, ກວດຫາ **ທຸກໜ້າ** ໃນຮູບ ແລະ ບອກວ່າ **ແຕ່ລະຄົນແມ່ນໃຜ**, ຄ້າຍຄືກັບການແທັກຮູບໃນ Facebook. ບຸກຄົນທີ່ສົນໃຈ (ເຊັ່ນ ສິລະປິນ ຫຼື ນັກບານເຕະ) ຈະຖືກຈຳແນກກໍ່ຕໍ່ເມື່ອຖືກ **ລົງທະບຽນໃນຄັງຮູບຂອງຜູ້ໃຊ້ເອງ** ດ້ວຍຮູບອ້າງອິງ.
 
-### 1.1 Glossary
+### 1.1 ຄຳສັບ
 
-| Term | Meaning |
+| ຄຳສັບ | ຄວາມໝາຍ |
 |---|---|
-| Person | A named identity in the gallery (name + category). |
-| Reference photo | A photo of one Person's face used to enroll that Person. |
-| Gallery | The set of all Persons and their reference photos / embeddings. |
-| Embedding | A numeric vector that represents a face; used for comparison. |
-| Analysis | One uploaded image plus all detected faces and their labels. |
-| Face | One detected face inside an Analysis (bounding box, embedding, label). |
-| Match score | Similarity (0–1) between a detected face and the best Person in the gallery. |
-| Threshold | Minimum match score required to label a face with a Person; otherwise "Unknown". |
+| ບຸກຄົນ | ໜຶ່ງຕົວຕົນທີ່ມີຊື່ໃນຄັງຮູບ (ຊື່ + ໝວດ). |
+| ຮູບອ້າງອິງ | ຮູບໜ້າຂອງບຸກຄົນໜຶ່ງ ທີ່ໃຊ້ລົງທະບຽນບຸກຄົນນັ້ນ. |
+| ຄັງຮູບ | ຊຸດຂອງບຸກຄົນທັງໝົດ ພ້ອມຮູບອ້າງອິງ / ເອັມເບດດິງຂອງພວກເຂົາ. |
+| ເອັມເບດດິງ | ເວັກເຕີຕົວເລກທີ່ແທນໜ້າ; ໃຊ້ສຳລັບການປຽບທຽບ. |
+| ການວິເຄາະ | ຮູບທີ່ອັບໂຫຼດໜຶ່ງຮູບ ພ້ອມໜ້າທັງໝົດທີ່ກວດພົບ ແລະ ປ້າຍກຳກັບ. |
+| ໜ້າ | ໜ້າໜຶ່ງທີ່ກວດພົບໃນການວິເຄາະ (bounding box, ເອັມເບດດິງ, ປ້າຍ). |
+| ຄະແນນການຈັບຄູ່ | ຄວາມຄ້າຍຄື (0–1) ລະຫວ່າງໜ້າທີ່ກວດພົບ ກັບບຸກຄົນທີ່ດີທີ່ສຸດໃນຄັງຮູບ. |
+| ຂີດຈຳກັດ | ຄະແນນການຈັບຄູ່ຂັ້ນຕ່ຳ ທີ່ຕ້ອງມີເພື່ອຕິດປ້າຍໜ້າດ້ວຍບຸກຄົນ; ຖ້າບໍ່ຮອດ ຈະເປັນ "ບໍ່ຮູ້ຈັກ". |
 
 ---
 
-## 2. Functional Requirements (MVP)
+## 2. ຂໍ້ກຳນົດການເຮັດວຽກ (MVP)
 
-Priority uses MoSCoW. All items below are **Must** unless noted.
+ຄວາມສຳຄັນໃຊ້ MoSCoW. ທຸກຂໍ້ຂ້າງລຸ່ມນີ້ເປັນ **Must** ເວັ້ນແຕ່ຈະລະບຸ.
 
-### 2.1 Image analysis
+### 2.1 ການວິເຄາະຮູບ
 
-| ID | Requirement | Priority |
+| ID | ຂໍ້ກຳນົດ | ຄວາມສຳຄັນ |
 |---|---|---|
-| FR-001 | The system shall let the user upload one image (JPEG or PNG) for analysis from the web UI. | Must |
-| FR-002 | The system shall reject uploads that are not a decodable JPEG/PNG or that exceed the maximum size (default 10 MB), and shall show a clear error message. | Must |
-| FR-003 | The system shall detect all human faces in the uploaded image (up to 50 faces per image). | Must |
-| FR-004 | The system shall display the uploaded image with a bounding box drawn around each detected face. | Must |
-| FR-005 | The system shall compare each detected face with the gallery and label it with the best-matching Person if the match score is at or above the threshold, otherwise label it "Unknown". | Must |
-| FR-006 | The system shall show, for each face, its label (Person name or "Unknown") and match score, both on the image overlay and in a side list. | Must |
-| FR-007 | The system shall show an explicit message when no face is detected, and a hint when the gallery is empty. | Must |
+| FR-001 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ອັບໂຫຼດຮູບໜຶ່ງຮູບ (JPEG ຫຼື PNG) ເພື່ອວິເຄາະຈາກ UI ຂອງເວັບ. | Must |
+| FR-002 | ລະບົບຕ້ອງປະຕິເສດການອັບໂຫຼດທີ່ບໍ່ແມ່ນ JPEG/PNG ທີ່ຖອດລະຫັດໄດ້ ຫຼື ເກີນຂະໜາດສູງສຸດ (ຄ່າເລີ່ມຕົ້ນ 10 MB), ແລະ ຕ້ອງສະແດງຂໍ້ຄວາມຜິດພາດທີ່ຊັດເຈນ. | Must |
+| FR-003 | ລະບົບຕ້ອງກວດຫາໜ້າມະນຸດທັງໝົດໃນຮູບທີ່ອັບໂຫຼດ (ສູງສຸດ 50 ໜ້າຕໍ່ຮູບ). | Must |
+| FR-004 | ລະບົບຕ້ອງສະແດງຮູບທີ່ອັບໂຫຼດ ພ້ອມກອບລ້ອມຮອບແຕ່ລະໜ້າທີ່ກວດພົບ. | Must |
+| FR-005 | ລະບົບຕ້ອງປຽບທຽບແຕ່ລະໜ້າກັບຄັງຮູບ ແລະ ຕິດປ້າຍດ້ວຍບຸກຄົນທີ່ຈັບຄູ່ໄດ້ດີທີ່ສຸດ ຖ້າຄະແນນການຈັບຄູ່ຮອດ ຫຼື ສູງກວ່າຂີດຈຳກັດ; ຖ້າບໍ່ດັ່ງນັ້ນ ໃຫ້ຕິດປ້າຍ "ບໍ່ຮູ້ຈັກ". | Must |
+| FR-006 | ລະບົບຕ້ອງສະແດງ ສຳລັບແຕ່ລະໜ້າ, ປ້າຍ (ຊື່ບຸກຄົນ ຫຼື "ບໍ່ຮູ້ຈັກ") ແລະ ຄະແນນການຈັບຄູ່ ທັງເທິງຮູບ ແລະ ໃນລາຍການຂ້າງ. | Must |
+| FR-007 | ລະບົບຕ້ອງສະແດງຂໍ້ຄວາມຢ່າງຊັດເຈນເມື່ອບໍ່ພົບໜ້າ, ແລະ ສະແດງຄຳແນະນຳເມື່ອຄັງຮູບຫວ່າງເປົ່າ. | Must |
 
-### 2.2 Gallery management
+### 2.2 ການຈັດການຄັງຮູບ
 
-| ID | Requirement | Priority |
+| ID | ຂໍ້ກຳນົດ | ຄວາມສຳຄັນ |
 |---|---|---|
-| FR-008 | The system shall let the user create a Person with a name and a category (Artist, Football player, Other). Names must be unique (case-insensitive). | Must |
-| FR-009 | The system shall let the user add one or more reference photos to a Person. Each reference photo must contain exactly one detectable face; otherwise it is rejected with a reason. | Must |
-| FR-010 | The system shall list Persons (thumbnail, name, category, number of reference photos) and show a Person's detail page with its reference photos. | Must |
-| FR-011 | The system shall let the user edit a Person's name and category. | Should |
-| FR-012 | The system shall let the user delete a single reference photo, and delete a Person together with all its reference photos and embeddings, after confirmation. | Must |
+| FR-008 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ສ້າງບຸກຄົນດ້ວຍຊື່ ແລະ ໝວດ (Artist, Football player, Other). ຊື່ຕ້ອງບໍ່ຊ້ຳກັນ (ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ). | Must |
+| FR-009 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ເພີ່ມຮູບອ້າງອິງໜຶ່ງ ຫຼື ຫຼາຍຮູບໃຫ້ບຸກຄົນ. ແຕ່ລະຮູບອ້າງອິງຕ້ອງມີໜ້າທີ່ກວດພົບໄດ້ພໍດີໜຶ່ງໜ້າ; ຖ້າບໍ່ດັ່ງນັ້ນ ຈະຖືກປະຕິເສດພ້ອມເຫດຜົນ. | Must |
+| FR-010 | ລະບົບຕ້ອງສະແດງລາຍຊື່ບຸກຄົນ (ຮູບຫຍໍ້, ຊື່, ໝວດ, ຈຳນວນຮູບອ້າງອິງ) ແລະ ສະແດງໜ້າລາຍລະອຽດຂອງບຸກຄົນພ້ອມຮູບອ້າງອິງ. | Must |
+| FR-011 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ແກ້ໄຂຊື່ ແລະ ໝວດຂອງບຸກຄົນ. | Should |
+| FR-012 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ລຶບຮູບອ້າງອິງໜຶ່ງຮູບ, ແລະ ລຶບບຸກຄົນພ້ອມຮູບອ້າງອິງ ແລະ ເອັມເບດດິງທັງໝົດ, ຫຼັງຈາກຢືນຢັນ. | Must |
 
-### 2.3 Tagging and correction
+### 2.3 ການແທັກ ແລະ ການແກ້ໄຂ
 
-| ID | Requirement | Priority |
+| ID | ຂໍ້ກຳນົດ | ຄວາມສຳຄັນ |
 |---|---|---|
-| FR-013 | The system shall let the user assign an "Unknown" face in an Analysis to an existing Person or to a newly created Person, with an option (default on) to also store that face as a reference photo. | Must |
-| FR-014 | The system shall let the user correct a wrong label on a face by choosing another Person or marking it "Unknown". | Must |
+| FR-013 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ກຳນົດໜ້າ "ບໍ່ຮູ້ຈັກ" ໃນການວິເຄາະໃຫ້ກັບບຸກຄົນທີ່ມີຢູ່ ຫຼື ບຸກຄົນທີ່ສ້າງໃໝ່, ພ້ອມຕົວເລືອກ (ເປີດເປັນຄ່າເລີ່ມຕົ້ນ) ເພື່ອບັນທຶກໜ້ານັ້ນເປັນຮູບອ້າງອິງນຳ. | Must |
+| FR-014 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ແກ້ໄຂປ້າຍທີ່ຜິດເທິງໜ້າ ໂດຍເລືອກບຸກຄົນອື່ນ ຫຼື ໝາຍເປັນ "ບໍ່ຮູ້ຈັກ". | Must |
 
-### 2.4 History and settings
+### 2.4 ປະຫວັດ ແລະ ການຕັ້ງຄ່າ
 
-| ID | Requirement | Priority |
+| ID | ຂໍ້ກຳນົດ | ຄວາມສຳຄັນ |
 |---|---|---|
-| FR-015 | The system shall save every successful Analysis (image, faces, labels, scores) and list past Analyses newest first. | Must |
-| FR-016 | The system shall let the user reopen a past Analysis and see its boxes and labels. | Must |
-| FR-017 | The system shall let the user delete an Analysis, removing its image file and face records. | Must |
-| FR-018 | The system shall let the user change the match threshold (0.00–1.00) used for new Analyses. | Should |
+| FR-015 | ລະບົບຕ້ອງບັນທຶກທຸກການວິເຄາະທີ່ສຳເລັດ (ຮູບ, ໜ້າ, ປ້າຍ, ຄະແນນ) ແລະ ສະແດງການວິເຄາະໃນອະດີດ ໂດຍຮູບໃໝ່ສຸດກ່ອນ. | Must |
+| FR-016 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ເປີດການວິເຄາະໃນອະດີດຄືນ ແລະ ເຫັນກອບ ແລະ ປ້າຍ. | Must |
+| FR-017 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ລຶບການວິເຄາະ, ລຶບໄຟລ໌ຮູບ ແລະ ບັນທຶກໜ້າ. | Must |
+| FR-018 | ລະບົບຕ້ອງໃຫ້ຜູ້ໃຊ້ປ່ຽນຂີດຈຳກັດການຈັບຄູ່ (0.00–1.00) ທີ່ໃຊ້ກັບການວິເຄາະໃໝ່. | Should |
 
 ---
 
-## 3. Non-Functional Requirements
+## 3. ຂໍ້ກຳນົດທີ່ບໍ່ແມ່ນການເຮັດວຽກ
 
-| ID | Category | Requirement |
+| ID | ໝວດ | ຂໍ້ກຳນົດ |
 |---|---|---|
-| NFR-001 | Performance | Analysis of an image up to 12 MP with up to 20 faces shall complete in ≤ 10 s on a laptop CPU (no GPU). The UI shall show a loading state. |
-| NFR-002 | Accuracy (measured) | Accuracy shall be **measured and reported** on a self-built test set: detection recall, rank-1 identification accuracy, false-accept and false-reject rates at the chosen threshold. Initial targets: face-detection recall ≥ 90 % for faces ≥ 40 px; rank-1 accuracy ≥ 90 % for frontal, unoccluded faces. Targets are goals, not guarantees. |
-| NFR-003 | Privacy | All processing shall run locally. No image or embedding shall be sent to a third-party service. |
-| NFR-004 | Data deletion | Deleting a Person, reference photo or Analysis shall remove the related database rows, embeddings and files from disk. |
-| NFR-005 | Ethics notice | The UI shall state that recognition only matches people enrolled in the user's gallery, that reference photos must be lawfully obtained, and that the app is for academic use. The app shall not include a built-in celebrity database or scrape the web for photos. |
-| NFR-006 | Security | Uploads shall be validated by decoding, size-limited, guarded against oversized pixel dimensions, and stored under server-generated file names. CORS shall be limited to the frontend origin. The MVP has no authentication and is intended for localhost use only. |
-| NFR-007 | Usability | Works in current desktop Chrome, Edge and Firefox at widths ≥ 1024 px. Bounding boxes shall stay aligned when the image is scaled. |
-| NFR-008 | Portability | Runs on Windows, macOS and Linux with Python 3.11+ and Node 20+, CPU only. Setup shall be documented in ≤ 5 commands. |
-| NFR-009 | Maintainability | The face engine shall sit behind an interface so the model can be replaced without changing API or UI. Automated tests shall cover the API and the recognition logic. |
-| NFR-010 | Reliability | A failed Analysis or upload shall leave no orphan database rows or files. |
-| NFR-011 | Reproducibility | Each Analysis shall record the model name and threshold used. |
-| NFR-012 | Observability | The backend shall log each request with duration and, for analyses, inference time. |
+| NFR-001 | ປະສິດທິພາບ | ການວິເຄາະຮູບຂະໜາດສູງສຸດ 12 MP ທີ່ມີໜ້າສູງສຸດ 20 ໜ້າ ຕ້ອງສຳເລັດພາຍໃນ ≤ 10 s ເທິງ CPU ຂອງແລັບທັອບ (ບໍ່ມີ GPU). UI ຕ້ອງສະແດງສະຖານະກຳລັງໂຫຼດ. |
+| NFR-002 | ຄວາມແມ່ນຍຳ (ວັດແທກ) | ຄວາມແມ່ນຍຳຕ້ອງຖືກ **ວັດແທກ ແລະ ລາຍງານ** ເທິງຊຸດທົດສອບທີ່ສ້າງຂຶ້ນເອງ: recall ຂອງການກວດຫາໜ້າ, ຄວາມແມ່ນຍຳການຈຳແນກອັນດັບ 1, ອັດຕາການຍອມຮັບຜິດ ແລະ ອັດຕາການປະຕິເສດຜິດ ທີ່ຂີດຈຳກັດທີ່ເລືອກ. ເປົ້າໝາຍເບື້ອງຕົ້ນ: recall ການກວດຫາໜ້າ ≥ 90 % ສຳລັບໜ້າກວ້າງ ≥ 40 px; ຄວາມແມ່ນຍຳອັນດັບ 1 ≥ 90 % ສຳລັບໜ້າທີ່ຫັນໜ້າຊື່ໆ ແລະ ບໍ່ຖືກບັງ. ເປົ້າໝາຍເຫຼົ່ານີ້ເປັນເປົ້າທີ່ຫວັງ ບໍ່ແມ່ນການຮັບປະກັນ. |
+| NFR-003 | ຄວາມເປັນສ່ວນຕົວ | ການປະມວນຜົນທັງໝົດຕ້ອງເຮັດຢູ່ໃນເຄື່ອງ. ຫ້າມສົ່ງຮູບ ຫຼື ເອັມເບດດິງໃດໆ ໄປຍັງບໍລິການພາຍນອກ. |
+| NFR-004 | ການລຶບຂໍ້ມູນ | ການລຶບບຸກຄົນ, ຮູບອ້າງອິງ ຫຼື ການວິເຄາະ ຕ້ອງລຶບແຖວຖານຂໍ້ມູນ, ເອັມເບດດິງ ແລະ ໄຟລ໌ທີ່ກ່ຽວຂ້ອງອອກຈາກດິສ. |
+| NFR-005 | ຄຳປະກາດດ້ານຈັນຍາບັນ | UI ຕ້ອງແຈ້ງວ່າ ການຈຳແນກຈະຈັບຄູ່ສະເພາະຄົນທີ່ລົງທະບຽນໃນຄັງຮູບຂອງຜູ້ໃຊ້, ຮູບອ້າງອິງຕ້ອງໄດ້ມາຢ່າງຖືກກົດໝາຍ, ແລະ ແອັບນີ້ໃຊ້ເພື່ອການສຶກສາ. ແອັບຕ້ອງບໍ່ມີຖານຂໍ້ມູນຄົນດັງທີ່ມາພ້ອມ ແລະ ບໍ່ scrape ເວັບເພື່ອຫາຮູບ. |
+| NFR-006 | ຄວາມປອດໄພ | ການອັບໂຫຼດຕ້ອງຖືກກວດສອບໂດຍການຖອດລະຫັດ, ຈຳກັດຂະໜາດ, ປ້ອງກັນຂະໜາດພິກເຊວທີ່ໃຫຍ່ເກີນ, ແລະ ເກັບພາຍໃຕ້ຊື່ໄຟລ໌ທີ່ເຊີບເວີສ້າງ. CORS ຕ້ອງຈຳກັດພຽງແຫຼ່ງກຳເນີດຂອງ frontend. MVP ບໍ່ມີການພິສູດຕົວຕົນ ແລະ ອອກແບບສຳລັບໃຊ້ໃນ localhost ເທົ່ານັ້ນ. |
+| NFR-007 | ຄວາມສະດວກໃນການໃຊ້ | ໃຊ້ໄດ້ໃນ Chrome, Edge ແລະ Firefox ເດສະທັອບລຸ້ນປັດຈຸບັນ ທີ່ຄວາມກວ້າງ ≥ 1024 px. ກອບລ້ອມຕ້ອງຍັງກົງກັນເມື່ອຮູບຖືກປັບຂະໜາດ. |
+| NFR-008 | ຄວາມສາມາດຍົກຍ້າຍ | ເຮັດວຽກເທິງ Windows, macOS ແລະ Linux ດ້ວຍ Python 3.11+ ແລະ Node 20+, ໃຊ້ CPU ເທົ່ານັ້ນ. ການຕິດຕັ້ງຕ້ອງຖືກຂຽນໄວ້ໃນ ≤ 5 ຄຳສັ່ງ. |
+| NFR-009 | ຄວາມສາມາດບຳລຸງຮັກສາ | ເອນຈິນໜ້າຕ້ອງຢູ່ຫຼັງ interface ເພື່ອໃຫ້ປ່ຽນໂມເດລໄດ້ໂດຍບໍ່ຕ້ອງແກ້ API ຫຼື UI. ການທົດສອບອັດຕະໂນມັດຕ້ອງກວມ API ແລະ ໂລຈິກການຈຳແນກ. |
+| NFR-010 | ຄວາມໜ້າເຊື່ອຖື | ການວິເຄາະ ຫຼື ການອັບໂຫຼດທີ່ລົ້ມເຫຼວ ຕ້ອງບໍ່ເຮັດໃຫ້ເກີດແຖວຖານຂໍ້ມູນ ຫຼື ໄຟລ໌ຕົກຄ້າງ. |
+| NFR-011 | ຄວາມສາມາດເຮັດຊ້ຳ | ແຕ່ລະການວິເຄາະຕ້ອງບັນທຶກຊື່ໂມເດລ ແລະ ຂີດຈຳກັດທີ່ໃຊ້. |
+| NFR-012 | ຄວາມສາມາດສັງເກດການ | backend ຕ້ອງ log ແຕ່ລະຄຳຮ້ອງຂໍພ້ອມໄລຍະເວລາ ແລະ ສຳລັບການວິເຄາະ ໃຫ້ log ເວລາ inference. |
 
 ---
 
-## 4. User Stories and Acceptance Criteria
+## 4. ເລື່ອງຜູ້ໃຊ້ ແລະ ເງື່ອນໄຂການຍອມຮັບ
 
-Format: **As a** user **I want** … **so that** …  — followed by Given/When/Then criteria.
+ຮູບແບບ: **ໃນຖານະ** ຜູ້ໃຊ້ **ຂ້ອຍຕ້ອງການ** … **ເພື່ອ** …  — ຕາມດ້ວຍເງື່ອນໄຂ ເມື່ອກຳນົດ/ເມື່ອ/ແລ້ວ.
 
-### US-001 Upload an image  (FR-001, FR-002)
-As a user, I want to upload a JPEG or PNG photo so that it can be analyzed.
-- Given a valid 2 MB JPEG, when I upload it, then the analysis starts and a loading indicator is shown.
-- Given a `.txt` file renamed to `.jpg`, when I upload it, then I see "Unsupported or corrupted image" and nothing is saved.
-- Given an 11 MB image (limit 10 MB), when I upload it, then I see a size-limit message and nothing is saved.
+### US-001 ອັບໂຫຼດຮູບ  (FR-001, FR-002)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການອັບໂຫຼດຮູບ JPEG ຫຼື PNG ເພື່ອໃຫ້ມັນຖືກວິເຄາະ.
+- ເມື່ອກຳນົດຮູບ JPEG 2 MB ທີ່ຖືກຕ້ອງ, ເມື່ອຂ້ອຍອັບໂຫຼດ, ແລ້ວການວິເຄາະຈະເລີ່ມ ແລະ ສະແດງຕົວຊີ້ວັດກຳລັງໂຫຼດ.
+- ເມື່ອກຳນົດໄຟລ໌ `.txt` ທີ່ປ່ຽນຊື່ເປັນ `.jpg`, ເມື່ອຂ້ອຍອັບໂຫຼດ, ແລ້ວຂ້ອຍເຫັນ "Unsupported or corrupted image" ແລະ ບໍ່ມີຫຍັງຖືກບັນທຶກ.
+- ເມື່ອກຳນົດຮູບ 11 MB (ຂີດຈຳກັດ 10 MB), ເມື່ອຂ້ອຍອັບໂຫຼດ, ແລ້ວຂ້ອຍເຫັນຂໍ້ຄວາມກ່ຽວກັບຂີດຈຳກັດຂະໜາດ ແລະ ບໍ່ມີຫຍັງຖືກບັນທຶກ.
 
-### US-002 Detect multiple faces  (FR-003, FR-004)
-As a user, I want all faces in the photo to be outlined so that I can see who was found.
-- Given a photo with 5 clear faces, when the analysis finishes, then 5 boxes are drawn, one per face.
-- Given I resize the browser window, then boxes remain aligned with the faces.
+### US-002 ກວດຫາຫຼາຍໜ້າ  (FR-003, FR-004)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການໃຫ້ທຸກໜ້າໃນຮູບຖືກຂີດກອບ ເພື່ອເຫັນວ່າພົບໃຜແດ່.
+- ເມື່ອກຳນົດຮູບທີ່ມີ 5 ໜ້າຊັດເຈນ, ເມື່ອການວິເຄາະສຳເລັດ, ແລ້ວຈະມີ 5 ກອບຖືກແຕ້ມ, ໜຶ່ງກອບຕໍ່ໜຶ່ງໜ້າ.
+- ເມື່ອຂ້ອຍປັບຂະໜາດໜ້າຕ່າງບຣາວເຊີ, ແລ້ວກອບຍັງກົງກັບໜ້າ.
 
-### US-003 Recognize enrolled people  (FR-005, FR-006)
-As a user, I want each face labeled with a name and score so that I know who is who.
-- Given Person "Alice" has ≥ 1 reference photo and a new photo of Alice, when analyzed, then her face is labeled "Alice" with a score ≥ threshold.
-- Given a face of someone not in the gallery, then it is labeled "Unknown".
-- Given any face, then the label and score appear both on the overlay and in the side list, and hovering a list item highlights its box.
+### US-003 ຈຳແນກຄົນທີ່ລົງທະບຽນແລ້ວ  (FR-005, FR-006)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການໃຫ້ແຕ່ລະໜ້າມີປ້າຍຊື່ ແລະ ຄະແນນ ເພື່ອຮູ້ວ່າໃຜແມ່ນໃຜ.
+- ເມື່ອກຳນົດບຸກຄົນ "Alice" ມີຮູບອ້າງອິງ ≥ 1 ຮູບ ແລະ ມີຮູບໃໝ່ຂອງ Alice, ເມື່ອວິເຄາະ, ແລ້ວໜ້າຂອງລາວຖືກຕິດປ້າຍ "Alice" ດ້ວຍຄະແນນ ≥ ຂີດຈຳກັດ.
+- ເມື່ອກຳນົດໜ້າຂອງຄົນທີ່ບໍ່ຢູ່ໃນຄັງຮູບ, ແລ້ວຈະຖືກຕິດປ້າຍ "ບໍ່ຮູ້ຈັກ".
+- ເມື່ອກຳນົດໜ້າໃດໆ, ແລ້ວປ້າຍ ແລະ ຄະແນນຈະປາກົດທັງເທິງຮູບ ແລະ ໃນລາຍການຂ້າງ, ແລະ ເມື່ອເອົາເມົາວາງເທິງລາຍການ ຈະເນັ້ນກອບຂອງມັນ.
 
-### US-004 Clear feedback for empty cases  (FR-007)
-As a user, I want clear messages when nothing can be found so that I am not confused.
-- Given a landscape photo with no faces, then I see "No faces detected" and the Analysis is still saved.
-- Given an empty gallery, then all faces are "Unknown" and a hint "Add people to your gallery" is shown.
+### US-004 ຂໍ້ຄວາມຊັດເຈນສຳລັບກໍລະນີຫວ່າງເປົ່າ  (FR-007)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການຂໍ້ຄວາມທີ່ຊັດເຈນເມື່ອບໍ່ພົບຫຍັງ ເພື່ອບໍ່ໃຫ້ຂ້ອຍສັບສົນ.
+- ເມື່ອກຳນົດຮູບທິວທັດທີ່ບໍ່ມີໜ້າ, ແລ້ວຂ້ອຍເຫັນ "No faces detected" ແລະ ການວິເຄາະຍັງຖືກບັນທຶກ.
+- ເມື່ອກຳນົດຄັງຮູບຫວ່າງເປົ່າ, ແລ້ວທຸກໜ້າເປັນ "ບໍ່ຮູ້ຈັກ" ແລະ ສະແດງຄຳແນະນຳ "Add people to your gallery".
 
-### US-005 Create a person  (FR-008)
-As a user, I want to add a person with a name and category so that they can be recognized.
-- Given I enter "Lionel Messi" and category Football player, when I save, then he appears in the list.
-- Given a Person named "lionel messi" already exists, when I save, then I see "Name already exists" and nothing is created.
+### US-005 ສ້າງບຸກຄົນ  (FR-008)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການເພີ່ມບຸກຄົນດ້ວຍຊື່ ແລະ ໝວດ ເພື່ອໃຫ້ພວກເຂົາຖືກຈຳແນກ.
+- ເມື່ອຂ້ອຍປ້ອນ "Lionel Messi" ແລະ ໝວດ Football player, ເມື່ອບັນທຶກ, ແລ້ວລາວຈະປາກົດໃນລາຍຊື່.
+- ເມື່ອກຳນົດມີບຸກຄົນຊື່ "lionel messi" ຢູ່ແລ້ວ, ເມື່ອບັນທຶກ, ແລ້ວຂ້ອຍເຫັນ "Name already exists" ແລະ ບໍ່ມີຫຍັງຖືກສ້າງ.
 
-### US-006 Add reference photos  (FR-009)
-As a user, I want to add photos to a person so that recognition is more reliable.
-- Given a photo with exactly one face, when I add it, then it appears in the person's reference list.
-- Given a photo with 0 faces or 2+ faces, when I add it, then it is rejected with the reason and the others in the same batch are still processed.
+### US-006 ເພີ່ມຮູບອ້າງອິງ  (FR-009)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການເພີ່ມຮູບໃຫ້ບຸກຄົນ ເພື່ອໃຫ້ການຈຳແນກໜ້າເຊື່ອຖືກວ່າ.
+- ເມື່ອກຳນົດຮູບທີ່ມີໜ້າພໍດີໜຶ່ງໜ້າ, ເມື່ອຂ້ອຍເພີ່ມມັນ, ແລ້ວມັນຈະປາກົດໃນລາຍການຮູບອ້າງອິງຂອງບຸກຄົນ.
+- ເມື່ອກຳນົດຮູບທີ່ມີ 0 ໜ້າ ຫຼື 2+ ໜ້າ, ເມື່ອຂ້ອຍເພີ່ມມັນ, ແລ້ວມັນຈະຖືກປະຕິເສດພ້ອມເຫດຜົນ ແລະ ໄຟລ໌ອື່ນໃນຊຸດດຽວກັນຍັງຖືກດຳເນີນການຕໍ່.
 
-### US-007 Browse and edit people  (FR-010, FR-011)
-As a user, I want to browse and edit people so that I can maintain my gallery.
-- Given 3 people exist, then the list shows each with thumbnail, name, category and photo count.
-- Given I rename a person, then the new name shows in the list and in future analyses.
+### US-007 ເບິ່ງ ແລະ ແກ້ໄຂບຸກຄົນ  (FR-010, FR-011)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການເບິ່ງ ແລະ ແກ້ໄຂບຸກຄົນ ເພື່ອບຳລຸງຮັກສາຄັງຮູບຂອງຂ້ອຍ.
+- ເມື່ອກຳນົດມີ 3 ບຸກຄົນ, ແລ້ວລາຍຊື່ສະແດງແຕ່ລະຄົນພ້ອມຮູບຫຍໍ້, ຊື່, ໝວດ ແລະ ຈຳນວນຮູບ.
+- ເມື່ອຂ້ອຍປ່ຽນຊື່ບຸກຄົນ, ແລ້ວຊື່ໃໝ່ຈະສະແດງໃນລາຍຊື່ ແລະ ໃນການວິເຄາະຕໍ່ໄປ.
 
-### US-008 Delete people and photos  (FR-012)
-As a user, I want to delete a person or a photo so that I control my data.
-- Given I click delete on a Person, when I confirm, then the Person, its photos, embeddings and files are removed; if I cancel, nothing changes.
-- Given I delete one reference photo of a Person with three, then two remain and recognition uses only those two.
+### US-008 ລຶບບຸກຄົນ ແລະ ຮູບ  (FR-012)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການລຶບບຸກຄົນ ຫຼື ຮູບ ເພື່ອຄວບຄຸມຂໍ້ມູນຂອງຂ້ອຍ.
+- ເມື່ອຂ້ອຍກົດລຶບບຸກຄົນ, ເມື່ອຢືນຢັນ, ແລ້ວບຸກຄົນ, ຮູບ, ເອັມເບດດິງ ແລະ ໄຟລ໌ຈະຖືກລຶບ; ຖ້າຂ້ອຍຍົກເລີກ, ບໍ່ມີຫຍັງປ່ຽນ.
+- ເມື່ອຂ້ອຍລຶບຮູບອ້າງອິງໜຶ່ງຮູບຈາກບຸກຄົນທີ່ມີສາມຮູບ, ແລ້ວຈະເຫຼືອສອງຮູບ ແລະ ການຈຳແນກຈະໃຊ້ພຽງສອງຮູບນັ້ນ.
 
-### US-009 Tag an unknown face  (FR-013)
-As a user, I want to name an unknown face so that the app knows them next time.
-- Given an "Unknown" face, when I choose "Assign" and pick or create a Person, then the face shows that Person's name.
-- Given "Add as reference" is on, then the Person's reference count increases by 1 and a later photo of them is recognized.
+### US-009 ແທັກໜ້າທີ່ບໍ່ຮູ້ຈັກ  (FR-013)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການຕັ້ງຊື່ໃຫ້ໜ້າທີ່ບໍ່ຮູ້ຈັກ ເພື່ອໃຫ້ແອັບຮູ້ຈັກພວກເຂົາໃນຄັ້ງຕໍ່ໄປ.
+- ເມື່ອກຳນົດໜ້າ "ບໍ່ຮູ້ຈັກ", ເມື່ອຂ້ອຍເລືອກ "Assign" ແລະ ເລືອກ ຫຼື ສ້າງບຸກຄົນ, ແລ້ວໜ້າຈະສະແດງຊື່ຂອງບຸກຄົນນັ້ນ.
+- ເມື່ອ "Add as reference" ເປີດຢູ່, ແລ້ວຈຳນວນຮູບອ້າງອິງຂອງບຸກຄົນເພີ່ມຂຶ້ນ 1 ແລະ ຮູບຂອງພວກເຂົາໃນພາຍຫຼັງຈະຖືກຈຳແນກ.
 
-### US-010 Correct a wrong label  (FR-014)
-As a user, I want to fix a wrong label so that my history is accurate.
-- Given a face labeled "Alice" that is actually "Bob", when I reassign it to Bob, then the label changes immediately and persists after reload.
-- Given I choose "Mark as Unknown", then the face shows "Unknown".
+### US-010 ແກ້ໄຂປ້າຍທີ່ຜິດ  (FR-014)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການແກ້ປ້າຍທີ່ຜິດ ເພື່ອໃຫ້ປະຫວັດຂອງຂ້ອຍຖືກຕ້ອງ.
+- ເມື່ອກຳນົດໜ້າທີ່ຕິດປ້າຍ "Alice" ແຕ່ຕົວຈິງແມ່ນ "Bob", ເມື່ອຂ້ອຍກຳນົດໃໝ່ໃຫ້ Bob, ແລ້ວປ້າຍຈະປ່ຽນທັນທີ ແລະ ຄົງຢູ່ຫຼັງໂຫຼດໃໝ່.
+- ເມື່ອຂ້ອຍເລືອກ "Mark as Unknown", ແລ້ວໜ້າຈະສະແດງ "ບໍ່ຮູ້ຈັກ".
 
-### US-011 View history  (FR-015, FR-016)
-As a user, I want to see past analyses so that I can revisit results.
-- Given 3 saved analyses, then the history lists them newest first with thumbnail, date and face count.
-- Given I open one, then its boxes and labels display exactly as saved.
+### US-011 ເບິ່ງປະຫວັດ  (FR-015, FR-016)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການເຫັນການວິເຄາະໃນອະດີດ ເພື່ອກັບໄປເບິ່ງຜົນໄດ້.
+- ເມື່ອກຳນົດມີ 3 ການວິເຄາະທີ່ບັນທຶກໄວ້, ແລ້ວປະຫວັດຈະສະແດງຮູບໃໝ່ສຸດກ່ອນ ພ້ອມຮູບຫຍໍ້, ວັນທີ ແລະ ຈຳນວນໜ້າ.
+- ເມື່ອຂ້ອຍເປີດອັນໜຶ່ງ, ແລ້ວກອບ ແລະ ປ້າຍສະແດງຄືກັບຕອນບັນທຶກທຸກຢ່າງ.
 
-### US-012 Delete an analysis  (FR-017)
-As a user, I want to delete an analysis so that unwanted images are removed.
-- Given I confirm deletion, then it disappears from history and its files are removed from disk.
+### US-012 ລຶບການວິເຄາະ  (FR-017)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການລຶບການວິເຄາະ ເພື່ອເອົາຮູບທີ່ບໍ່ຕ້ອງການອອກ.
+- ເມື່ອຂ້ອຍຢືນຢັນການລຶບ, ແລ້ວມັນຈະຫາຍໄປຈາກປະຫວັດ ແລະ ໄຟລ໌ຖືກລຶບອອກຈາກດິສ.
 
-### US-013 Tune the threshold  (FR-018)
-As a user, I want to adjust the match threshold so that I can trade off false matches and misses.
-- Given I set the threshold to 0.60, then new analyses use 0.60 and old ones remain unchanged.
-- Given I enter 1.5, then I see a validation error and the value is not saved.
+### US-013 ປັບຂີດຈຳກັດ  (FR-018)
+ໃນຖານະຜູ້ໃຊ້, ຂ້ອຍຕ້ອງການປັບຂີດຈຳກັດການຈັບຄູ່ ເພື່ອແລກປ່ຽນລະຫວ່າງການຈັບຄູ່ຜິດ ແລະ ການພາດ.
+- ເມື່ອຂ້ອຍຕັ້ງຂີດຈຳກັດເປັນ 0.60, ແລ້ວການວິເຄາະໃໝ່ໃຊ້ 0.60 ແລະ ອັນເກົ່າຍັງຄົງເດີມ.
+- ເມື່ອຂ້ອຍປ້ອນ 1.5, ແລ້ວຂ້ອຍເຫັນຂໍ້ຜິດພາດການກວດສອບ ແລະ ຄ່າບໍ່ຖືກບັນທຶກ.
 
-### Traceability
+### ການຕິດຕາມຄວາມສຳພັນ
 
-| Story | FRs |
+| ເລື່ອງ | FRs |
 |---|---|
 | US-001 | FR-001, FR-002 |
 | US-002 | FR-003, FR-004 |
@@ -182,84 +182,84 @@ As a user, I want to adjust the match threshold so that I can trade off false ma
 
 ---
 
-## 5. Requirements Review
+## 5. ການທົບທວນຂໍ້ກຳນົດ
 
-### 5.1 Assumptions
+### 5.1 ສົມມຸດຕິຖານ
 
-| ID | Assumption |
+| ID | ສົມມຸດຕິຖານ |
 |---|---|
-| A-01 | Single user, local machine, no login. |
-| A-02 | Recognition is **closed-set**: only people enrolled in the gallery can be named. There is no built-in artist or football-player database. The user supplies reference photos. |
-| A-03 | Reference photos are lawfully obtained and used for academic purposes; the app does not scrape images. |
-| A-04 | A pretrained face model is used. No model training or fine-tuning in the MVP; the study contribution is integration and evaluation. |
-| A-05 | CPU-only inference. |
-| A-06 | Typical inputs are ordinary photos, mostly frontal or near-frontal, with faces ≥ 40 px wide. |
-| A-07 | Small gallery (≤ 200 people, ≤ 2,000 reference photos), so in-memory brute-force comparison is fast enough. |
-| A-08 | Football players are recognized by face only, not by jersey, number or context. |
-| A-09 | One image per analysis; no bulk upload. |
-| A-10 | UI language is English. |
+| A-01 | ຜູ້ໃຊ້ດຽວ, ເຄື່ອງທ້ອງຖິ່ນ, ບໍ່ມີການເຂົ້າສູ່ລະບົບ. |
+| A-02 | ການຈຳແນກເປັນ **closed-set**: ຕິດປ້າຍໄດ້ສະເພາະຄົນທີ່ລົງທະບຽນໃນຄັງຮູບ. ບໍ່ມີຖານຂໍ້ມູນສິລະປິນ ຫຼື ນັກບານເຕະທີ່ມາພ້ອມ. ຜູ້ໃຊ້ເປັນຜູ້ສະໜອງຮູບອ້າງອິງ. |
+| A-03 | ຮູບອ້າງອິງໄດ້ມາຢ່າງຖືກກົດໝາຍ ແລະ ໃຊ້ເພື່ອວັດຖຸປະສົງທາງການສຶກສາ; ແອັບບໍ່ scrape ຮູບ. |
+| A-04 | ໃຊ້ໂມເດລໜ້າທີ່ຝຶກມາແລ້ວ. ບໍ່ມີການຝຶກ ຫຼື fine-tune ໃນ MVP; ຜົນງານຂອງການສຶກສາແມ່ນການເຊື່ອມໂຍງ ແລະ ການປະເມີນ. |
+| A-05 | inference ເທິງ CPU ເທົ່ານັ້ນ. |
+| A-06 | ອິນພຸດທົ່ວໄປແມ່ນຮູບທຳມະດາ, ສ່ວນຫຼາຍຫັນໜ້າຊື່ໆ ຫຼື ເກືອບຊື່ໆ, ໜ້າກວ້າງ ≥ 40 px. |
+| A-07 | ຄັງຮູບນ້ອຍ (≤ 200 ຄົນ, ≤ 2,000 ຮູບອ້າງອິງ), ດັ່ງນັ້ນການປຽບທຽບແບບ brute-force ໃນໜ່ວຍຄວາມຈຳຈຶ່ງໄວພຽງພໍ. |
+| A-08 | ນັກບານເຕະຖືກຈຳແນກດ້ວຍໜ້າເທົ່ານັ້ນ, ບໍ່ແມ່ນເສື້ອ, ເບີ ຫຼື ບໍລິບົດ. |
+| A-09 | ໜຶ່ງຮູບຕໍ່ໜຶ່ງການວິເຄາະ; ບໍ່ມີການອັບໂຫຼດເປັນຊຸດ. |
+| A-10 | ພາສາ UI ແມ່ນພາສາອັງກິດ. |
 
-### 5.2 Edge cases
+### 5.2 ກໍລະນີຂອບ
 
-| ID | Edge case | Proposed behavior |
+| ID | ກໍລະນີຂອບ | ພຶດຕິກຳທີ່ສະເໜີ |
 |---|---|---|
-| E-01 | No face in image | Save analysis with 0 faces; show message (FR-007). |
-| E-02 | More than 50 faces | Keep the 50 largest/highest-confidence faces; show a notice that some were skipped. |
-| E-03 | Very small, blurry, profile, masked or sunglasses faces | Detection may miss them or scores may be low; no special handling in MVP; documented as a limitation. |
-| E-04 | Two faces in one image match the same Person | Greedy one-to-one assignment: the highest score keeps the label; the other falls back to its next-best Person or "Unknown". |
-| E-05 | Duplicate Person name (case-insensitive) | Reject (HTTP 409). |
-| E-06 | Reference photo with 0 or 2+ faces | Reject that file with a reason; continue with the rest of the batch. |
-| E-07 | Same reference photo uploaded twice | Allowed in MVP (no de-duplication); noted as a limitation. |
-| E-08 | Photo rotated via EXIF orientation | Apply EXIF rotation before detection so boxes match what the user sees. |
-| E-09 | Grayscale, CMYK, RGBA or palette images | Convert to RGB before processing. |
-| E-10 | Corrupted file, wrong extension, or huge pixel dimensions (decompression bomb) | Reject with a clear message; limit maximum pixel count. |
-| E-11 | Person deleted but past analyses still reference them | Faces keep their record; the label reverts to "Unknown" in the UI. |
-| E-12 | Threshold or gallery changes after an analysis | Past analyses are **not** recomputed in MVP. They show the threshold used at the time. |
-| E-13 | Look-alikes, relatives, twins, aging, children | Possible false matches; documented as a limitation in the evaluation. |
-| E-14 | Photo of a photo, poster or screen | No anti-spoofing; out of scope. |
-| E-15 | Two uploads at the same time | Requests are handled safely; inference may serialize; no data corruption. |
-| E-16 | Model not yet downloaded or loaded | Backend loads the model at startup; health endpoint reports "model not ready" until done. |
-| E-17 | Disk full or file write failure | Roll back the database transaction, delete partial files, return a server error (NFR-010). |
+| E-01 | ບໍ່ມີໜ້າໃນຮູບ | ບັນທຶກການວິເຄາະດ້ວຍ 0 ໜ້າ; ສະແດງຂໍ້ຄວາມ (FR-007). |
+| E-02 | ຫຼາຍກວ່າ 50 ໜ້າ | ເກັບ 50 ໜ້າທີ່ໃຫຍ່ທີ່ສຸດ/ມີຄວາມໝັ້ນໃຈສູງສຸດ; ສະແດງການແຈ້ງວ່າບາງໜ້າຖືກຂ້າມໄປ. |
+| E-03 | ໜ້ານ້ອຍຫຼາຍ, ມົວ, ຂ້າງ, ປິດໜ້າ ຫຼື ໃສ່ແວ່ນກັນແດດ | ການກວດອາດພາດ ຫຼື ຄະແນນຕ່ຳ; MVP ບໍ່ມີການຈັດການພິເສດ; ບັນທຶກເປັນຂໍ້ຈຳກັດ. |
+| E-04 | ສອງໜ້າໃນຮູບດຽວຈັບຄູ່ກັບບຸກຄົນດຽວກັນ | ການກຳນົດແບບ greedy ໜຶ່ງຕໍ່ໜຶ່ງ: ຄະແນນສູງສຸດໄດ້ຮັກສາປ້າຍ; ອີກອັນໜຶ່ງຈະຖອຍໄປຫາບຸກຄົນທີ່ດີຮອງລົງມາ ຫຼື "ບໍ່ຮູ້ຈັກ". |
+| E-05 | ຊື່ບຸກຄົນຊ້ຳ (ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ) | ປະຕິເສດ (HTTP 409). |
+| E-06 | ຮູບອ້າງອິງທີ່ມີ 0 ຫຼື 2+ ໜ້າ | ປະຕິເສດໄຟລ໌ນັ້ນພ້ອມເຫດຜົນ; ສືບຕໍ່ກັບໄຟລ໌ອື່ນໃນຊຸດ. |
+| E-07 | ອັບໂຫຼດຮູບອ້າງອິງດຽວກັນສອງເທື່ອ | ອະນຸຍາດໃນ MVP (ບໍ່ມີການລຶບຂໍ້ມູນຊ້ຳ); ບັນທຶກເປັນຂໍ້ຈຳກັດ. |
+| E-08 | ຮູບຖືກໝຸນຜ່ານ EXIF orientation | ໃຊ້ການໝຸນຕາມ EXIF ກ່ອນກວດຫາ ເພື່ອໃຫ້ກອບກົງກັບທີ່ຜູ້ໃຊ້ເຫັນ. |
+| E-09 | ຮູບ grayscale, CMYK, RGBA ຫຼື palette | ແປງເປັນ RGB ກ່ອນປະມວນຜົນ. |
+| E-10 | ໄຟລ໌ເສຍ, ນາມສະກຸນຜິດ ຫຼື ຂະໜາດພິກເຊວໃຫຍ່ຫຼາຍ (decompression bomb) | ປະຕິເສດພ້ອມຂໍ້ຄວາມຊັດເຈນ; ຈຳກັດຈຳນວນພິກເຊວສູງສຸດ. |
+| E-11 | ບຸກຄົນຖືກລຶບແຕ່ການວິເຄາະໃນອະດີດຍັງອ້າງອີງ | ໜ້າຍັງຄົງບັນທຶກ; ປ້າຍກັບໄປເປັນ "ບໍ່ຮູ້ຈັກ" ໃນ UI. |
+| E-12 | ຂີດຈຳກັດ ຫຼື ຄັງຮູບປ່ຽນຫຼັງການວິເຄາະ | ການວິເຄາະໃນອະດີດ **ບໍ່** ຖືກຄິດໄລ່ຄືນໃນ MVP. ພວກມັນສະແດງຂີດຈຳກັດທີ່ໃຊ້ໃນຕອນນັ້ນ. |
+| E-13 | ຄົນໜ້າຄ້າຍ, ຍາດພີ່ນ້ອງ, ຄູ່ແຝດ, ການແກ່ຕົວ, ເດັກ | ອາດຈັບຄູ່ຜິດ; ບັນທຶກເປັນຂໍ້ຈຳກັດໃນການປະເມີນ. |
+| E-14 | ຮູບຂອງຮູບ, ໂປສເຕີ ຫຼື ໜ້າຈໍ | ບໍ່ມີການປ້ອງກັນການປອມ; ຢູ່ນອກຂອບເຂດ. |
+| E-15 | ອັບໂຫຼດສອງອັນພ້ອມກັນ | ຄຳຮ້ອງຂໍຖືກຈັດການຢ່າງປອດໄພ; inference ອາດເຮັດເປັນລຳດັບ; ບໍ່ມີຂໍ້ມູນເສຍຫາຍ. |
+| E-16 | ໂມເດລຍັງບໍ່ຖືກດາວໂຫຼດ ຫຼື ໂຫຼດ | backend ໂຫຼດໂມເດລຕອນເລີ່ມ; endpoint `/health` ລາຍງານ "model not ready" ຈົນກວ່າຈະສຳເລັດ. |
+| E-17 | ດິສເຕັມ ຫຼື ຂຽນໄຟລ໌ລົ້ມເຫຼວ | rollback ທຸລະກຳຖານຂໍ້ມູນ, ລຶບໄຟລ໌ທີ່ຂຽນບາງສ່ວນ, ສົ່ງຄືນຂໍ້ຜິດພາດເຊີບເວີ (NFR-010). |
 
-### 5.3 Unclear behavior and proposed decisions
+### 5.3 ພຶດຕິກຳທີ່ບໍ່ຊັດເຈນ ແລະ ການຕັດສິນທີ່ສະເໜີ
 
-| ID | Question | Proposed default (needs your approval) |
+| ID | ຄຳຖາມ | ຄ່າເລີ່ມຕົ້ນທີ່ສະເໜີ (ຕ້ອງການການອະນຸມັດຈາກທ່ານ) |
 |---|---|---|
-| Q-01 | A Person has several reference photos; which score counts? | The **highest** similarity among that Person's references. |
-| Q-02 | Minimum references per Person? | 1 is enough; the UI recommends 3–5 varied photos. |
-| Q-03 | What does the threshold mean and what is its default? | Cosine similarity of face embeddings; provisional default **0.45**, to be tuned on the evaluation set. |
-| Q-04 | Reference photo with several faces: reject or pick the largest? | Reject (safer, avoids enrolling the wrong person). |
-| Q-05 | Does a label correction (FR-014) also add a reference photo? | Assigning to a Person offers "Add as reference" (default on); "Mark as Unknown" never adds one. |
-| Q-06 | Are categories fixed or free text? | Fixed list in MVP: Artist, Football player, Other. |
-| Q-07 | Maximum image size for processing? | Detection runs on a copy resized to ≤ 1600 px on the long side; boxes are stored in original-image pixels. |
-| Q-08 | Show alternative candidates (top-3) for a face? | Not in MVP (listed under Later). |
-| Q-09 | Is "like Facebook" auto-suggestion or auto-tagging of strangers? | Only people already in the gallery are suggested or named. Strangers stay "Unknown". |
+| Q-01 | ບຸກຄົນໜຶ່ງມີຮູບອ້າງອິງຫຼາຍຮູບ; ຄະແນນໃດຈະຖືກນັບ? | **ຄວາມຄ້າຍຄືສູງສຸດ** ໃນບັນດາຮູບອ້າງອິງຂອງບຸກຄົນນັ້ນ. |
+| Q-02 | ຈຳນວນຮູບອ້າງອິງຂັ້ນຕ່ຳຕໍ່ບຸກຄົນ? | 1 ຮູບພຽງພໍ; UI ແນະນຳ 3–5 ຮູບທີ່ຫຼາກຫຼາຍ. |
+| Q-03 | ຂີດຈຳກັດໝາຍຄວາມວ່າແນວໃດ ແລະ ຄ່າເລີ່ມຕົ້ນແມ່ນເທົ່າໃດ? | ຄວາມຄ້າຍຄື cosine ຂອງເອັມເບດດິງໜ້າ; ຄ່າເລີ່ມຕົ້ນ **0.40**, ເລືອກໃນ T-061 ເປັນຄ່າສູງສຸດທີ່ທົດສອບແລ້ວ ໂດຍບໍ່ມີຂໍ້ຜິດພາດເທິງຊຸດ T-059 (ຫຼັກຖານ: `eval/results/t061_threshold_choice.txt`). |
+| Q-04 | ຮູບອ້າງອິງທີ່ມີຫຼາຍໜ້າ: ປະຕິເສດ ຫຼື ເລືອກໜ້າທີ່ໃຫຍ່ທີ່ສຸດ? | ປະຕິເສດ (ປອດໄພກວ່າ, ຫຼີກລ້ຽງການລົງທະບຽນຜິດຄົນ). |
+| Q-05 | ການແກ້ໄຂປ້າຍ (FR-014) ເພີ່ມຮູບອ້າງອິງນຳບໍ່? | ການກຳນົດໃຫ້ບຸກຄົນມີຕົວເລືອກ "Add as reference" (ເປີດເປັນຄ່າເລີ່ມຕົ້ນ); "Mark as Unknown" ຈະບໍ່ເພີ່ມ. |
+| Q-06 | ໝວດເປັນລາຍການຄົງທີ່ ຫຼື ຂໍ້ຄວາມອິດສະຫຼະ? | ລາຍການຄົງທີ່ໃນ MVP: Artist, Football player, Other. |
+| Q-07 | ຂະໜາດຮູບສູງສຸດສຳລັບການປະມວນຜົນ? | ການກວດຫາແລ່ນເທິງສຳເນົາທີ່ປັບໃຫ້ດ້ານຍາວ ≤ 1600 px; ກອບຖືກເກັບເປັນພິກເຊວຂອງຮູບຕົ້ນສະບັບ. |
+| Q-08 | ສະແດງຜູ້ສະໝັກຄົນອື່ນ (top-3) ສຳລັບໜ້າໜຶ່ງ? | ບໍ່ມີໃນ MVP (ຢູ່ໃນຫົວຂໍ້ "ພາຍຫຼັງ"). |
+| Q-09 | "ຄ້າຍຄື Facebook" ໝາຍເຖິງການແນະນຳອັດຕະໂນມັດ ຫຼື ການແທັກຄົນແປກໜ້າໂດຍອັດຕະໂນມັດ? | ຈະແນະນຳ ຫຼື ຕິດປ້າຍສະເພາະຄົນທີ່ຢູ່ໃນຄັງຮູບແລ້ວ. ຄົນແປກໜ້າຈະຢູ່ເປັນ "ບໍ່ຮູ້ຈັກ". |
 
 ---
 
-## 6. MVP Scope
+## 6. ຂອບເຂດ MVP
 
-### 6.1 In scope
-- Upload, detect, recognize, and display results (FR-001 to FR-007)
-- Gallery CRUD with reference photos (FR-008 to FR-012)
-- Tagging unknown faces and correcting labels (FR-013, FR-014)
-- Analysis history (FR-015 to FR-017)
-- Threshold setting (FR-018)
-- Evaluation of accuracy on a small self-built test set (NFR-002)
+### 6.1 ຢູ່ໃນຂອບເຂດ
+- ອັບໂຫຼດ, ກວດຫາ, ຈຳແນກ ແລະ ສະແດງຜົນ (FR-001 ຫາ FR-007)
+- CRUD ຄັງຮູບພ້ອມຮູບອ້າງອິງ (FR-008 ຫາ FR-012)
+- ການແທັກໜ້າທີ່ບໍ່ຮູ້ຈັກ ແລະ ການແກ້ໄຂປ້າຍ (FR-013, FR-014)
+- ປະຫວັດການວິເຄາະ (FR-015 ຫາ FR-017)
+- ການຕັ້ງຄ່າຂີດຈຳກັດ (FR-018)
+- ການປະເມີນຄວາມແມ່ນຍຳເທິງຊຸດທົດສອບນ້ອຍທີ່ສ້າງເອງ (NFR-002)
 
-### 6.2 Out of scope (not in MVP)
-- Authentication, multiple users, cloud deployment
-- Video or webcam input, batch upload
-- Model training or fine-tuning
-- Built-in celebrity datasets or web scraping of photos
-- Re-analyzing old images after the gallery changes
-- Top-k candidate suggestions, clustering of unknown faces
-- Age, gender or emotion estimation
-- Anti-spoofing / liveness detection
-- Mobile layout, export to CSV, i18n
+### 6.2 ນອກຂອບເຂດ (ບໍ່ມີໃນ MVP)
+- ການພິສູດຕົວຕົນ, ຜູ້ໃຊ້ຫຼາຍຄົນ, ການຕິດຕັ້ງເທິງ cloud
+- ອິນພຸດວິດີໂອ ຫຼື ເວັບແຄມ, ການອັບໂຫຼດເປັນຊຸດ
+- ການຝຶກ ຫຼື fine-tune ໂມເດລ
+- ຊຸດຂໍ້ມູນຄົນດັງທີ່ມາພ້ອມ ຫຼື ການ scrape ຮູບຈາກເວັບ
+- ການວິເຄາະຮູບເກົ່າຄືນຫຼັງຄັງຮູບປ່ຽນ
+- ການແນະນຳຜູ້ສະໝັກ top-k, ການຈັດກຸ່ມໜ້າທີ່ບໍ່ຮູ້ຈັກ
+- ການຄາດຄະເນອາຍຸ, ເພດ ຫຼື ອາລົມ
+- ການປ້ອງກັນການປອມ / ການກວດສອບຄວາມມີຊີວິດ
+- ຮູບແບບສຳລັບມືຖື, ການສົ່ງອອກເປັນ CSV, i18n
 
-### 6.3 MVP Definition of Done
-1. All **Must** FRs pass their acceptance criteria.
-2. NFR-001, NFR-004, NFR-005 and NFR-010 are verified.
-3. An evaluation report with the NFR-002 metrics exists.
-4. README explains setup, the model download, and the ethics notice.
+### 6.3 ນິຍາມສຳເລັດຂອງ MVP
+1. FR ທີ່ເປັນ **Must** ທັງໝົດຜ່ານເງື່ອນໄຂການຍອມຮັບ.
+2. NFR-001, NFR-004, NFR-005 ແລະ NFR-010 ຖືກກວດສອບແລ້ວ.
+3. ມີລາຍງານການປະເມີນພ້ອມຕົວຊີ້ວັດ NFR-002.
+4. README ອະທິບາຍການຕິດຕັ້ງ, ການດາວໂຫຼດໂມເດລ ແລະ ຄຳປະກາດດ້ານຈັນຍາບັນ.

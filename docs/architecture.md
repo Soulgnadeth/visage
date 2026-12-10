@@ -1,17 +1,17 @@
-# Visage — Architecture (MVP)
+# Visage — ສະຖາປັດຕະຍະກຳ (MVP)
 
-| Item | Value |
+| ລາຍການ | ຄ່າ |
 |---|---|
-| Based on | `requirements.md` v0.1 (FR-001 … FR-018, NFR-001 … NFR-012) |
-| Stack | Vue 3 + Vite + TypeScript, FastAPI, SQLite |
-| Version / Date | 0.1 draft / 2026-12-09 |
+| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-018, NFR-001 … NFR-012) |
+| ເທັກໂນໂລຊີ | Vue 3 + Vite + TypeScript, FastAPI, SQLite |
+| ສະບັບ / ວັນທີ | ສະບັບຮ່າງ 0.1 / 2026-12-09 |
 
 ---
 
-## 1. Architecture Overview
+## 1. ພາບລວມສະຖາປັດຕະຍະກຳ
 
-### 1.1 Style
-A **local, single-process, three-tier web app**: a Vue 3 single-page app talks to a FastAPI REST API; the API uses a face engine (pretrained model on CPU), SQLite for metadata and embeddings, and the local file system for images.
+### 1.1 ຮູບແບບ
+**ເວັບແອັບສາມຊັ້ນ ທີ່ເຮັດວຽກໃນເຄື່ອງ ແລະ ເປັນຂະບວນການດຽວ**: ແອັບໜ້າດຽວ Vue 3 ສື່ສານກັບ FastAPI REST API; API ໃຊ້ເອນຈິນໜ້າ (ໂມເດລທີ່ຝຶກມາແລ້ວເທິງ CPU), SQLite ສຳລັບ metadata ແລະ ເອັມເບດດິງ, ແລະ ລະບົບໄຟລ໌ທ້ອງຖິ່ນສຳລັບຮູບ.
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ flowchart LR
     GAL -. loads embeddings .-> DB
 ```
 
-### 1.2 Core flow: analyze an image (FR-001 … FR-007, FR-015)
+### 1.2 ຂະບວນການຫຼັກ: ວິເຄາະຮູບ (FR-001 … FR-007, FR-015)
 
 ```mermaid
 sequenceDiagram
@@ -49,79 +49,79 @@ sequenceDiagram
     B->>B: draw boxes in overlay, fill face list
 ```
 
-### 1.3 Key design decisions
+### 1.3 ການຕັດສິນອອກແບບຫຼັກ
 
-| ID | Decision | Rationale / trade-off |
+| ID | ການຕັດສິນ | ເຫດຜົນ / ການແລກປ່ຽນ |
 |---|---|---|
-| AD-01 | Use **InsightFace `buffalo_s`** (SCRFD-500M detector + MobileFaceNet 512-d embeddings) on **ONNX Runtime CPU**. | Chosen in T-009: 20 faces in ~1.4 s vs ~14.7 s for `buffalo_l` on the i5-2410M test machine, while same/different-person separation stayed strong (0.71 vs ≤ 0.04). Pretrained weights are for non-commercial research, which fits a study project. Fallback if install is hard on Windows: `face_recognition` (dlib) or `facenet-pytorch`. |
-| AD-02 | **Face engine behind an interface** (`FaceEngine`). | Satisfies NFR-009; lets you compare models in the evaluation. |
-| AD-03 | Store embeddings as **float32 BLOBs in SQLite**; search by **brute-force cosine similarity** on a NumPy matrix cached in memory. | Gallery is small (A-07); no vector DB needed. Cache is rebuilt after any gallery change. Requires **one backend worker process**. |
-| AD-04 | Store images on **disk**, only paths in the DB. | Keeps the DB small and fast; easy deletion (NFR-004). |
-| AD-05 | **Synchronous** analysis request (no job queue). | Target ≤ 10 s (NFR-001); simpler. Revisit only if timing fails. |
-| AD-06 | Bounding boxes saved in **original-image pixel coordinates**; the frontend scales them in an SVG/canvas overlay. | Boxes stay aligned at any display size (NFR-007). |
-| AD-07 | Detection runs on a copy resized to ≤ 1600 px (long side); boxes are mapped back. | Controls inference time (NFR-001). |
-| AD-08 | Matching: per Person take the **max** similarity over its references; then **greedy one-to-one** assignment inside one image. | Resolves Q-01 and E-04. |
-| AD-09 | Model name and threshold are saved in each analysis. | NFR-011, reproducible results. |
-| AD-10 | Schema created at startup (`create_all`) in MVP; Alembic can be added later. | Less setup for a small project. |
-| AD-11 | SQLite pragmas: `foreign_keys=ON`, `journal_mode=WAL`. | Cascade deletes work; reads are not blocked by writes. |
-| AD-12 | Uploaded files served through a **static `/media` mount** using random UUID file names. | Simple for localhost use; no path input from users (NFR-006). |
-| AD-13 | Load InsightFace with `allowed_modules=["detection", "recognition"]`. | Landmark/genderage models are unused by Visage and add per-face latency (T-008). |
+| AD-01 | ໃຊ້ **InsightFace `buffalo_s`** (SCRFD-500M detector + MobileFaceNet 512-d embeddings) ເທິງ **ONNX Runtime CPU**. | ເລືອກໃນ T-009: 20 ໜ້າໃນ ~1.4 s ທຽບກັບ ~14.7 s ຂອງ `buffalo_l` ເທິງເຄື່ອງທົດສອບ i5-2410M, ໃນຂະນະທີ່ການແຍກລະຫວ່າງຄົນດຽວກັນ ແລະ ຄົນຕ່າງກັນຍັງແຂງ (0.71 ທຽບກັບ ≤ 0.04). ນ້ຳໜັກທີ່ຝຶກມາແລ້ວແມ່ນສຳລັບການຄົ້ນຄວ້າທີ່ບໍ່ແມ່ນການຄ້າ, ເໝາະກັບໂຄງການສຶກສາ. ຖ້າຕິດຕັ້ງຍາກເທິງ Windows: `face_recognition` (dlib) ຫຼື `facenet-pytorch`. |
+| AD-02 | **ເອນຈິນໜ້າຢູ່ຫຼັງ interface** (`FaceEngine`). | ຕອບສະໜອງ NFR-009; ຊ່ວຍໃຫ້ປຽບທຽບໂມເດລໃນການປະເມີນໄດ້. |
+| AD-03 | ເກັບເອັມເບດດິງເປັນ **float32 BLOB ໃນ SQLite**; ຄົ້ນຫາດ້ວຍ **ຄວາມຄ້າຍຄື cosine ແບບ brute-force** ເທິງເມທຣິກ NumPy ທີ່ cache ໃນໜ່ວຍຄວາມຈຳ. | ຄັງຮູບນ້ອຍ (A-07); ບໍ່ຕ້ອງການ vector DB. Cache ຖືກສ້າງຄືນຫຼັງທຸກການປ່ຽນແປງຂອງຄັງຮູບ. ຕ້ອງການ **ຂະບວນການ backend ດຽວ**. |
+| AD-04 | ເກັບຮູບໄວ້ເທິງ **ດິສ**, ເກັບພຽງເສັ້ນທາງໃນ DB. | ເຮັດໃຫ້ DB ນ້ອຍ ແລະ ໄວ; ລຶບງ່າຍ (NFR-004). |
+| AD-05 | ຄຳຮ້ອງຂໍການວິເຄາະແບບ **synchronous** (ບໍ່ມີ job queue). | ເປົ້າໝາຍ ≤ 10 s (NFR-001); ງ່າຍກວ່າ. ທົບທວນຄືນສະເພາະເມື່ອເວລາບໍ່ຜ່ານ. |
+| AD-06 | ບັນທຶກ bounding box ເປັນ **ພິກເຊວຂອງຮູບຕົ້ນສະບັບ**; frontend ປັບຂະໜາດໃນ SVG/canvas overlay. | ກອບຍັງກົງກັນໃນທຸກຂະໜາດການສະແດງ (NFR-007). |
+| AD-07 | ການກວດຫາແລ່ນເທິງສຳເນົາທີ່ປັບໃຫ້ດ້ານຍາວ ≤ 1600 px; ກອບຖືກແປງກັບຄືນ. | ຄວບຄຸມເວລາ inference (NFR-001). |
+| AD-08 | ການຈັບຄູ່: ຕໍ່ບຸກຄົນໃຫ້ເອົາ **ຄວາມຄ້າຍຄືສູງສຸດ** ໃນບັນດາຮູບອ້າງອິງ; ຈາກນັ້ນ **greedy ໜຶ່ງຕໍ່ໜຶ່ງ** ພາຍໃນຮູບດຽວ. | ແກ້ Q-01 ແລະ E-04. |
+| AD-09 | ຊື່ໂມເດລ ແລະ ຂີດຈຳກັດຖືກບັນທຶກໃນແຕ່ລະການວິເຄາະ. | NFR-011, ຜົນທີ່ສາມາດເຮັດຊ້ຳໄດ້. |
+| AD-10 | schema ຖືກສ້າງຕອນເລີ່ມ (`create_all`) ໃນ MVP; ສາມາດເພີ່ມ Alembic ພາຍຫຼັງ. | ການຕິດຕັ້ງໜ້ອຍລົງສຳລັບໂຄງການນ້ອຍ. |
+| AD-11 | SQLite pragmas: `foreign_keys=ON`, `journal_mode=WAL`. | ການລຶບ cascade ເຮັດວຽກ; ການອ່ານບໍ່ຖືກບລັອກຈາກການຂຽນ. |
+| AD-12 | ໄຟລ໌ທີ່ອັບໂຫຼດຖືກເສີບຜ່ານ **static mount `/media`** ດ້ວຍຊື່ໄຟລ໌ UUID ແບບສຸ່ມ. | ງ່າຍສຳລັບການໃຊ້ໃນ localhost; ຜູ້ໃຊ້ບໍ່ສາມາດກຳນົດເສັ້ນທາງ (NFR-006). |
+| AD-13 | ໂຫຼດ InsightFace ດ້ວຍ `allowed_modules=["detection", "recognition"]`. | ໂມເດລ landmark/genderage ບໍ່ຖືກໃຊ້ໂດຍ Visage ແລະ ເພີ່ມເວລາ latency ຕໍ່ໜ້າ (T-008). |
 
-### 1.4 Technology list
+### 1.4 ລາຍການເທັກໂນໂລຊີ
 
-| Layer | Choices |
+| ຊັ້ນ | ທາງເລືອກ |
 |---|---|
-| Frontend | Vue 3 (Composition API), Vite, TypeScript, Vue Router, Pinia, `fetch`/Axios, plain CSS (or Tailwind), Vitest |
-| Backend | Python 3.11+, FastAPI, Uvicorn (1 worker), Pydantic v2, pydantic-settings, SQLAlchemy 2.0, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx |
-| Data | SQLite file + local folders |
-| Tooling | Ruff, Black (optional), ESLint, Prettier, Git |
+| ສ່ວນໜ້າ | Vue 3 (Composition API), Vite, TypeScript, Vue Router, Pinia, `fetch`/Axios, CSS ທຳມະດາ (ຫຼື Tailwind), Vitest |
+| ສ່ວນຫຼັງ | Python 3.11+, FastAPI, Uvicorn (1 worker), Pydantic v2, pydantic-settings, SQLAlchemy 2.0, Pillow, NumPy, onnxruntime, insightface, python-multipart, pytest, httpx |
+| ຂໍ້ມູນ | ໄຟລ໌ SQLite + ໂຟນເດີທ້ອງຖິ່ນ |
+| ເຄື່ອງມື | Ruff, Black (ທາງເລືອກ), ESLint, Prettier, Git |
 
 ---
 
-## 2. Component Responsibilities
+## 2. ໜ້າທີ່ຂອງອົງປະກອບ
 
-### 2.1 Frontend (Vue 3)
+### 2.1 ສ່ວນໜ້າ (Vue 3)
 
-| Component | Responsibility | FRs |
+| ອົງປະກອບ | ໜ້າທີ່ | FRs |
 |---|---|---|
-| `AnalyzeView` | Page for upload → result. Hosts uploader, overlay, face list. | 001–007 |
-| `ImageUploader` | File picker / drag-drop, client-side type and size pre-check, loading state. | 001, 002 |
-| `FaceOverlay` | Draws the image with scalable boxes and labels; hover/click syncs with the list. | 004, 006 |
-| `FaceList` | Side list of faces with name, score, and actions (assign, correct). | 006, 013, 014 |
-| `AssignFaceDialog` | Choose existing Person or create new; "Add as reference" checkbox; "Mark Unknown". | 013, 014 |
-| `PersonsView` | List/search/filter people; create button. | 008, 010 |
-| `PersonDetailView` | Edit person, show/add/delete reference photos, delete person. | 009, 011, 012 |
-| `PersonForm`, `ReferenceUploader` | Forms with validation and per-file result display. | 008, 009 |
-| `HistoryView` / `AnalysisDetailView` | List past analyses; reopen with the same overlay; delete. | 015–017 |
-| `SettingsView` | Edit match threshold; show ethics notice. | 018, NFR-005 |
-| `ConfirmDialog`, `ToastHost` | Shared confirmation and error/success messages. | 012, 017 |
-| `api/` client | One module per resource; maps error codes to messages. | all |
-| Pinia stores | `persons`, `analyses`, `settings`; cache and loading/error state. | all |
+| `AnalyzeView` | ໜ້າສຳລັບອັບໂຫຼດ → ຜົນ. ບັນຈຸຕົວອັບໂຫຼດ, overlay, ລາຍການໜ້າ. | 001–007 |
+| `ImageUploader` | ເລືອກໄຟລ໌ / ລາກ-ວາງ, ກວດປະເພດ ແລະ ຂະໜາດເບື້ອງຕົ້ນຝ່າຍລູກຄ້າ, ສະຖານະກຳລັງໂຫຼດ. | 001, 002 |
+| `FaceOverlay` | ແຕ້ມຮູບພ້ອມກອບ ແລະ ປ້າຍທີ່ປັບຂະໜາດໄດ້; ເມື່ອວາງເມົາ/ຄລິກ ຈະຊິງກັບລາຍການ. | 004, 006 |
+| `FaceList` | ລາຍການໜ້າຂ້າງທີ່ມີຊື່, ຄະແນນ ແລະ ການກະທຳ (ກຳນົດ, ແກ້ໄຂ). | 006, 013, 014 |
+| `AssignFaceDialog` | ເລືອກບຸກຄົນທີ່ມີຢູ່ ຫຼື ສ້າງໃໝ່; ຊ່ອງ "Add as reference"; "Mark Unknown". | 013, 014 |
+| `PersonsView` | ລາຍຊື່/ຄົ້ນຫາ/ກັ່ນຕອງບຸກຄົນ; ປຸ່ມສ້າງ. | 008, 010 |
+| `PersonDetailView` | ແກ້ໄຂບຸກຄົນ, ສະແດງ/ເພີ່ມ/ລຶບຮູບອ້າງອິງ, ລຶບບຸກຄົນ. | 009, 011, 012 |
+| `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌. | 008, 009 |
+| `HistoryView` / `AnalysisDetailView` | ລາຍຊື່ການວິເຄາະໃນອະດີດ; ເປີດຄືນພ້ອມ overlay ດຽວກັນ; ລຶບ. | 015–017 |
+| `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, NFR-005 |
+| `ConfirmDialog`, `ToastHost` | ການຢືນຢັນ ແລະ ຂໍ້ຄວາມຜິດພາດ/ສຳເລັດທີ່ໃຊ້ຮ່ວມ. | 012, 017 |
+| ໄຄເລນ `api/` | ໜຶ່ງໂມດູນຕໍ່ໜຶ່ງຊັບພະຍາກອນ; ແປງລະຫັດຂໍ້ຜິດພາດເປັນຂໍ້ຄວາມ. | ທັງໝົດ |
+| ຄັງຂໍ້ມູນ Pinia | `persons`, `analyses`, `settings`; cache ແລະ ສະຖານະກຳລັງໂຫຼດ/ຂໍ້ຜິດພາດ. | ທັງໝົດ |
 
-### 2.2 Backend (FastAPI)
+### 2.2 ສ່ວນຫຼັງ (FastAPI)
 
-| Layer / Module | Responsibility |
+| ຊັ້ນ / ໂມດູນ | ໜ້າທີ່ |
 |---|---|
-| **Routers** (`api/v1/*`) | HTTP only: parse input, call a service, shape the response, map errors. No business logic. |
-| **Schemas** (Pydantic) | Request/response validation and OpenAPI docs. |
-| **AnalysisService** | Orchestrates upload validation → engine → matching → persistence; label correction; deletion. |
-| **PersonService** | Person and reference-photo CRUD; validates "exactly one face"; refreshes the gallery index. |
-| **FaceEngine** (interface) + `InsightFaceEngine` | Load model once at startup; `detect_and_embed(image)` returns boxes, scores, embeddings. |
-| **GalleryIndex** | Holds the embedding matrix and person-id array; `match()` with threshold and one-to-one logic; `invalidate()` on gallery changes. |
-| **StorageService** | Save/delete image files and thumbnails with UUID names; build URLs; cleanup on rollback. |
-| **SettingsService** | Read/write settings (threshold) with range validation. |
-| **Models** (SQLAlchemy) | Table mappings and constraints. |
-| **core/** | Config (`.env`), logging with request timing, error classes and handlers. |
-| **db/** | Engine, session dependency, startup init and SQLite pragmas. |
+| **Routers** (`api/v1/*`) | HTTP ເທົ່ານັ້ນ: ແຍກອິນພຸດ, ເອີ້ນ service, ສ້າງຮູບຮ່າງການຕອບສະໜອງ, ແປງຂໍ້ຜິດພາດ. ບໍ່ມີໂລຈິກທຸລະກິດ. |
+| **Schemas** (Pydantic) | ກວດສອບ request/response ແລະ ເອກະສານ OpenAPI. |
+| **AnalysisService** | ປະສານງານ ການກວດສອບການອັບໂຫຼດ → engine → matching → ການເກັບ; ແກ້ໄຂປ້າຍ; ການລຶບ. |
+| **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ"; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
+| **FaceEngine** (interface) + `InsightFaceEngine` | ໂຫຼດໂມເດລຄັ້ງດຽວຕອນເລີ່ມ; `detect_and_embed(image)` ສົ່ງກອບ, ຄະແນນ, ເອັມເບດດິງ. |
+| **GalleryIndex** | ຖືເມທຣິກເອັມເບດດິງ ແລະ array ຂອງ ID ບຸກຄົນ; `match()` ດ້ວຍຂີດຈຳກັດ ແລະ ໂລຈິກໜຶ່ງຕໍ່ໜຶ່ງ; `invalidate()` ເມື່ອຄັງຮູບປ່ຽນ. |
+| **StorageService** | ບັນທຶກ/ລຶບໄຟລ໌ຮູບ ແລະ ຮູບຫຍໍ້ດ້ວຍຊື່ UUID; ສ້າງ URL; ລຶບທີ່ຕົກຄ້າງເມື່ອ rollback. |
+| **SettingsService** | ອ່ານ/ຂຽນການຕັ້ງຄ່າ (ຂີດຈຳກັດ) ພ້ອມກວດຊ່ວງຄ່າ. |
+| **Models** (SQLAlchemy) | ການແມັບຕາຕະລາງ ແລະ ຂໍ້ຈຳກັດ. |
+| **core/** | ການຕັ້ງຄ່າ (`.env`), logging ພ້ອມເວລາຄຳຮ້ອງຂໍ, ຄລາສຂໍ້ຜິດພາດ ແລະ ຕົວຈັດການ. |
+| **db/** | Engine, dependency ສຳລັບ session, ການເລີ່ມຕົ້ນ ແລະ SQLite pragmas. |
 
-### 2.3 Cross-cutting rules
-- All writes to DB and disk go through services; failures roll back the transaction and remove partial files (NFR-010).
-- Inference is CPU-bound, so endpoints that run it are plain (non-async) functions and run in FastAPI's thread pool.
-- Errors use one JSON shape: `{ "error": { "code", "message", "details?" } }`.
+### 2.3 ກົດລະບຽບທີ່ໃຊ້ຮ່ວມ
+- ການຂຽນທັງໝົດໄປຍັງ DB ແລະ ດິສຜ່ານ service; ຄວາມລົ້ມເຫຼວຈະ rollback ທຸລະກຳ ແລະ ລຶບໄຟລ໌ບາງສ່ວນ (NFR-010).
+- Inference ໃຊ້ CPU ໜັກ, ດັ່ງນັ້ນ endpoint ທີ່ແລ່ນມັນຈະເປັນຟັງຊັນທຳມະດາ (ບໍ່ແມ່ນ async) ແລະ ແລ່ນໃນ thread pool ຂອງ FastAPI.
+- ຂໍ້ຜິດພາດໃຊ້ຮູບຮ່າງ JSON ດຽວ: `{ "error": { "code", "message", "details?" } }`.
 
 ---
 
-## 3. Folder Structure
+## 3. ໂຄງສ້າງໂຟນເດີ
 
 ```
 visage/
@@ -207,60 +207,61 @@ visage/
 
 ---
 
-## 4. API Endpoints
+## 4. ປາຍທາງ API
 
-Base path `/api/v1`. JSON unless noted. Image files are served from `/media/...`.
+ເສັ້ນທາງພື້ນຖານ `/api/v1`. ໃຊ້ JSON ເວັ້ນແຕ່ຈະລະບຸ. ໄຟລ໌ຮູບຖືກເສີບຈາກ `/media/...`.
 
-### 4.1 Conventions
-- **Pagination:** `page` (default 1), `page_size` (default 20, max 100). Responses: `items`, `total`, `page`, `page_size`.
-- **Error codes (HTTP → code):** 400 `BAD_REQUEST`; 404 `NOT_FOUND`; 409 `DUPLICATE_NAME`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_MEDIA`; 422 `VALIDATION_ERROR`, `NO_FACE`, `MULTIPLE_FACES`, `IMAGE_TOO_LARGE_PIXELS`; 503 `MODEL_NOT_READY`; 500 `INTERNAL_ERROR`.
+### 4.1 ຂໍ້ກຳນົດທົ່ວໄປ
+- **ການແບ່ງໜ້າ:** `page` (ຄ່າເລີ່ມຕົ້ນ 1), `page_size` (ຄ່າເລີ່ມຕົ້ນ 20, ສູງສຸດ 100). ການຕອບສະໜອງ: `items`, `total`, `page`, `page_size`.
+- **ລະຫັດຂໍ້ຜິດພາດ (HTTP → code):** 400 `BAD_REQUEST`; 404 `NOT_FOUND`; 409 `DUPLICATE_NAME`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_MEDIA`; 422 `VALIDATION_ERROR`, `NO_FACE`, `MULTIPLE_FACES`, `IMAGE_TOO_LARGE_PIXELS`; 503 `MODEL_NOT_READY`; 500 `INTERNAL_ERROR`.
 
-### 4.2 Endpoint table
+### 4.2 ຕາຕະລາງປາຍທາງ
 
-| # | Method & Path | Purpose | Request | Response | FRs |
+| # | ວິທີ ແລະ ເສັ້ນທາງ | ຈຸດປະສົງ | ຄຳຮ້ອງຂໍ | ການຕອບສະໜອງ | FRs |
 |---|---|---|---|---|---|
-| 1 | `GET /health` | Service and model status. | – | `status`, `model_ready`, `model_name` | E-16 |
-| 2 | `POST /analyses` | Upload and analyze an image. | multipart `image` | 201 Analysis (with faces) | 001–007, 015 |
-| 3 | `GET /analyses` | History list, newest first. | `page`, `page_size` | Paged list of Analysis summaries | 015 |
-| 4 | `GET /analyses/{id}` | One analysis with faces. | – | Analysis (with faces) | 016 |
-| 5 | `DELETE /analyses/{id}` | Delete analysis and files. | – | 204 | 017 |
-| 6 | `PUT /analyses/{id}/faces/{face_id}/label` | Assign, correct, or mark a face Unknown. | `person_id` (nullable) **or** `new_person {name, category}`; `add_as_reference` (bool) | Updated Face | 013, 014 |
-| 7 | `GET /persons` | List people. | `query`, `category`, `page`, `page_size` | Paged list of Person summaries | 010 |
-| 8 | `POST /persons` | Create person. | `name`, `category`, `notes?` | 201 Person | 008 |
-| 9 | `GET /persons/{id}` | Person with reference photos. | – | Person detail | 010 |
-| 10 | `PATCH /persons/{id}` | Edit name/category/notes. | partial fields | Person | 011 |
-| 11 | `DELETE /persons/{id}` | Delete person + references. | – | 204 | 012 |
-| 12 | `POST /persons/{id}/references` | Add reference photos (batch, max 10 files). | multipart `files[]` | 200 per-file results: `accepted[]`, `rejected[] {filename, code, message}` | 009 |
-| 13 | `DELETE /persons/{id}/references/{ref_id}` | Delete one reference photo. | – | 204 | 012 |
-| 14 | `GET /settings` | Read settings. | – | `match_threshold`, `max_upload_mb`, `max_faces` | 018 |
-| 15 | `PUT /settings` | Update threshold. | `match_threshold` (0–1) | Settings | 018 |
-| – | `GET /media/{path}` | Static image files (not under `/api`). | – | image bytes | 004, 010 |
+| 1 | `GET /health` | ສະຖານະບໍລິການ ແລະ ໂມເດລ. | – | `status`, `model_ready`, `model_name` | E-16 |
+| 2 | `POST /analyses` | ອັບໂຫຼດ ແລະ ວິເຄາະຮູບ. | multipart `image` | 201 ການວິເຄາະ (ພ້ອມໜ້າ) | 001–007, 015 |
+| 3 | `GET /analyses` | ລາຍການປະຫວັດ, ໃໝ່ສຸດກ່ອນ. | `page`, `page_size` | ລາຍການການວິເຄາະສະຫຼຸບແບ່ງໜ້າ | 015 |
+| 4 | `GET /analyses/{id}` | ໜຶ່ງການວິເຄາະພ້ອມໜ້າ. | – | ການວິເຄາະ (ພ້ອມໜ້າ) | 016 |
+| 5 | `DELETE /analyses/{id}` | ລຶບການວິເຄາະ ແລະ ໄຟລ໌. | – | 204 | 017 |
+| 6 | `PUT /analyses/{id}/faces/{face_id}/label` | ກຳນົດ, ແກ້ໄຂ ຫຼື ໝາຍໜ້າເປັນ ບໍ່ຮູ້ຈັກ. | `person_id` (nullable) **ຫຼື** `new_person {name, category}`; `add_as_reference` (bool) | ໜ້າທີ່ອັບເດດແລ້ວ | 013, 014 |
+| 7 | `GET /persons` | ລາຍຊື່ບຸກຄົນ. | `query`, `category`, `page`, `page_size` | ລາຍການບຸກຄົນສະຫຼຸບແບ່ງໜ້າ | 010 |
+| 8 | `POST /persons` | ສ້າງບຸກຄົນ. | `name`, `category`, `notes?` | 201 ບຸກຄົນ | 008 |
+| 9 | `GET /persons/{id}` | ບຸກຄົນພ້ອມຮູບອ້າງອິງ. | – | ລາຍລະອຽດບຸກຄົນ | 010 |
+| 10 | `PATCH /persons/{id}` | ແກ້ໄຂຊື່/ໝວດ/ໝາຍເຫດ. | ຟິລດ໌ບາງສ່ວນ | ບຸກຄົນ | 011 |
+| 11 | `DELETE /persons/{id}` | ລຶບບຸກຄົນ + ຮູບອ້າງອິງ. | – | 204 | 012 |
+| 12 | `POST /persons/{id}/references` | ເພີ່ມຮູບອ້າງອິງ (ເປັນຊຸດ, ສູງສຸດ 10 ໄຟລ໌). | multipart `files[]` | 200 ພ້ອມຜົນຕໍ່ໄຟລ໌: `accepted[]`, `rejected[] {filename, code, message}` | 009 |
+| 13 | `DELETE /persons/{id}/references/{ref_id}` | ລຶບຮູບອ້າງອິງໜຶ່ງຮູບ. | – | 204 | 012 |
+| 14 | `GET /settings` | ອ່ານການຕັ້ງຄ່າ. | – | `match_threshold`, `max_upload_mb`, `max_faces` | 018 |
+| 15 | `PUT /settings` | ອັບເດດຂີດຈຳກັດ. | `match_threshold` (0–1) | ການຕັ້ງຄ່າ | 018 |
+| – | `GET /media/{path}` | ໄຟລ໌ຮູບສະຖິຕິ (ບໍ່ຢູ່ພາຍໃຕ້ `/api`). | – | ໄບຕ໌ຂອງຮູບ | 004, 010 |
 
-### 4.3 Key response shapes (field lists)
+### 4.3 ຮູບຮ່າງການຕອບສະໜອງຫຼັກ (ລາຍການຟິລດ໌)
 
-**Analysis**
-`id`, `image_url`, `thumb_url`, `original_filename`, `width`, `height`, `face_count`, `model_name`, `threshold_used`, `inference_ms`, `created_at`, `faces[]`
+**ການວິເຄາະ (Analysis)**
+`id`, `image_url`, `thumb_url`, `original_filename`, `width`, `height`, `face_count`, `faces_skipped`, `model_name`, `threshold_used`, `inference_ms`, `created_at`, `faces[]`
 
-**Face**
-`id`, `bbox {x, y, w, h}` (original pixels), `det_score`, `person {id, name, category}` or `null`, `similarity` or `null`, `label_status` (`auto_matched`, `auto_unknown`, `manual_assigned`, `manual_unknown`)
+**ໜ້າ (Face)**
+`id`, `bbox {x, y, w, h}` (ພິກເຊວຂອງຮູບຕົ້ນສະບັບ), `det_score`, `person {id, name, category}` ຫຼື `null`, `similarity` ຫຼື `null`, `label_status` (`auto_matched`, `auto_unknown`, `manual_assigned`, `manual_unknown`)
 
-**Person (summary)**
+**ບຸກຄົນ (ສະຫຼຸບ)**
 `id`, `name`, `category`, `reference_count`, `thumb_url`, `created_at`
 
-**Person (detail)**
-Summary fields + `notes`, `references[] {id, image_url, thumb_url, created_at}`
+**ບຸກຄົນ (ລາຍລະອຽດ)**
+ຟິລດ໌ສະຫຼຸບ + `notes`, `references[] {id, image_url, thumb_url, created_at}`
 
-### 4.4 Behavior notes
-- `POST /analyses` is atomic: either the analysis, faces and files all exist, or none do (NFR-010).
-- `PUT .../label` with `person_id = null` and no `new_person` means "Mark as Unknown" and ignores `add_as_reference` (Q-05). With a Person and `add_as_reference = true`, the face crop and its stored embedding become a new reference, and the gallery index is invalidated.
-- Changing the threshold affects only future analyses (E-12).
-- Deleting a Person sets `faces.person_id` to null; the UI shows "Unknown" (E-11).
+### 4.4 ໝາຍເຫດການເຮັດວຽກ
+- `POST /analyses` ເປັນແບບ atomic: ຫຼື ການວິເຄາະ, ໜ້າ ແລະ ໄຟລ໌ມີຢູ່ທັງໝົດ, ຫຼື ບໍ່ມີເລີຍ (NFR-010).
+- ຖ້າການກວດພົບໜ້າຫຼາຍກວ່າ `max_faces`, ຈະເກັບພຽງ `max_faces` ອັນທຳອິດ; `faces_skipped` ບັນທຶກຈຳນວນທີ່ເຫຼືອ ແລະ UI ຈະສະແດງການແຈ້ງ (E-02).
+- `PUT .../label` ທີ່ມີ `person_id = null` ແລະ ບໍ່ມີ `new_person` ໝາຍເຖິງ "Mark as Unknown" ແລະ ຈະບໍ່ສົນໃຈ `add_as_reference` (Q-05). ຖ້າມີບຸກຄົນ ແລະ `add_as_reference = true`, ຮູບຕັດໜ້າ ແລະ ເອັມເບດດິງທີ່ເກັບໄວ້ຈະກາຍເປັນຮູບອ້າງອິງໃໝ່, ແລະ ດັດຊະນີຄັງຮູບຈະຖືກໂຫຼດໃໝ່.
+- ການປ່ຽນຂີດຈຳກັດມີຜົນຕໍ່ການວິເຄາະໃນອະນາຄົດເທົ່ານັ້ນ (E-12).
+- ການລຶບບຸກຄົນຈະຕັ້ງ `faces.person_id` ເປັນ null; UI ສະແດງ "ບໍ່ຮູ້ຈັກ" (E-11).
 
 ---
 
-## 5. Data Model
+## 5. ແບບຈຳລອງຂໍ້ມູນ
 
-### 5.1 ER diagram
+### 5.1 ແຜນພາບ ER
 
 ```mermaid
 erDiagram
@@ -297,6 +298,7 @@ erDiagram
         int width
         int height
         int face_count
+        int faces_skipped
         text model_name
         real threshold_used
         int inference_ms
@@ -319,65 +321,66 @@ erDiagram
     }
 ```
 
-### 5.2 Table details
+### 5.2 ລາຍລະອຽດຕາຕະລາງ
 
 **`persons`**
-| Column | Type | Constraints |
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
 |---|---|---|
 | id | INTEGER | PK |
-| name | TEXT | NOT NULL, UNIQUE, case-insensitive (`COLLATE NOCASE`) |
-| category | TEXT | NOT NULL, CHECK in (`artist`, `football_player`, `other`) |
+| name | TEXT | NOT NULL, UNIQUE, ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ (`COLLATE NOCASE`) |
+| category | TEXT | NOT NULL, CHECK ໃນ (`artist`, `football_player`, `other`) |
 | notes | TEXT | NULL |
 | created_at, updated_at | DATETIME | NOT NULL |
 
 **`reference_images`**
-| Column | Type | Constraints |
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
 |---|---|---|
 | id | INTEGER | PK |
-| person_id | INTEGER | NOT NULL, FK → persons.id, **ON DELETE CASCADE**, indexed |
-| file_path | TEXT | NOT NULL (relative to `storage/`) |
+| person_id | INTEGER | NOT NULL, FK → persons.id, **ON DELETE CASCADE**, ມີດັດຊະນີ |
+| file_path | TEXT | NOT NULL (ອ້າງອີງຈາກ `storage/`) |
 | thumb_path | TEXT | NOT NULL |
-| embedding | BLOB | NOT NULL — 512 × float32, L2-normalized (2,048 bytes) |
+| embedding | BLOB | NOT NULL — 512 × float32, ປັບມາດຕະຖານ L2 (2,048 ໄບຕ໌) |
 | det_score | REAL | NOT NULL |
 | model_name | TEXT | NOT NULL |
 | created_at | DATETIME | NOT NULL |
 
 **`analyses`**
-| Column | Type | Constraints |
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
 |---|---|---|
 | id | INTEGER | PK |
 | image_path, thumb_path | TEXT | NOT NULL |
-| original_filename | TEXT | NOT NULL (display only; never used as a path) |
+| original_filename | TEXT | NOT NULL (ສຳລັບສະແດງເທົ່ານັ້ນ; ບໍ່ເຄີຍໃຊ້ເປັນເສັ້ນທາງ) |
 | width, height | INTEGER | NOT NULL |
 | face_count | INTEGER | NOT NULL, ≥ 0 |
+| faces_skipped | INTEGER | NOT NULL, ຄ່າເລີ່ມຕົ້ນ 0, ≥ 0 (ໜ້າທີ່ຖືກຕັດອອກໂດຍຂີດຈຳກັດ, E-02) |
 | model_name | TEXT | NOT NULL |
 | threshold_used | REAL | NOT NULL, 0–1 |
 | inference_ms | INTEGER | NOT NULL |
-| created_at | DATETIME | NOT NULL, indexed (descending list) |
+| created_at | DATETIME | NOT NULL, ມີດັດຊະນີ (ລາຍການຈາກຫຼາຍໄປໜ້ອຍ) |
 
 **`faces`**
-| Column | Type | Constraints |
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
 |---|---|---|
 | id | INTEGER | PK |
-| analysis_id | INTEGER | NOT NULL, FK → analyses.id, **ON DELETE CASCADE**, indexed |
-| idx | INTEGER | NOT NULL — order within the image |
-| bbox_x, bbox_y, bbox_w, bbox_h | INTEGER | NOT NULL — original-image pixels |
+| analysis_id | INTEGER | NOT NULL, FK → analyses.id, **ON DELETE CASCADE**, ມີດັດຊະນີ |
+| idx | INTEGER | NOT NULL — ລຳດັບພາຍໃນຮູບ |
+| bbox_x, bbox_y, bbox_w, bbox_h | INTEGER | NOT NULL — ພິກເຊວຂອງຮູບຕົ້ນສະບັບ |
 | det_score | REAL | NOT NULL |
-| embedding | BLOB | NOT NULL — kept so "assign as reference" needs no re-inference |
-| person_id | INTEGER | NULL, FK → persons.id, **ON DELETE SET NULL**, indexed |
-| similarity | REAL | NULL — best score found, even if below threshold |
-| label_status | TEXT | NOT NULL, CHECK in (`auto_matched`, `auto_unknown`, `manual_assigned`, `manual_unknown`) |
+| embedding | BLOB | NOT NULL — ເກັບໄວ້ເພື່ອໃຫ້ "ກຳນົດເປັນຮູບອ້າງອິງ" ບໍ່ຕ້ອງ inference ຄືນ |
+| person_id | INTEGER | NULL, FK → persons.id, **ON DELETE SET NULL**, ມີດັດຊະນີ |
+| similarity | REAL | NULL — ຄະແນນດີທີ່ສຸດທີ່ພົບ, ເຖິງແມ່ນຕ່ຳກວ່າຂີດຈຳກັດ |
+| label_status | TEXT | NOT NULL, CHECK ໃນ (`auto_matched`, `auto_unknown`, `manual_assigned`, `manual_unknown`) |
 | created_at | DATETIME | NOT NULL |
 
 **`settings`**
-| Key | Default | Rule |
+| ຄີ | ຄ່າເລີ່ມຕົ້ນ | ກົດ |
 |---|---|---|
-| `match_threshold` | 0.45 (provisional, tune via evaluation) | 0.00–1.00 |
-| `max_upload_mb` | 10 | read-only in MVP |
-| `max_faces` | 50 | read-only in MVP |
+| `match_threshold` | 0.40 (ເລືອກໃນ T-061 ຈາກການກວາດຫາໃນ T-060) | 0.00–1.00 |
+| `max_upload_mb` | 10 | ອ່ານໄດ້ຢ່າງດຽວໃນ MVP |
+| `max_faces` | 50 | ອ່ານໄດ້ຢ່າງດຽວໃນ MVP |
 
-### 5.3 File storage layout
-Relative to the `backend/` folder (the run directory; `VISAGE_STORAGE_DIR` also resolves there):
+### 5.3 ການຈັດເກັບໄຟລ໌
+ອ້າງອີງຈາກໂຟນເດີ `backend/` (ໂຟນເດີທີ່ແລ່ນ; `VISAGE_STORAGE_DIR` ກໍອ້າງອີງຢູ່ນັ້ນ):
 ```
 backend/storage/
   visage.db
@@ -386,42 +389,42 @@ backend/storage/
   thumbs/r_{uuid}.jpg           # reference thumbnail
   references/{person_id}/{uuid}.jpg
 ```
-Deleting a DB row triggers deletion of its files; `cleanup_orphans.py` finds any leftovers.
+ການລຶບແຖວ DB ຈະກະຕຸ້ນການລຶບໄຟລ໌ຂອງມັນ; `cleanup_orphans.py` ຈະຊອກຫາສິ່ງທີ່ຕົກຄ້າງ.
 
-### 5.4 Integrity rules
-- Foreign keys enforced (`PRAGMA foreign_keys=ON`).
-- Embeddings must have the expected dimension and the same `model_name` as the running engine; the gallery index ignores or flags rows from a different model.
-- Person delete → references cascade; faces keep their rows with `person_id = NULL`.
-
----
-
-## 6. Implementation Sequence (summary)
-
-The detailed checklist is in **`task.md`**. Order is chosen to de-risk the model first, then build the backend bottom-up, then the UI.
-
-| Phase | Goal | Exit criterion |
-|---|---|---|
-| 0 | Repo, tooling, environment | Backend and frontend both start and respond. |
-| 1 | **Face engine spike** (risk first) | A script detects faces and compares two photos on your machine within the time budget. |
-| 2 | Backend foundation: config, DB, models, errors, health | `/health` reports model ready; tables created. |
-| 3 | Gallery API: persons + references | FR-008 … FR-012 work via API tests. |
-| 4 | Analysis API: upload, detect, match, save | FR-001 … FR-007, FR-015 … FR-017 work via API tests. |
-| 5 | Tagging, correction, settings API | FR-013, FR-014, FR-018 work via API tests. |
-| 6 | Frontend foundation: routing, API client, stores, layout | Pages render and call the API. |
-| 7 | UI: Persons and references | US-005 … US-008 pass manually. |
-| 8 | UI: Analyze, overlay, assign/correct | US-001 … US-004, US-009, US-010 pass manually. |
-| 9 | UI: History and Settings | US-011 … US-013 pass manually. |
-| 10 | Evaluation, hardening, documentation | Metrics report done; NFR checks done; README complete. |
+### 5.4 ກົດລະບຽບຄວາມສົມບູນ
+- ບັງຄັບ foreign keys (`PRAGMA foreign_keys=ON`).
+- ເອັມເບດດິງຕ້ອງມີມິຕິທີ່ຄາດຫວັງ ແລະ `model_name` ດຽວກັນກັບ engine ທີ່ແລ່ນຢູ່; ດັດຊະນີຄັງຮູບຈະບໍ່ສົນໃຈ ຫຼື ທຳຄືນແຖວຈາກໂມເດລອື່ນ.
+- ລຶບບຸກຄົນ → ຮູບອ້າງອິງ cascade; ໜ້າຍັງຄົງແຖວໄວ້ດ້ວຍ `person_id = NULL`.
 
 ---
 
-## 7. Risks and Mitigations
+## 6. ລຳດັບການຈັດຕັ້ງປະຕິບັດ (ສະຫຼຸບ)
 
-| Risk | Impact | Mitigation |
+ລາຍການກວດສອບລາຍລະອຽດຢູ່ໃນ **`task.md`**. ລຳດັບຖືກເລືອກເພື່ອຫຼຸດຄວາມສ່ຽງດ້ານໂມເດລກ່ອນ, ຈາກນັ້ນສ້າງ backend ຈາກລຸ່ມຂຶ້ນເທິງ, ແລ້ວຈຶ່ງສ້າງ UI.
+
+| ໄລຍະ | ເປົ້າໝາຍ | ເງື່ອນໄຂອອກ |
 |---|---|---|
-| `insightface` fails to install (C++ build tools on Windows) | Blocks project | Phase 1 spike; fallback engine behind `FaceEngine` (dlib `face_recognition` or `facenet-pytorch`). |
-| First run downloads a large model (~hundreds of MB) | Slow or offline setup | Document in README; load at startup; health reports readiness. |
-| Slow inference on large images | Misses NFR-001 | Resize before detection (AD-07); measure in Phase 1 and Phase 10. |
-| Accuracy drops for look-alikes, masks, profiles | Wrong labels | Threshold tuning; correction UI; document limits (E-03, E-13). |
-| Multiple Uvicorn workers break the in-memory gallery cache | Stale matches | Run a single worker; document it. |
-| Test images are copyrighted or personal | Legal / ethical issue | Use licensed or self-made photos; record sources in `eval/README.md`; keep unlicensed data out of Git. |
+| 0 | Repo, ເຄື່ອງມື, ສະພາບແວດລ້ອມ | backend ແລະ frontend ເລີ່ມໄດ້ ແລະ ຕອບສະໜອງໄດ້. |
+| 1 | **spike ເອນຈິນໜ້າ** (ຄວາມສ່ຽງກ່ອນ) | ສະຄຣິບກວດພົບໜ້າ ແລະ ປຽບທຽບສອງຮູບເທິງເຄື່ອງຂອງທ່ານພາຍໃນງົບເວລາ. |
+| 2 | ພື້ນຖານ backend: ການຕັ້ງຄ່າ, DB, ໂມເດລ, ຂໍ້ຜິດພາດ, health | `/health` ລາຍງານໂມເດລພ້ອມ; ຕາຕະລາງຖືກສ້າງ. |
+| 3 | API ຄັງຮູບ: ບຸກຄົນ + ຮູບອ້າງອິງ | FR-008 … FR-012 ເຮັດວຽກຜ່ານການທົດສອບ API. |
+| 4 | API ການວິເຄາະ: ອັບໂຫຼດ, ກວດຫາ, ຈັບຄູ່, ບັນທຶກ | FR-001 … FR-007, FR-015 … FR-017 ເຮັດວຽກຜ່ານການທົດສອບ API. |
+| 5 | API ການແທັກ, ການແກ້ໄຂ, ການຕັ້ງຄ່າ | FR-013, FR-014, FR-018 ເຮັດວຽກຜ່ານການທົດສອບ API. |
+| 6 | ພື້ນຖານ frontend: routing, ໄຄເລນ API, ຄັງຂໍ້ມູນ, layout | ໜ້າຕ່າງໆສະແດງຜົນ ແລະ ເອີ້ນ API. |
+| 7 | UI: ບຸກຄົນ ແລະ ຮູບອ້າງອິງ | US-005 … US-008 ຜ່ານດ້ວຍມື. |
+| 8 | UI: ວິເຄາະ, overlay, ກຳນົດ/ແກ້ໄຂ | US-001 … US-004, US-009, US-010 ຜ່ານດ້ວຍມື. |
+| 9 | UI: ປະຫວັດ ແລະ ການຕັ້ງຄ່າ | US-011 … US-013 ຜ່ານດ້ວຍມື. |
+| 10 | ການປະເມີນ, ການເຮັດໃຫ້ແຂງແກ່ນ, ເອກະສານ | ລາຍງານຕົວຊີ້ວັດສຳເລັດ; ການກວດ NFR ສຳເລັດ; README ຄົບ. |
+
+---
+
+## 7. ຄວາມສ່ຽງ ແລະ ການຫຼຸດຜ່ອນ
+
+| ຄວາມສ່ຽງ | ຜົນກະທົບ | ການຫຼຸດຜ່ອນ |
+|---|---|---|
+| `insightface` ຕິດຕັ້ງບໍ່ໄດ້ (ເຄື່ອງມື build C++ ເທິງ Windows) | ສະກັດໂຄງການ | spike ໃນໄລຍະທີ 1; ເອນຈິນສຳຮອງຫຼັງ `FaceEngine` (dlib `face_recognition` ຫຼື `facenet-pytorch`). |
+| ແລ່ນຄັ້ງທຳອິດດາວໂຫຼດໂມເດລໃຫຍ່ (~ຫຼາຍຮ້ອຍ MB) | ການຕິດຕັ້ງຊ້າ ຫຼື ອອບລາຍ | ຂຽນໃນ README; ໂຫຼດຕອນເລີ່ມ; health ລາຍງານຄວາມພ້ອມ. |
+| Inference ຊ້າເທິງຮູບໃຫຍ່ | ບໍ່ຜ່ານ NFR-001 | ປັບຂະໜາດກ່ອນກວດຫາ (AD-07); ວັດແທກໃນໄລຍະທີ 1 ແລະ ໄລຍະທີ 10. |
+| ຄວາມແມ່ນຍຳຫຼຸດລົງສຳລັບຄົນໜ້າຄ້າຍ, ໜ້າກາກ, ຂ້າງ | ປ້າຍຜິດ | ປັບຂີດຈຳກັດ; UI ແກ້ໄຂ; ບັນທຶກຂໍ້ຈຳກັດ (E-03, E-13). |
+| Uvicorn ຫຼາຍ worker ເຮັດໃຫ້ cache ຄັງຮູບໃນໜ່ວຍຄວາມຈຳເສຍ | ການຈັບຄູ່ລ້າສະໄໝ | ແລ່ນ worker ດຽວ; ຂຽນໄວ້ໃນເອກະສານ. |
+| ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

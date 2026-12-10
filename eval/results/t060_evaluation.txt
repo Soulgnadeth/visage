@@ -1,0 +1,46 @@
+Visage — T-060 evaluation (NFR-002)
+Run: 2026-12-10T13:04:31+00:00
+Model: buffalo_s
+Data: D:\Workshops\Visage\eval\data
+Ground truth: D:\Workshops\Visage\eval\ground_truth.json
+
+Gallery:
+  Barack Obama: t007_obama_2009.jpg, t007_obama_2012.jpg, ref_obama_3b.jpg
+  Joe Biden: t007_biden_2021.jpg, ref_biden_2013.jpg, ref_biden_3c.jpg
+  Angela Merkel: ref_merkel_2016.jpg, ref_merkel_2019.jpg, ref_merkel_summit.jpg
+
+Detection:
+  expected faces: 7
+  detected faces: 7
+  detection recall: 1.000
+
+Identification at threshold 0.45:
+  enrolled (known) ground-truth faces: 5
+  rank-1 accuracy: 0.800
+  false accepts: 0 (0.000)
+  false rejects: 1 (0.200)
+  wrong labels: 0 (0.000)
+
+Per image:
+  test_obama_dnc.jpg: expected ['Barack Obama'], detected 1, predicted [Barack Obama (0.566)]
+  test_biden_glasses.jpg: expected ['Joe Biden'], detected 1, predicted [Unknown (0.422)]
+  test_merkel_2019.jpg: expected ['Angela Merkel'], detected 1, predicted [Angela Merkel (0.619)]
+  test_group_oval.jpg: expected ['Barack Obama', 'Joe Biden'], detected 2, predicted [Joe Biden (0.694), Barack Obama (0.729)]
+  test_trump.jpg: expected ['__unknown__'], detected 1, predicted [Unknown (0.173)]
+  test_putin.jpg: expected ['__unknown__'], detected 1, predicted [Unknown (0.062)]
+
+Note: the T-059 set has 7 faces (5 enrolled, 2 not enrolled), so the
+reported rates are indicative for this small set, not a guarantee.
+
+Threshold sweep:
+  threshold  rank1_acc  false_accept  false_reject  wrong_label
+  0.30       1.000      0             0             0
+  0.35       1.000      0             0             0
+  0.40       1.000      0             0             0
+  0.45       0.800      0             1             0
+  0.50       0.800      0             1             0
+  0.55       0.800      0             1             0
+  0.60       0.600      0             2             0
+  0.65       0.400      0             3             0
+  0.70       0.200      0             4             0
+  0.75       0.000      0             5             0

@@ -1,0 +1,35 @@
+[
+  {
+    "file": "ref_obama_3b.jpg",
+    "title": "File:President Barack Obama (10733980853).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:President_Barack_Obama_(10733980853).jpg",
+    "author": "US Department of Labor",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 660,
+    "height": 400,
+    "bytes": 42173
+  },
+  {
+    "file": "ref_biden_3b.jpg",
+    "title": "File:Joe Biden speaking at the Grand Canyon.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Joe_Biden_speaking_at_the_Grand_Canyon.jpg",
+    "author": "David Lienemann",
+    "license": "Public domain",
+    "license_url": "",
+    "width": 840,
+    "height": 840,
+    "bytes": 97629
+  },
+  {
+    "file": "ref_merkel_summit.jpg",
+    "title": "File:Angela Merkel. Tallinn Digital Summit.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Angela_Merkel._Tallinn_Digital_Summit.jpg",
+    "author": "EU2017EE Estonian Presidency",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0",
+    "width": 480,
+    "height": 663,
+    "bytes": 250848
+  }
+]

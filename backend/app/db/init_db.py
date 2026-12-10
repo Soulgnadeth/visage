@@ -10,7 +10,7 @@ from app.db.base import Base
 from app.db.session import engine
 from app.models import Setting
 
-DEFAULT_MATCH_THRESHOLD = "0.45"
+DEFAULT_MATCH_THRESHOLD = "0.40"
 
 
 def default_settings() -> dict[str, str]:

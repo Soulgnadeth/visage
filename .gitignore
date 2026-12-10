@@ -26,11 +26,16 @@ models/
 
 # Evaluation images (licensed, never committed)
 eval/data/
+eval/screenshots/
 
 # Node / frontend
 node_modules/
 dist/
 *.local
+
+# Playwright artifacts
+frontend/test-results/
+frontend/playwright-report/
 
 # Local tooling (never committed)
 .agents/
