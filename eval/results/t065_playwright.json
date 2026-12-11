@@ -2,11 +2,11 @@
   "config": {
     "argv": [
       "C:\\Program Files\\nodejs\\node.exe",
-      "D:\\Workshops\\Visage\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\node_modules\\@playwright\\test\\cli.js",
       "test"
     ],
-    "configFile": "D:\\Workshops\\Visage\\frontend\\playwright.config.ts",
-    "rootDir": "D:/Workshops/Visage/frontend/e2e",
+    "configFile": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\playwright.config.ts",
+    "rootDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/e2e",
     "failOnFlakyTests": false,
     "forbidOnly": false,
     "fullyParallel": false,
@@ -22,7 +22,7 @@
     "preserveOutput": "always",
     "projects": [
       {
-        "outputDir": "D:/Workshops/Visage/frontend/test-results",
+        "outputDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -30,7 +30,7 @@
         },
         "id": "chromium",
         "name": "chromium",
-        "testDir": "D:/Workshops/Visage/frontend/e2e",
+        "testDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -38,7 +38,7 @@
         "timeout": 90000
       },
       {
-        "outputDir": "D:/Workshops/Visage/frontend/test-results",
+        "outputDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -46,7 +46,7 @@
         },
         "id": "edge",
         "name": "edge",
-        "testDir": "D:/Workshops/Visage/frontend/e2e",
+        "testDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -54,7 +54,7 @@
         "timeout": 90000
       },
       {
-        "outputDir": "D:/Workshops/Visage/frontend/test-results",
+        "outputDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
@@ -62,7 +62,7 @@
         },
         "id": "firefox",
         "name": "firefox",
-        "testDir": "D:/Workshops/Visage/frontend/e2e",
+        "testDir": "C:/Users/dell/Documents/Workshops/Visage/frontend/e2e",
         "testIgnore": [],
         "testMatch": [
           "**/*.@(spec|test).?(c|m)[jt]s?(x)"
@@ -74,15 +74,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "D:\\Workshops\\Visage\\frontend\\test-results",
+        "outputDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "chromium",
-        "testDir": "D:\\Workshops\\Visage\\frontend\\e2e",
-        "snapshotDir": "D:\\Workshops\\Visage\\frontend\\e2e",
+        "testDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
+        "snapshotDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 90000,
@@ -102,15 +102,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "D:\\Workshops\\Visage\\frontend\\test-results",
+        "outputDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "edge",
-        "testDir": "D:\\Workshops\\Visage\\frontend\\e2e",
-        "snapshotDir": "D:\\Workshops\\Visage\\frontend\\e2e",
+        "testDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
+        "snapshotDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 90000,
@@ -131,15 +131,15 @@
       {
         "grep": {},
         "grepInvert": null,
-        "outputDir": "D:\\Workshops\\Visage\\frontend\\test-results",
+        "outputDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\test-results",
         "repeatEach": 1,
         "retries": 0,
         "metadata": {
           "actualWorkers": 1
         },
         "name": "firefox",
-        "testDir": "D:\\Workshops\\Visage\\frontend\\e2e",
-        "snapshotDir": "D:\\Workshops\\Visage\\frontend\\e2e",
+        "testDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
+        "snapshotDir": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e",
         "testIgnore": [],
         "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
         "timeout": 90000,
@@ -166,7 +166,7 @@
       [
         "json",
         {
-          "outputFile": "D:\\Workshops\\Visage\\eval\\results\\t065_playwright.json"
+          "outputFile": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\eval\\results\\t065_playwright.json"
         }
       ]
     ],
@@ -207,7 +207,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -221,17 +221,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2155,
+                      "duration": 2083,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:13:52.828Z",
+                      "startTime": "2026-12-11T00:12:35.646Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -248,7 +248,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -262,17 +262,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2955,
+                      "duration": 4130,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:43.180Z",
+                      "startTime": "2026-12-11T00:13:39.611Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -289,7 +289,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -303,17 +303,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 6723,
+                      "duration": 9195,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:28.416Z",
+                      "startTime": "2026-12-11T00:14:40.912Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -341,7 +341,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -355,17 +355,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2663,
+                      "duration": 3593,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:13:55.812Z",
+                      "startTime": "2026-12-11T00:12:39.227Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -382,7 +382,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -396,17 +396,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3100,
+                      "duration": 3753,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:48.460Z",
+                      "startTime": "2026-12-11T00:13:45.998Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -423,7 +423,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -437,17 +437,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5139,
+                      "duration": 6946,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:37.962Z",
+                      "startTime": "2026-12-11T00:14:53.220Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -475,7 +475,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -489,17 +489,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1668,
+                      "duration": 1653,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:13:58.551Z",
+                      "startTime": "2026-12-11T00:12:42.875Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -516,7 +516,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -530,17 +530,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1699,
+                      "duration": 2233,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:51.619Z",
+                      "startTime": "2026-12-11T00:13:49.818Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -557,7 +557,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -571,17 +571,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3698,
+                      "duration": 4957,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:43.163Z",
+                      "startTime": "2026-12-11T00:15:00.301Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -609,7 +609,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -623,17 +623,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2477,
+                      "duration": 2586,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:00.267Z",
+                      "startTime": "2026-12-11T00:12:44.595Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -650,7 +650,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -664,17 +664,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2105,
+                      "duration": 2613,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:53.385Z",
+                      "startTime": "2026-12-11T00:13:52.154Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -691,7 +691,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -705,17 +705,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4693,
+                      "duration": 4834,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:46.939Z",
+                      "startTime": "2026-12-11T00:15:05.335Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -743,7 +743,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -757,17 +757,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4947,
+                      "duration": 5406,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:02.799Z",
+                      "startTime": "2026-12-11T00:12:47.236Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -784,7 +784,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -798,17 +798,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4105,
+                      "duration": 6189,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:55.539Z",
+                      "startTime": "2026-12-11T00:13:54.830Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -825,7 +825,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -839,17 +839,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3972,
+                      "duration": 4968,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:51.689Z",
+                      "startTime": "2026-12-11T00:15:10.249Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -877,7 +877,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -891,17 +891,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4672,
+                      "duration": 4426,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:07.802Z",
+                      "startTime": "2026-12-11T00:12:52.698Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -918,7 +918,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -932,17 +932,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3880,
+                      "duration": 5170,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:59.701Z",
+                      "startTime": "2026-12-11T00:14:01.089Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -959,7 +959,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -973,17 +973,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5103,
+                      "duration": 6781,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:55.709Z",
+                      "startTime": "2026-12-11T00:15:15.284Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1011,7 +1011,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1025,17 +1025,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1347,
+                      "duration": 2026,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:12.521Z",
+                      "startTime": "2026-12-11T00:12:57.183Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1052,7 +1052,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1066,17 +1066,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1341,
+                      "duration": 2349,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:03.637Z",
+                      "startTime": "2026-12-11T00:14:06.332Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1093,7 +1093,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1107,17 +1107,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3461,
+                      "duration": 3966,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:00.877Z",
+                      "startTime": "2026-12-11T00:15:22.140Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1145,7 +1145,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1159,17 +1159,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1704,
+                      "duration": 1979,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:13.920Z",
+                      "startTime": "2026-12-11T00:12:59.308Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1186,7 +1186,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1200,17 +1200,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2058,
+                      "duration": 2696,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:05.034Z",
+                      "startTime": "2026-12-11T00:14:08.757Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1227,7 +1227,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1241,17 +1241,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4709,
+                      "duration": 4379,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:04.398Z",
+                      "startTime": "2026-12-11T00:15:26.173Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1279,7 +1279,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1293,17 +1293,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3176,
+                      "duration": 2906,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:15.667Z",
+                      "startTime": "2026-12-11T00:13:01.364Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1320,7 +1320,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1334,17 +1334,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2712,
+                      "duration": 3533,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:07.154Z",
+                      "startTime": "2026-12-11T00:14:11.526Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1361,7 +1361,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1375,17 +1375,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5622,
+                      "duration": 5920,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:09.171Z",
+                      "startTime": "2026-12-11T00:15:30.630Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1413,7 +1413,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1427,17 +1427,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4131,
+                      "duration": 6461,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:18.891Z",
+                      "startTime": "2026-12-11T00:13:04.337Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1454,7 +1454,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1468,17 +1468,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4871,
+                      "duration": 7232,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:09.921Z",
+                      "startTime": "2026-12-11T00:14:15.129Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1495,7 +1495,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1509,17 +1509,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 9262,
+                      "duration": 12181,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:14.859Z",
+                      "startTime": "2026-12-11T00:15:36.640Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1547,7 +1547,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1561,17 +1561,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3303,
+                      "duration": 4076,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:23.063Z",
+                      "startTime": "2026-12-11T00:13:10.846Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1588,7 +1588,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1602,17 +1602,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4064,
+                      "duration": 5149,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:14.836Z",
+                      "startTime": "2026-12-11T00:14:22.436Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1629,7 +1629,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1643,17 +1643,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 8008,
+                      "duration": 9341,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:24.182Z",
+                      "startTime": "2026-12-11T00:15:48.906Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1681,7 +1681,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1695,17 +1695,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1348,
+                      "duration": 1679,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:26.405Z",
+                      "startTime": "2026-12-11T00:13:14.975Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1722,7 +1722,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1736,17 +1736,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1786,
+                      "duration": 2017,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:18.952Z",
+                      "startTime": "2026-12-11T00:14:27.655Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1763,7 +1763,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1777,17 +1777,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 5626,
+                      "duration": 5088,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:32.241Z",
+                      "startTime": "2026-12-11T00:15:58.312Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1815,7 +1815,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1829,17 +1829,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1577,
+                      "duration": 2060,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:27.796Z",
+                      "startTime": "2026-12-11T00:13:16.704Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1856,7 +1856,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1870,17 +1870,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 2105,
+                      "duration": 2885,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:20.795Z",
+                      "startTime": "2026-12-11T00:14:29.754Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1897,7 +1897,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1911,17 +1911,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 4965,
+                      "duration": 5310,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:37.945Z",
+                      "startTime": "2026-12-11T00:16:03.496Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1949,7 +1949,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -1963,17 +1963,17 @@
                       "workerIndex": 0,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 1888,
+                      "duration": 3512,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:14:29.409Z",
+                      "startTime": "2026-12-11T00:13:18.813Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -1990,7 +1990,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2004,17 +2004,17 @@
                       "workerIndex": 1,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 3290,
+                      "duration": 4554,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:15:23.011Z",
+                      "startTime": "2026-12-11T00:14:32.707Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -2031,7 +2031,7 @@
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2045,17 +2045,17 @@
                       "workerIndex": 2,
                       "parallelIndex": 0,
                       "status": "passed",
-                      "duration": 7732,
+                      "duration": 10393,
                       "errors": [],
                       "stdout": [],
                       "stderr": [],
                       "retry": 0,
-                      "startTime": "2026-12-10T16:16:42.967Z",
+                      "startTime": "2026-12-11T00:16:08.874Z",
                       "annotations": [
                         {
                           "type": "serial",
                           "location": {
-                            "file": "D:\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
+                            "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\browser-check.spec.ts",
                             "line": 0,
                             "column": 0
                           }
@@ -2093,7 +2093,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                    "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2107,17 +2107,17 @@
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10216,
+                  "duration": 13880,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T16:14:31.379Z",
+                  "startTime": "2026-12-11T00:13:22.408Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2134,7 +2134,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                    "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2143,7 +2143,7 @@
                   "type": "skip",
                   "description": "the report screenshots are captured once, in Chromium",
                   "location": {
-                    "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                    "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                     "line": 72,
                     "column": 8
                   }
@@ -2157,17 +2157,17 @@
                   "workerIndex": 1,
                   "parallelIndex": 0,
                   "status": "skipped",
-                  "duration": 460,
+                  "duration": 680,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T16:15:26.385Z",
+                  "startTime": "2026-12-11T00:14:37.383Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2176,7 +2176,7 @@
                       "type": "skip",
                       "description": "the report screenshots are captured once, in Chromium",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                         "line": 72,
                         "column": 8
                       }
@@ -2193,7 +2193,7 @@
                 {
                   "type": "serial",
                   "location": {
-                    "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                    "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                     "line": 0,
                     "column": 0
                   }
@@ -2202,7 +2202,7 @@
                   "type": "skip",
                   "description": "the report screenshots are captured once, in Chromium",
                   "location": {
-                    "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                    "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                     "line": 72,
                     "column": 8
                   }
@@ -2216,17 +2216,17 @@
                   "workerIndex": 2,
                   "parallelIndex": 0,
                   "status": "skipped",
-                  "duration": 768,
+                  "duration": 1168,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-10T16:16:50.820Z",
+                  "startTime": "2026-12-11T00:16:19.380Z",
                   "annotations": [
                     {
                       "type": "serial",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                         "line": 0,
                         "column": 0
                       }
@@ -2235,7 +2235,7 @@
                       "type": "skip",
                       "description": "the report screenshots are captured once, in Chromium",
                       "location": {
-                        "file": "D:\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
+                        "file": "C:\\Users\\dell\\Documents\\Workshops\\Visage\\frontend\\e2e\\demo.spec.ts",
                         "line": 72,
                         "column": 8
                       }
@@ -2257,8 +2257,8 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-10T16:13:29.316Z",
-    "duration": 204567.452,
+    "startTime": "2026-12-11T00:12:11.062Z",
+    "duration": 251803.704,
     "expected": 43,
     "skipped": 2,
     "unexpected": 0,

@@ -456,6 +456,8 @@ test.describe('T-065 browser check', () => {
       await request.get('/api/v1/analyses?page_size=1')
     ).json()
     const routes = [
+      '/',
+      '/about',
       '/analyze',
       '/people',
       `/people/${persons.items[0].id}`,

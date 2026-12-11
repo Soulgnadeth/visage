@@ -56,6 +56,7 @@ afterEach(() => {
 
 const PATHS = [
   '/',
+  '/about',
   '/analyze',
   '/people',
   '/people/7',
@@ -106,9 +107,33 @@ describe('app layout', () => {
       await flushPromises()
 
       expect(wrapper.find('h1').exists()).toBe(true)
-      expect(wrapper.findAll('nav a')).toHaveLength(4)
+      expect(wrapper.findAll('nav a')).toHaveLength(6)
       expect(wrapper.text()).toContain('ເພື່ອການສຶກສາເທົ່ານັ້ນ.')
       expect(wrapper.text()).toContain('ບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ')
     })
   }
+
+  it('highlights only the current nav link', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond({ items: [], total: 0, page: 1, page_size: 20 })),
+    )
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes,
+    })
+    await router.push('/analyze')
+    await router.isReady()
+
+    const wrapper = mount(App, {
+      global: { plugins: [router, createPinia()] },
+    })
+    await flushPromises()
+
+    const links = wrapper.findAll('nav a')
+    const homeLink = links[0]
+    const analyzeLink = links[1]
+    expect(homeLink?.classes()).not.toContain('router-link-active')
+    expect(analyzeLink?.classes()).toContain('router-link-active')
+  })
 })

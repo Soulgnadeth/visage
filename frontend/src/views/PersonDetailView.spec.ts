@@ -103,6 +103,19 @@ describe('PersonDetailView', () => {
     expect(wrapper.findAll('img.thumb')).toHaveLength(0)
   })
 
+  it('recommends 3–5 varied photos near the reference section', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => respond(person)),
+    )
+
+    const { wrapper } = await mountView()
+
+    const hint = wrapper.find('p.hint')
+    expect(hint.exists()).toBe(true)
+    expect(hint.text()).toContain('3–5 ຮູບທີ່ຫຼາກຫຼາຍ')
+  })
+
   it('opens the edit form prefilled with the current values', async () => {
     vi.stubGlobal(
       'fetch',

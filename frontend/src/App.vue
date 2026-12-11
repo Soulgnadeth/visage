@@ -6,12 +6,20 @@ import ToastHost from './components/ToastHost.vue'
 <template>
   <div class="app">
     <header class="topbar">
-      <RouterLink to="/analyze" class="brand">Visage</RouterLink>
+      <RouterLink to="/" class="brand">Visage</RouterLink>
       <nav class="nav" aria-label="ຫຼັກ">
+        <RouterLink
+          to="/"
+          active-class="nav-home"
+          exact-active-class="router-link-active"
+        >
+          ໜ້າຫຼັກ
+        </RouterLink>
         <RouterLink to="/analyze">ວິເຄາະ</RouterLink>
         <RouterLink to="/people">ບຸກຄົນ</RouterLink>
         <RouterLink to="/history">ປະຫວັດ</RouterLink>
         <RouterLink to="/settings">ການຕັ້ງຄ່າ</RouterLink>
+        <RouterLink to="/about">ກ່ຽວກັບ</RouterLink>
       </nav>
     </header>
     <main class="content">
@@ -36,7 +44,9 @@ import ToastHost from './components/ToastHost.vue'
 .topbar {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  column-gap: 2rem;
   padding: 0.9rem 2rem;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
@@ -52,7 +62,8 @@ import ToastHost from './components/ToastHost.vue'
 
 .nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
 }
 
 .nav a {
@@ -97,5 +108,20 @@ import ToastHost from './components/ToastHost.vue'
   font-size: 0.8rem;
   line-height: 1.5;
   color: #52606d;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    column-gap: 1rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .content {
+    padding: 1.25rem 1rem;
+  }
+
+  .footer {
+    padding: 0.75rem 1rem;
+  }
 }
 </style>

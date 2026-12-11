@@ -157,6 +157,10 @@ onMounted(load)
       />
 
       <h2>ຮູບອ້າງອິງ</h2>
+      <p class="hint">
+        ຮູບດຽວກໍ່ພຽງພໍ; ແນະນຳ 3–5 ຮູບທີ່ຫຼາກຫຼາຍ (ມຸມ ແລະ ແສງຕ່າງກັນ)
+        ເພື່ອຄວາມແມ່ນຍຳທີ່ດີຂຶ້ນ.
+      </p>
       <EmptyState
         v-if="person.references.length === 0"
         title="ຍັງບໍ່ມີຮູບອ້າງອິງ"
@@ -233,6 +237,12 @@ onMounted(load)
 .notes {
   color: #334155;
   line-height: 1.6;
+}
+
+.hint {
+  margin: 0.25rem 0 0.75rem;
+  color: #64748b;
+  font-size: 0.9rem;
 }
 
 .actions {

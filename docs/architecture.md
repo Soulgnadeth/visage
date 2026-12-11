@@ -194,7 +194,7 @@ visage/
 │       ├── router/index.ts
 │       ├── api/                      # http client, persons, analyses, settings
 │       ├── stores/                   # persons, analyses, settings
-│       ├── views/                    # Analyze, History, AnalysisDetail, Persons, PersonDetail, Settings
+│       ├── views/                    # Home, About, Analyze, History, AnalysisDetail, Persons, PersonDetail, Settings
 │       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, ...
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types
