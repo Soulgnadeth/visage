@@ -78,8 +78,77 @@
 | `test_group_walking.jpg` | ມີຄົນຢູ່ພື້ນຫຼັງ; ເກັບໄວ້ເປັນຕົ້ນສະບັບຂອງການຕັດ Biden | [File:Joe Biden and Barack Obama walking.jpg](https://commons.wikimedia.org/wiki/File:Joe_Biden_and_Barack_Obama_walking.jpg) | The White House | ສາທາລະນະສົມບັດ |
 | `test_group_obama_biden.jpg` | ຮູບຕັດທີ່ຜະລິດຈາກຮູບ walking; ຍັງມີໜ້າຂອງຄົນອ້ອມຂ້າງ | [File:Joe Biden and Barack Obama walking.jpg](https://commons.wikimedia.org/wiki/File:Joe_Biden_and_Barack_Obama_walking.jpg) | The White House | ສາທາລະນະສົມບັດ |
 
+## ສື່ສຳລັບການສາທິດ (2026-12-11)
+
+ດາວໂຫຼດຈາກ Wikimedia Commons ສຳລັບການນຳສະເໜີ; ຢູ່ໃນ `eval/data/demo/`
+(git-ignored). ວິດີໂອຖືກຕັດ ແລະ ເຂົ້າລະຫັດຄືນເປັນ VP8/WebM ດ້ວຍ OpenCV
+(ບໍ່ມີສຽງ; ຕົ້ນສະບັບເກັບໄວ້ `*_source.webm`) — ຖືກໝາຍ **derived** ຂ້າງລຸ່ມ.
+
+| ໄຟລ໌ | ໃຊ້ໃນການສາທິດ | ແຫຼ່ງທີ່ມາ | ຜູ້ຂຽນ | ອາະສິດ | ໝາຍເຫດ |
+|---|---|---|---|---|---|
+| `demo/demo_obama_connected_20s.webm` | ວິດີໂອ: Obama | [File:Raw Video- President Obama Records a Video Before Speaking on ConnectED.webm](https://commons.wikimedia.org/wiki/File:Raw_Video-_President_Obama_Records_a_Video_Before_Speaking_on_ConnectED.webm) | Obama White House (YouTube) | ສາທາລະນະສົມບັດ | derived: 20 s ທຳອິດ |
+| `demo/demo_merkel_renzi_20s.webm` | ວິດີໂອ: Merkel + Unknown | [File:Berlino, Matteo Renzi incontra Angela Merkel.webm](https://commons.wikimedia.org/wiki/File:Berlino,_Matteo_Renzi_incontra_Angela_Merkel.webm) | Palazzo Chigi (YouTube) | CC BY 3.0 | derived: 8–28 s |
+| `demo/demo_group_biden_merkel_handshake.jpg` | ຮູບໝູ່: Biden + Merkel | [File:Vice President Joe Biden and German Chancellor Angela Merkel shake hands (8447917246).jpg](https://commons.wikimedia.org/wiki/File:Vice_President_Joe_Biden_and_German_Chancellor_Angela_Merkel_shake_hands_(8447917246).jpg) | usbotschaftberlin (Flickr), US Department of State | ສາທາລະນະສົມບັດ | ຕົ້ນສະບັບ |
+| `demo/demo_group_biden_merkel.jpg` | ຮູບໝູ່: ປິດຊຸດ (Merkel + Unknown) | [File:President Joe Biden meets with German Chancellor Angela Merkel at the G7 Summit.jpg](https://commons.wikimedia.org/wiki/File:President_Joe_Biden_meets_with_German_Chancellor_Angela_Merkel_at_the_G7_Summit.jpg) | Adam Schultz, The White House | ສາທາລະນະສົມບັດ | ຕົ້ນສະບັບ |
+
+### ຟຸດບອນ (ເພີ່ມ 2026-12-11)
+
+| ໄຟລ໌ | ໃຊ້ໃນການສາທິດ | ແຫຼ່ງທີ່ມາ | ຜູ້ຂຽນ | ອາະສິດ | ໝາຍເຫດ |
+|---|---|---|---|---|---|
+| `demo/demo_football_barcelona_2008.jpg` | ຮູບທີມ Barcelona 2008/09 (11 ຄົນ) | [File:AlineaciónFCBarcelona2008.JPG](https://commons.wikimedia.org/wiki/File:Alineaci%C3%B3nFCBarcelona2008.JPG) | Elemaki (ຂໍໃຫ້ເຄຣດິດ José Porras) | CC BY 3.0 | ຕົ້ນສະບັບ; ກວດພົບ 12 ໜ້າ |
+| `demo/demo_football_barcelona_2008_zoom.jpg` | ທົດລອງ (ບໍ່ໄດ້ໃຊ້) | ດຽວກັນ | ດຽວກັນ | CC BY 3.0 | derived: ຕັດ (250,120)-(850,620) ແລ້ວຂະຫຍາຍ 2× |
+| `demo/demo_football_trio_psg.jpg` | ຮູບທີມ PSG: Messi, Mbappé, Neymar | [File:Mbappe Messi Neymar.jpg](https://commons.wikimedia.org/wiki/File:Mbappe_Messi_Neymar.jpg) | Bigmatbasket | CC BY-SA 4.0 | ຕົ້ນສະບັບ; 3 ໜ້າ, ຮູ້ຈັກທັງໝົດ |
+| `demo/demo_ref_messi.jpg` | ຮູບອ້າງອິງ Messi | [File:Lionel Messi 20180626.jpg](https://commons.wikimedia.org/wiki/File:Lionel_Messi_20180626.jpg) | Кирилл Венедиктов | CC BY-SA 3.0 | 1 ໜ້າ |
+| `demo/demo_ref_mbappe.jpg` | ຮູບອ້າງອິງ Mbappé | [File:Kylian Mbappé 2018.jpg](https://commons.wikimedia.org/wiki/File:Kylian_Mbapp%C3%A9_2018.jpg) | Антон Зайцев | CC BY-SA 3.0 | 1 ໜ້າ |
+| `demo/demo_ref_neymar.jpg` | ຮູບອ້າງອິງ Neymar | [File:Bra-Cos (1) (cropped).jpg](https://commons.wikimedia.org/wiki/File:Bra-Cos_(1)_(cropped).jpg) | Кирилл Венедиктов | CC BY-SA 3.0 | 1 ໜ້າ |
+| `demo/demo_ref_xavi.jpg` | ຮູບອ້າງອິງ Xavi (ບໍ່ໄດ້ໃຊ້) | [File:Xavi Hernandez (31521652051).jpg](https://commons.wikimedia.org/wiki/File:Xavi_Hernandez_(31521652051).jpg) | Doha Stadium Plus Qatar | CC BY 2.0 | 1 ໜ້າ |
+| `demo/demo_ref_puyol.jpg` | ຮູບອ້າງອິງ Puyol (ບໍ່ໄດ້ໃຊ້) | [File:Carles Puyol 2011.jpg](https://commons.wikimedia.org/wiki/File:Carles_Puyol_2011.jpg) | Christopher Johnson | CC BY-SA 2.0 | 1 ໜ້າ |
+| `demo/demo_football_messi_suarez.jpg` | ທົດລອງ (ບໍ່ໄດ້ໃຊ້) | [File:Messi & Suarez.jpg](https://commons.wikimedia.org/wiki/File:Messi_%26_Suarez.jpg) | cchana | CC BY-SA 2.0 | ໜ້າເລັກ (~55 px), ຈັບຄູ່ບໍ່ໄດ້ |
+
+ຜົນທີ່ຄາດວ່າຈະເຫັນ:
+
+- `demo_football_trio_psg.jpg` ກັບ 3 ຮູບອ້າງອິງຂ້າງເທິງ — ຮູ້ຈັກທັງສາມ:
+  Messi 0.591, Mbappé 0.540, Neymar 0.471 (3/3).
+- `demo_football_barcelona_2008.jpg` — ກວດພົບ 12 ໜ້າ ແຕ່ **ທຸກໜ້າເປັນ "ບໍ່ຮູ້ຈັກ"**:
+  ໜ້າມີພຽງ 37–42 px, ຄຸນນະພາບບໍ່ພຽງພໍສຳລັບ embedding (ຂໍ້ຈຳກັດທີ່ດີສຳລັບການສອນ
+  ເລື່ອງຄວາມລະອຽດຂອງຮູບ). ການຂະຫຍາຍພາບບໍ່ຊ່ວຍເພາະຂໍ້ມູນເດີມມີຈຳກັດ.
+
+### ທີມຊາດສະເປນ 2026 (ເພີ່ມ 2026-12-11)
+
+ຮູບຈາກນັດຮອບຊິງ FIFA World Cup 2026 (Argentina v Spain, 19 ກໍລະກົດ 2026),
+ຖ່າຍໂດຍ Bryan Berlin (WikiPortraits), CC BY-SA 4.0.
+
+| ໄຟລ໌ | ໃຊ້ໃນການສາທິດ | ແຫຼ່ງທີ່ມາ | ອາະສິດ | ໝາຍເຫດ |
+|---|---|---|---|---|
+| `demo/demo_spain_team_2026.jpg` | ຮູບທີມຊະນະເລີດ (ຖ່າຍກັບໂລ່) | [File:Spain team Argentina v Spain 19 July 2026-332.jpg](https://commons.wikimedia.org/wiki/File:Spain_team_Argentina_v_Spain_19_July_2026-332.jpg) | CC BY-SA 4.0 | ກວດພົບ 26 ໜ້າ |
+| `demo/demo_spain_team_2026_trophy.jpg` | ຮູບທີມຍົກໂລ່ | [File:Spain World Cup Winners Argentina v Spain 19 July 2026-1.jpg](https://commons.wikimedia.org/wiki/File:Spain_World_Cup_Winners_Argentina_v_Spain_19_July_2026-1.jpg) | CC BY-SA 4.0 | ກວດພົບ 22 ໜ້າ |
+| `demo/demo_ref_pedri.jpg` | ຮູບອ້າງອິງ Pedri | [File:Pedri Argentina v Spain 19 July 2026-197.jpg](https://commons.wikimedia.org/wiki/File:Pedri_Argentina_v_Spain_19_July_2026-197.jpg) | CC BY-SA 4.0 | 1 ໜ້າ |
+| `demo/demo_ref_nico_williams.jpg` | ຮູບອ້າງອິງ Nico Williams | [File:Nico Williams France v Spain 7.24.26-030.jpg](https://commons.wikimedia.org/wiki/File:Nico_Williams_France_v_Spain_7.24.26-030.jpg) | CC BY-SA 4.0 | 1 ໜ້າ |
+| `demo/demo_ref_dani_olmo.jpg` | ຮູບອ້າງອິງ Dani Olmo | [File:Dani Olmo Argentina v Spain 19 July 2026-179.jpg](https://commons.wikimedia.org/wiki/File:Dani_Olmo_Argentina_v_Spain_19_July_2026-179.jpg) | CC BY-SA 4.0 | 1 ໜ້າ |
+| `demo/demo_ref_rodri.jpg` | ຮູບອ້າງອິງ Rodri | [File:Rodri Argentina v Spain 19 July 2026-163.jpg](https://commons.wikimedia.org/wiki/File:Rodri_Argentina_v_Spain_19_July_2026-163.jpg) | CC BY-SA 4.0 | 1 ໜ້າ |
+| `demo/demo_ref_lamine_yamal.jpg` | ຮູບອ້າງອິງ Lamine Yamal | [File:Lamine Yamal Argentina v Spain 19 July 2026-167.jpg](https://commons.wikimedia.org/wiki/File:Lamine_Yamal_Argentina_v_Spain_19_July_2026-167.jpg) | CC BY-SA 4.0 | 1 ໜ້າ |
+
+ຜົນທີ່ຄາດວ່າຈະເຫັນ (ຄັງຮູບ 5 ຄົນ, ຂີດຈຳກັດ 0.40):
+
+- `demo_spain_team_2026.jpg` — 26 ໜ້າ; ຮູ້ຈັກ 4: Pedri 0.571, Nico Williams 0.537,
+  Dani Olmo 0.453, Lamine Yamal 0.417; 22 ໜ້າເປັນ "ບໍ່ຮູ້ຈັກ".
+- `demo_spain_team_2026_trophy.jpg` — 22 ໜ້າ; ຮູ້ຈັກ 4: Pedri 0.543, Dani Olmo 0.542,
+  Rodri 0.539, Lamine Yamal 0.504; Nico Williams ບໍ່ປາກົດໃນຮູບນີ້.
+- ທັງສອງຮູບຮ່ວມກັນກວມທັງ 5 ຄົນທີ່ລົງທະບຽນ.
+
+ຜົນຂອງວິດີໂອ ແລະ ຮູບອື່ນ (ຄັງຮູບ 3 ຄົນ, ຂີດຈຳກັດ 0.40):
+
+- `demo_obama_connected_20s.webm` — Obama 7/20 frame (0.709); ຄົນອື່ນ 14/20 ເປັນ
+  "ບໍ່ຮູ້ຈັກ" (ສູງສຸດ 0.381); ໃຊ້ເວລາ ~12 s.
+- `demo_merkel_renzi_20s.webm` — Merkel 9/20 frame (0.583); Renzi ແລະ ຄົນອື່ນ
+  20/20 ເປັນ "ບໍ່ຮູ້ຈັກ" (ສູງສຸດ 0.397); ໃຊ້ເວລາ ~12 s.
+- `demo_group_biden_merkel_handshake.jpg` — ຮູ້ຈັກທັງສອງ: Biden 0.696, Merkel 0.739.
+- `demo_group_biden_merkel.jpg` — Merkel 0.638; Biden ຢູ່ຂ້າງ (profile) ແລະ ຄົນທີສາມ
+  ເປັນ "ບໍ່ຮູ້ຈັກ" — ຕົວຢ່າງຂອງລະບົບປິດຊຸດ.
+
 ## ກົດ
 
-- ທຸກຮູບທີ່ເພີ່ມຕ້ອງບັນທຶກ URL ແຫຼ່ງທີ່ມາ ແລະ ອາະສິດໄວ້ນີ້.
+- ທຸກຮູບ ຫຼື ວິດີໂອທີ່ເພີ່ມຕ້ອງບັນທຶກ URL ແຫຼ່ງທີ່ມາ ແລະ ອາະສິດໄວ້ນີ້.
+- ໄຟລ໌ທີ່ຕັດ ຫຼື ແປງຈາກຕົ້ນສະບັບຕ້ອງຖືກໝາຍ **derived** ພ້ອມອະທິບາຍການຕັດ/ແປງ.
 - ຫ້າມ commit ຮູບໃດໆເຂົ້າ Git.
 - ຮູບຂອງຄົນຈິງໃຊ້ສະເພາະການທົດສອບໂມເດລ, ບໍ່ເຄີຍໃຊ້ສຳລັບ training.
