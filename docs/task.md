@@ -269,6 +269,32 @@
 
 ---
 
+## ໄລຍະທີ 11 — ການວິເຄາະວິດີໂອ (ວຽກຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ໄລຍະນີ້ຖືກເພີ່ມຫຼັງ MVP ສຳເລັດ (2026-12-11). ຜົນອອກເປັນສະຫຼຸບຕໍ່ບຸກຄົນເທົ່ານັ້ນ — ບໍ່ມີກອບເທິງວິດີໂອ, ບໍ່ມີ tracking, ບໍ່ສົ່ງອອກວິດີໂອທີ່ຕິດປ້າຍ, ບໍ່ຈັດການສຽງ.
+
+- [x] **T-070** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບສຳລັບວິດີໂອ: FR-019 (ອັບໂຫຼດວິດີໂອ ≤ 30 s), FR-020 (ການສຸ່ມຕົວຢ່າງ 1 fps ແລະ ການຈັບຄູ່), FR-021 (ສະຫຼຸບຕໍ່ບຸກຄົນ), NFR-013 (ເວລາຕອບສະໜອງ), E-18..E-22 (ຍາວເກີນ, ໂຄເດັກບໍ່ຮອງຮັບ, ບໍ່ມີໜ້າ, ສຽງ, ບຸກຄົນຖືກລຶບ), AD-14, AD-15; ອັບເດດ `architecture.md` §3, §4, §5.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງກັນ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-11): `requirements.md` — §2.5 (FR-019..FR-021), NFR-013, A-11, E-18..E-22, US-014 ແລະ §6.4; `architecture.md` — ຂະບວນການ §1.2.1, AD-14/AD-15, ອົງປະກອບ, ໂຄງສ້າງໂຟນເດີ, API #16–#19, ຮູບຮ່າງຄຳຕອບ, ER ແລະ ຕາຕະລາງ `video_analyses`/`video_people`, storage, ຄວາມສ່ຽງ. ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-071** ບໍລິການ decode ແລະ ສຸ່ມຕົວຢ່າງວິດີໂອ: OpenCV (`opencv-python-headless`, ຕ້ອງອະນຸມັດ), ກວດຄວາມຍາວ ≤ 30 s ແລະ ປະເພດ, ສຸ່ມ 1 fps (`VISAGE_VIDEO_SAMPLE_FPS`), ຂີດຈຳກັດ `VISAGE_MAX_VIDEO_MB`, ບັນທຶກວິດີໂອ ແລະ crop; ອັບເດດ `.env.example`. [FR-019, FR-020, NFR-006]
+  ສຳເລັດເມື່ອ: ກໍລະນີຮັບ/ປະຕິເສດ, ຈຳນວນ frame ທີ່ສຸ່ມ ແລະ ເສັ້ນທາງ storage ຖືກທົດສອບດ້ວຍຄລິບທີ່ສ້າງໃນ test.
+  ສຳເລັດ (2026-12-11): ຕິດຕັ້ງ `opencv-python-headless` 4.14.0.94 (`pip check` ສະອາດ) ແລະ ເພີ່ມໃນ `requirements.txt`; `services/video_service.py` — `probe_video()` (fps/ຂະໜາດ/ຈຳນວນ frame/ຄວາມຍາວ, ປະຕິເສດ > 30 s ດ້ວຍ `VIDEO_TOO_LONG` ແລະ ໄຟລ໌ຖອດບໍ່ໄດ້ດ້ວຍ `UNSUPPORTED_MEDIA`), `iter_sample_frames()` (1 fps, RGB, ດ້ານຍາວ ≤1600 px), `check_video_size()`; `StorageService.save_video/save_video_poster/save_video_crop` (`videos/`, `thumbs/va_`, `thumbs/v_`); config ແລະ `.env.example` ມີ `VISAGE_MAX_VIDEO_MB`, `VISAGE_MAX_VIDEO_SECONDS`, `VISAGE_VIDEO_SAMPLE_FPS`; `VideoTooLongError` ເພີ່ມໃນ errors. ການທົດສອບໃໝ່ 13 ອັນ (ຄລິບ mp4v ສ້າງໃນ test) — ທັງໝົດ 152 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-072** ຕາຕະລາງ `video_analyses`/`video_people` ແລະ API: `POST /video-analyses`, `GET /{id}`, `GET` (ແບ່ງໜ້າ), `DELETE`; ໃຊ້ `GalleryIndex` ແລະຂີດຈຳກັດຄືນ; ລວມຄະແນນຕໍ່ບຸກຄົນ (frames_seen, best_similarity, ໄລຍະເວລາ); ຂໍ້ຜິດພາດ 422 `VIDEO_TOO_LONG`, 415 `UNSUPPORTED_MEDIA`. [FR-020, FR-021, NFR-011]
+  ສຳເລັດເມື່ອ: ການທົດສອບດ້ວຍເຄື່ອງຈັກປອມຜ່ານ; ບໍ່ມີແຖວຕໍ່ frame; ຄັງຮູບ ແລະ ຂີດຈຳກັດຖືກໃຊ້ຄືນ.
+  ສຳເລັດ (2026-12-11): `models/video.py` (`VideoAnalysis`, `VideoPerson` ພ້ອມ FK cascade/SET NULL, ລົງທະບຽນໃນ `models/__init__.py`); `schemas/video.py`; `services/video_analysis_service.py` — ກວດຂະໜາດ/ຄວາມຍາວ, ສຸ່ມ frame, ກວດ + ຈັບຄູ່ຕໍ່ frame, ລວມຕໍ່ບຸກຄົນ (frames_seen, best_similarity, first/last_seen_ms, crop), ກຸ່ມ Unknown ໜຶ່ງແຖວ, ບັນທຶກ video/poster/crops + ແຖວໃນທຸລະກຳດຽວພ້ອມ cleanup; `api/v1/videos.py` (`POST`/`GET list`/`GET id`/`DELETE`) ເຊື່ອມໃນ router. 9 ການທົດສອບໃໝ່ (`tests/api/test_videos.py`: ສະຫຼຸບບຸກຄົນ, list/detail, ຄັງຫວ່າງ, 0 ໜ້າ, ຍາວເກີນ, ໃຫຍ່ເກີນ, ຖອດບໍ່ໄດ້, ລຶບ, ລຶບບຸກຄົນ → person null); ທັງໝົດ 161 ຜ່ານ; ruff ສະອາດ.
+- [x] **T-073** ໜ້າ UI ວິດີໂອ: type + api module + store; route `/video` ແລະ nav "ວິດີໂອ"; ອັບໂຫຼດ (ກວດປະເພດ/ຂະໜາດຝັ່ງ client) → ສະຖານະ loading → ເຄື່ອງຫຼິ້ນ HTML5 + ລາຍການບຸກຄົນ (ຊື່, frames seen, ຄະແນນດີທີ່ສຸດ, ໄລຍະເວລາ, ຮູບ crop, Unknown). [FR-021, NFR-007]
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-11): `types/video.ts` (barrel export), `api/videos.ts`, `stores/videos.ts`; `components/VideoUploader.vue` (MP4/WebM/MOV, ຂີດຈຳກັດ 100 MB, drag-drop, loading, ຂໍ້ຜິດພາດຈາກ API); `views/VideoView.vue` (ເຄື່ອງຫຼິ້ນ `<video>`, ລາຍການບຸກຄົນ ຊື່/`frames_seen`/ຄະແນນ/ໄລຍະເວລາ/crop, ກຸ່ມ "ບໍ່ຮູ້ຈັກ", ສະຖານະບໍ່ພົບໜ້າ, ລາຍການວິດີໂອກ່ອນໜ້າ); route `/video` ແລະ nav "ວິດີໂອ" (ລຳດັບທີ 3); `http.ts` ເພີ່ມ `VIDEO_TOO_LONG` ແລະ ປັບຂໍ້ຄວາມ `UNSUPPORTED_MEDIA` ໃຫ້ທົ່ວໄປ. 7 ການທົດສອບໃໝ່ (App route, uploader 3, view 3); 93 ການທົດສອບ frontend ຜ່ານ; lint ແລະ build ສະອາດ.
+- [x] **T-074** ກວດດ້ວຍໂມເດລຈິງ ແລະ ບັນທຶກຫຼັກຖານ: `backend/scripts/t074_video_check.py` ສ້າງຄລິບ ~10 s ຈາກຮູບໃນ `eval/data/` (ບໍ່ຕ້ອງອາະສິດໃໝ່), ລັນ `buffalo_s` ຈິງ, ບັນທຶກບຸກຄົນ/ຄະແນນ/ເວລາ → `eval/results/t074_video_check.txt`; ພາກ README ແລະ ຂໍ້ຈຳກັດ. [NFR-001, NFR-013]
+  ສຳເລັດເມື່ອ: ຜົນກົງກັບຕົວຕົນທີ່ຮູ້ຈັກ, ຫຼັກຖານຖືກບັນທຶກ ແລະ ການທົບທວນໄລຍະທີ 11 ສຳເລັດ.
+  ສຳເລັດ (2026-12-11): ຄລິບ 9 s (960×720, 10 fps; Obama 3 s, Biden 3 s, Trump 3 s) ສ້າງຈາກ `eval/data/`; ລົງທະບຽນ 3 ຄົນ × 3 ຮູບ ຜ່ານ API ແລະ ວິເຄາະດ້ວຍ `buffalo_s` ຈິງ → `eval/results/t074_video_check.txt`: 9 frame; Obama 3/9 (0.5675), Biden 3/9 (0.4322), Unknown 3/9 (0.1505); ບໍ່ມີ false match ກັບ Merkel; inference 1188 ms, wall 1721 ms; ທັງ 6 ການກວດ PASS. README ເພີ່ມພາກ ວິດີໂອ, ຕົວແປ config ແລະ ຂໍ້ຈຳກັດ.
+
+**ການທົບທວນໄລຍະທີ 11 (2026-12-11): PASS.** T-070..T-074 ສຳເລັດ: ອັບໂຫຼດ, ສຸ່ມ 1 fps, ວິເຄາະ, ສະຫຼຸບຕໍ່ບຸກຄົນ ແລະ ລຶບວິດີໂອ ໄດ້ຕາມ FR-019..FR-021; NFR-013 ຜ່ານ (9 frame 1.7 s ໃນການທົດສອບຈິງ). ກວດຄືນ: 161 ການທົດສອບ backend + ruff, 93 ການທົດສອບ frontend + lint/build. ຂໍ້ຈຳກັດ: 1 fps ອາດພາດການປາກົດຕົວສັ້ນ; ບໍ່ມີກອບ/tracking ເທິງວິດີໂອ; ສຽງຖືກລະເວັ້ນ; ວິດີໂອ ≤ 30 s ແລະ ≤ 100 MB. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 11:** ອັບໂຫຼດວິດີໂອ ≤30 s ແລ້ວໄດ້ລາຍຊື່ບຸກຄົນທີ່ຮູ້ຈັກພ້ອມຈຳນວນ frame ແລະ ໄລຍະເວລາ; ການຈັບຄູ່ໃຊ້ຄັງຮູບ ແລະ ຂີດຈຳກັດດຽວກັນ; ບໍ່ມີກອບ/tracking/ວິດີໂອຕິດປ້າຍ.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -287,13 +313,15 @@
 | FR-015, FR-016 | T-033, T-056, T-057 |
 | FR-017 | T-034, T-057 |
 | FR-018 | T-038, T-058 |
+| FR-019, FR-020, FR-021 | T-071, T-072, T-073, T-074 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |
 | NFR-005 | T-005, T-044, T-067 |
-| NFR-006 | T-016, T-019, T-063 |
+| NFR-006 | T-016, T-019, T-063, T-071 |
 | NFR-007 | T-051, T-065 |
 | NFR-008 | T-005, T-067 |
 | NFR-009 | T-018, T-020 |
 | NFR-010 | T-017, T-032, T-064 |
-| NFR-011, NFR-012 | T-011, T-029, T-035 |
+| NFR-011, NFR-012 | T-011, T-029, T-035, T-072 |
+| NFR-013 | T-071, T-074 |

@@ -67,6 +67,8 @@ def test_all_tables_are_created(db):
         "analyses",
         "faces",
         "settings",
+        "video_analyses",
+        "video_people",
     } <= tables
 
 

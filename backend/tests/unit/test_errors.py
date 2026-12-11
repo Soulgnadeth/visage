@@ -16,6 +16,7 @@ from app.core.errors import (
     NoFaceError,
     NotFoundError,
     UnsupportedMediaError,
+    VideoTooLongError,
     register_exception_handlers,
 )
 
@@ -29,6 +30,7 @@ API_ERRORS = [
     (NoFaceError, 422, "NO_FACE"),
     (MultipleFacesError, 422, "MULTIPLE_FACES"),
     (ImageTooLargePixelsError, 422, "IMAGE_TOO_LARGE_PIXELS"),
+    (VideoTooLongError, 422, "VIDEO_TOO_LONG"),
     (ModelNotReadyError, 503, "MODEL_NOT_READY"),
     (ApiError, 500, "INTERNAL_ERROR"),
 ]

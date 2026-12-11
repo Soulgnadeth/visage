@@ -46,6 +46,23 @@ def test_thumbnails_use_the_layout_prefixes(storage):
     assert storage.save_reference_thumbnail(make_image()).startswith("thumbs/r_")
 
 
+def test_videos_are_stored_unchanged_under_videos(storage):
+    relative = storage.save_video(b"fake-mp4-bytes", ".mp4")
+
+    assert relative.startswith("videos/")
+    assert relative.endswith(".mp4")
+    assert (storage.root / relative).read_bytes() == b"fake-mp4-bytes"
+
+
+def test_unknown_video_suffix_falls_back_to_mp4(storage):
+    assert storage.save_video(b"x", ".exe").endswith(".mp4")
+
+
+def test_video_thumbnails_use_their_prefixes(storage):
+    assert storage.save_video_poster(make_image()).startswith("thumbs/va_")
+    assert storage.save_video_crop(make_image()).startswith("thumbs/v_")
+
+
 def test_url_for_builds_media_url(storage):
     assert storage.url_for("uploads/x.jpg") == "/media/uploads/x.jpg"
 

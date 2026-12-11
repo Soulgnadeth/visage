@@ -58,6 +58,7 @@ const PATHS = [
   '/',
   '/about',
   '/analyze',
+  '/video',
   '/people',
   '/people/7',
   '/history',
@@ -77,6 +78,9 @@ describe('app layout', () => {
           }
           if (url.startsWith('/api/v1/persons')) {
             return respond({ items: [], total: 0, page: 1, page_size: 20 })
+          }
+          if (url.startsWith('/api/v1/video-analyses')) {
+            return respond({ items: [], total: 0, page: 1, page_size: 10 })
           }
           if (/^\/api\/v1\/analyses\/\d+$/.test(url)) {
             return respond(analysis)
@@ -107,7 +111,7 @@ describe('app layout', () => {
       await flushPromises()
 
       expect(wrapper.find('h1').exists()).toBe(true)
-      expect(wrapper.findAll('nav a')).toHaveLength(6)
+      expect(wrapper.findAll('nav a')).toHaveLength(7)
       expect(wrapper.text()).toContain('ເພື່ອການສຶກສາເທົ່ານັ້ນ.')
       expect(wrapper.text()).toContain('ບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ')
     })

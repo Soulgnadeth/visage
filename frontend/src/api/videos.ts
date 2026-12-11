@@ -1,0 +1,33 @@
+import type { Page, VideoAnalysis, VideoAnalysisSummary } from '../types'
+import { http } from './http'
+
+export interface ListVideosParams {
+  page?: number
+  page_size?: number
+}
+
+export function analyzeVideo(file: File): Promise<VideoAnalysis> {
+  const form = new FormData()
+  form.append('video', file, file.name)
+  return http.postForm<VideoAnalysis>('/api/v1/video-analyses', form)
+}
+
+export function listVideoAnalyses(
+  params: ListVideosParams = {},
+): Promise<Page<VideoAnalysisSummary>> {
+  const search = new URLSearchParams()
+  if (params.page) search.set('page', String(params.page))
+  if (params.page_size) search.set('page_size', String(params.page_size))
+  const queryString = search.toString()
+  return http.get<Page<VideoAnalysisSummary>>(
+    `/api/v1/video-analyses${queryString ? `?${queryString}` : ''}`,
+  )
+}
+
+export function getVideoAnalysis(id: number): Promise<VideoAnalysis> {
+  return http.get<VideoAnalysis>(`/api/v1/video-analyses/${id}`)
+}
+
+export function deleteVideoAnalysis(id: number): Promise<void> {
+  return http.delete<void>(`/api/v1/video-analyses/${id}`)
+}

@@ -13,6 +13,8 @@ from PIL import Image
 
 from app.core.config import BACKEND_DIR, settings
 
+VIDEO_SUFFIXES = {".mp4", ".webm", ".mov"}
+
 
 class StorageService:
     """Save, delete and address image files under the storage folder."""
@@ -38,6 +40,30 @@ class StorageService:
 
     def save_reference_thumbnail(self, image: Image.Image) -> str:
         return self._save_jpeg(image, f"thumbs/r_{uuid.uuid4().hex}.jpg")
+
+    def save_video(self, data: bytes, suffix: str = ".mp4") -> str:
+        """Store the uploaded video unchanged (Phase 11; AD-15)."""
+        if suffix.lower() not in VIDEO_SUFFIXES:
+            suffix = ".mp4"
+        return self._save_bytes(
+            data, f"videos/{uuid.uuid4().hex}{suffix.lower()}"
+        )
+
+    def save_video_poster(self, image: Image.Image) -> str:
+        return self._save_jpeg(image, f"thumbs/va_{uuid.uuid4().hex}.jpg")
+
+    def save_video_crop(self, image: Image.Image) -> str:
+        return self._save_jpeg(image, f"thumbs/v_{uuid.uuid4().hex}.jpg")
+
+    def _save_bytes(self, data: bytes, relative_path: str) -> str:
+        target = self._absolute(relative_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            target.write_bytes(data)
+        except OSError:
+            target.unlink(missing_ok=True)
+            raise
+        return relative_path
 
     def _save_jpeg(
         self, image: Image.Image, relative_path: str, quality: int = 90

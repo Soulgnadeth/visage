@@ -1,0 +1,26 @@
+Phase 11 video end-to-end run with the real model (T-074)
+Date: 2026-12-11; model: buffalo_s; model_ready=True
+Clip: 9 s, 10 fps, 960x720 (slideshow of eval/data images)
+   0.0- 3.0 s: test_obama_dnc.jpg [Barack Obama]
+   3.0- 6.0 s: test_biden_glasses.jpg [Joe Biden]
+   6.0- 9.0 s: test_trump.jpg [__unknown__]
+
+Enrolled 'Barack Obama' (id=1): references accepted=3 rejected=0
+Enrolled 'Joe Biden' (id=2): references accepted=3 rejected=0
+Enrolled 'Angela Merkel' (id=3): references accepted=3 rejected=0
+
+Video analysis id=1 duration_ms=9000 sampled_fps=1 frames=9 threshold=0.4 inference_ms=1188
+Wall clock end-to-end: 1721 ms (1188 ms inside the engine loop)
+
+People detected:
+  Barack Obama: frames=3/9 best=0.5675 time=0.0-2.0 s
+  Joe Biden: frames=3/9 best=0.4322 time=3.0-5.0 s
+  Unknown: frames=3/9 best=0.1505 time=6.0-8.0 s
+
+Checks:
+  [PASS] Obama recognized in at least 2 sampled frames
+  [PASS] Biden recognized (sunglasses segment)
+  [PASS] Unenrolled faces form the Unknown group
+  [PASS] No false match to Merkel
+  [PASS] NFR-013: analysis within 30 s
+  [PASS] Media URLs load

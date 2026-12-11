@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("storage")
     max_upload_mb: int = 10
     max_faces: int = 50
+    max_video_mb: int = 100
+    max_video_seconds: int = 30
+    video_sample_fps: int = 1
     model_name: str = "buffalo_s"
     cors_origin: str = "http://localhost:5173"
 

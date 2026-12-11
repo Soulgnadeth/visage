@@ -86,6 +86,12 @@ class ImageTooLargePixelsError(ApiError):
     default_message = "ຂະໜາດຮູບເກີນຂີດຈຳກັດພິກເຊລ."
 
 
+class VideoTooLongError(ApiError):
+    status_code = 422
+    code = "VIDEO_TOO_LONG"
+    default_message = "ວິດີໂອຍາວເກີນຂີດຈຳກັດ."
+
+
 class ModelNotReadyError(ApiError):
     status_code = 503
     code = "MODEL_NOT_READY"

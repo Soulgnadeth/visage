@@ -76,6 +76,16 @@ SIL Open Font License 1.1 (`frontend/public/fonts/noto-serif-lao/OFL.txt` ແລ
 ຖືກເຮັດໃຫ້ໃໝ່ເມື່ອບຸກຄົນ ຫຼື ຮູບອ້າງອິງປ່ຽນ; ຫາກໃຊ້ຫຼາຍ worker ແຕ່ລະ worker
 ຈະມີແຄຊຂອງຕົນເອງ ແລະ ອາດສົ່ງຜົນຈັບຄູ່ທີ່ເກົ່າ. ຫ້າມໃຊ້ `--workers`.
 
+## ວິດີໂອ
+
+ໜ້າ **ວິດີໂອ** (`/video`) ຮັບ MP4, WebM ຫຼື MOV ຄວາມຍາວ **≤ 30 ວິນາທີ** ແລະ
+ຂະໜາດ ≤ 100 MB. ລະບົບສຸ່ມ frame ທຸກໆ **1 ວິນາທີ**, ກວດຫາ ແລະ ຈັບຄູ່ແຕ່ລະ
+frame ກັບຄັງຮູບ, ແລ້ວສະຫຼຸບຕໍ່ບຸກຄົນ (ຈຳນວນ frame ທີ່ເຫັນ, ຄະແນນສູງສຸດ ແລະ
+ໄລຍະເວລາ). ວິດີໂອ 9 ວິນາທີ (9 frame) ໃຊ້ເວລາ ~1.7 ວິນາທີ ໃນການທົດສອບຈິງ;
+ວິດີໂອ 30 ວິນາທີ ຈະຊ້າກວ່ານັ້ນຕາມຄວາມລະອຽດ ແລະ ຈຳນວນໜ້າ. ຜົນເປັນ
+**ສະຫຼຸບ** — ບໍ່ມີກອບເທິງວິດີໂອ ແລະ ບໍ່ມີວິດີໂອທີ່ຕິດປ້າຍ; ສຽງຖືກລະເວັ້ນ
+(ເກັບໄຟລ໌ເດີມໄວ້ຫຼິ້ນ). ຫຼັກຖານ: `eval/results/t074_video_check.txt`.
+
 ## ການຕັ້ງຄ່າ
 
 ຕົວແປສະພາບແວດລ້ອມ (prefix `VISAGE_`, ໂຫຼດຈາກ `backend/.env`):
@@ -86,6 +96,9 @@ SIL Open Font License 1.1 (`frontend/public/fonts/noto-serif-lao/OFL.txt` ແລ
 | `VISAGE_STORAGE_DIR` | `storage` | ໄຟລ໌ຮູບ (ອ້າງອີງຈາກ `backend/`) |
 | `VISAGE_MAX_UPLOAD_MB` | `10` | ຂີດຈຳກັດຂະໜາດການອັບໂຫຼດ |
 | `VISAGE_MAX_FACES` | `50` | ຈຳນວນໜ້າທີ່ບັນທຶກຕໍ່ການວິເຄາະ (ສ່ວນທີ່ເຫຼືອຖືກລາຍງານວ່າຂ້າມໄປ) |
+| `VISAGE_MAX_VIDEO_MB` | `100` | ຂີດຈຳກັດຂະໜາດວິດີໂອ (MB) |
+| `VISAGE_MAX_VIDEO_SECONDS` | `30` | ຄວາມຍາວວິດີໂອສູງສຸດ (ວິນາທີ) |
+| `VISAGE_VIDEO_SAMPLE_FPS` | `1` | ຈຳນວນ frame ທີ່ວິເຄາະຕໍ່ວິນາທີ |
 | `VISAGE_MODEL_NAME` | `buffalo_s` | ຊຸດໂມເດລ InsightFace |
 | `VISAGE_CORS_ORIGIN` | `http://localhost:5173` | origin ຂອງ frontend ທີ່ອະນຸຍາດ |
 
@@ -96,8 +109,8 @@ SIL Open Font License 1.1 (`frontend/public/fonts/noto-serif-lao/OFL.txt` ແລ
 ## ການທົດສອບ
 
 ```bash
-cd backend && pytest            # 139 backend tests (fake face engine)
-cd frontend && npm test         # 76 component/unit tests
+cd backend && pytest            # 161 backend tests (fake face engine)
+cd frontend && npm test         # 93 component/unit tests
 cd frontend && npx playwright install chromium firefox
 cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 ```
@@ -115,6 +128,9 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 - `eval/results/t061_threshold_choice.txt` — ເຫດຜົນທີ່ຄ່າເລີ່ມຕົ້ນເປັນ **0.40**.
 - `eval/results/t062_performance.txt` — ຮູບ 12 MP ທີ່ມີ 1/5/20 ໜ້າ:
   ຄ່າມັດທະຍົມ end-to-end 0.87 / 0.78 / 1.30 ວິນາທີ (ຕ່ຳກວ່າ 10 ວິນາທີຫຼາຍ).
+- `eval/results/t074_video_check.txt` — ວິດີໂອ 9 ວິນາທີ (3 ຕົວຕົນ): Obama
+  ເຫັນ 3/9 frame (ຄະແນນ 0.5675), Biden 3/9 (0.4322), ຄົນບໍ່ລົງທະບຽນ 3/9 ເປັນ
+  "ບໍ່ຮູ້ຈັກ"; ບໍ່ມີການຈັບຄູ່ຜິດກັບ Merkel; ການວິເຄາະ 1.7 ວິນາທີ.
 - `backend/scripts/evaluate.py` — ຄິດໄລ່ຄ່າ metric ຄືນ;
   `eval/README.md` ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດຂອງທຸກຮູບ.
 
@@ -139,6 +155,12 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 - **ບັນທຶກໄດ້ສູງສຸດ 50 ໜ້າ** ຕໍ່ການວິເຄາະ; UI ຈະລາຍງານຈຳນວນທີ່ຖືກຂ້າມ (E-02).
 - **ການອັບໂຫຼດຮູບອ້າງອິງ** ຖືກກວດສອບດ້ວຍການ decode ແລະ ຂີດຈຳກັດ 50 MP ແຕ່
   ບໍ່ມີຂີດຈຳກັດຂະໜາດເປັນ MB (ການອັບໂຫຼດຮູບວິເຄາະມີ).
+- **ວິດີໂອຖືກສຸ່ມ 1 frame/ວິນາທີ** — ການປາກົດຕົວສັ້ນໆ ຫຼື ການເຄື່ອນໄຫວໄວ
+  ອາດຖືກພາດ; ວິດີໂອຍາວ > 30 s ຖືກປະຕິເສດ (E-18, E-20, A-11).
+- **ຜົນວິດີໂອເປັນສະຫຼຸບ** — ບໍ່ມີກອບ/tracking ເທິງວິດີໂອ, ບໍ່ມີການສົ່ງອອກວິດີໂອ
+  ທີ່ຕິດປ້າຍ; ສຽງບໍ່ຖືກຈັດການ ແລະ ໄຟລ໌ເດີມຖືກເກັບໄວ້ຫຼິ້ນ (E-21).
+- **ວິດີໂອ ≤ 30 s ແລະ ≤ 100 MB** — ຄຳຮ້ອງຂໍເປັນ synchronous; ວິດີໂອຍາວກວ່າ
+  ຫຼື ໃຫຍ່ກວ່າຖືກປະຕິເສດພ້ອມຂໍ້ຄວາມ (NFR-013).
 - **Localhost, ຜູ້ໃຊ້ດຽວ, ບໍ່ມີການພິສູດຕົວຕົນ** — ຫ້າມເປີດເຊີບເວີອອກສູ່
   ເຄືອຂ່າຍ (NFR-006).
 - **ການພົດພາ:** Windows, macOS ແລະ Linux ທີ່ມີ Python 3.11+ ແລະ Node 20+;
