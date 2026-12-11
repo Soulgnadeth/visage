@@ -34,6 +34,7 @@ const galleryCount = ref<number | null>(null)
 const openingId = ref<number | null>(null)
 const showDelete = ref(false)
 const deleting = ref(false)
+const showBoxes = ref(false)
 
 const activeFaceId = computed(() => hoveredId.value ?? selectedId.value)
 const galleryEmpty = computed(() => galleryCount.value === 0)
@@ -177,6 +178,11 @@ onMounted(() => {
       />
 
       <template v-else>
+        <label class="boxes-toggle">
+          <input v-model="showBoxes" type="checkbox" />
+          ສະແດງກອບທັງໝົດ
+        </label>
+
         <p v-if="galleryEmpty" class="gallery-hint">
           ທຸກໜ້າເປັນ “ບໍ່ຮູ້ຈັກ”.
           <RouterLink to="/people">ເພີ່ມບຸກຄົນໃນຄັງຮູບ</RouterLink>
@@ -191,6 +197,7 @@ onMounted(() => {
             :faces="analysis.faces"
             :alt="analysis.original_filename"
             :active-face-id="activeFaceId"
+            :show-all="showBoxes"
             @hover="hoveredId = $event"
             @select="selectedId = $event"
           />
@@ -305,6 +312,16 @@ onMounted(() => {
 .gallery-hint a {
   color: #92400e;
   font-weight: 600;
+}
+
+.boxes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+  color: #334155;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 
 .result {

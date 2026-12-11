@@ -26,6 +26,7 @@ function mountOverlay(
   width = 1000,
   height = 500,
   activeFaceId: number | null = null,
+  showAll = false,
 ) {
   return mount(FaceOverlay, {
     props: {
@@ -35,12 +36,13 @@ function mountOverlay(
       faces,
       alt: 'Group photo',
       activeFaceId,
+      showAll,
     },
   })
 }
 
 describe('FaceOverlay', () => {
-  it('shows the image and one box per face', () => {
+  it('shows the image and one hidden box per face', () => {
     const wrapper = mountOverlay([matched, unknown])
 
     expect(wrapper.find('img').attributes('src')).toBe(
@@ -53,6 +55,8 @@ describe('FaceOverlay', () => {
     expect(rects[0]?.attributes('y')).toBe('50')
     expect(rects[0]?.attributes('width')).toBe('200')
     expect(rects[0]?.attributes('height')).toBe('100')
+    expect(rects[0]?.classes()).not.toContain('visible')
+    expect(wrapper.findAll('.label')).toHaveLength(0)
   })
 
   it('keeps boxes in original-image pixels so they scale with the image', () => {
@@ -64,8 +68,18 @@ describe('FaceOverlay', () => {
     expect(wrapper.find('rect').attributes('style')).toBeUndefined()
   })
 
-  it('labels matched faces with name and score, and unknown faces clearly', () => {
-    const wrapper = mountOverlay([matched, unknown])
+  it('labels only the active face by default', () => {
+    const wrapper = mountOverlay([matched, unknown], 1000, 500, 1)
+
+    const labels = wrapper.findAll('.label')
+    expect(labels).toHaveLength(1)
+    expect(labels[0]?.text()).toBe('Ada Lovelace · 73%')
+    expect(wrapper.findAll('.box')[0]?.classes()).toContain('visible')
+    expect(wrapper.findAll('.box')[1]?.classes()).not.toContain('visible')
+  })
+
+  it('shows every box and label when showAll is on', () => {
+    const wrapper = mountOverlay([matched, unknown], 1000, 500, null, true)
 
     const labels = wrapper.findAll('.label')
     expect(labels).toHaveLength(2)
@@ -73,6 +87,7 @@ describe('FaceOverlay', () => {
     expect(labels[1]?.text()).toBe('ບໍ່ຮູ້ຈັກ')
     expect(labels[1]?.classes()).toContain('unknown')
     expect(wrapper.findAll('.box')[1]?.classes()).toContain('unknown')
+    expect(wrapper.findAll('.box')[1]?.classes()).toContain('visible')
   })
 
   it('renders no boxes without faces', () => {
@@ -100,6 +115,10 @@ describe('FaceOverlay', () => {
     const boxes = wrapper.findAll('rect')
     expect(boxes[0]?.classes()).not.toContain('active')
     expect(boxes[1]?.classes()).toContain('active')
-    expect(wrapper.findAll('.label')[1]?.classes()).toContain('active')
+    expect(boxes[1]?.classes()).toContain('visible')
+    const labels = wrapper.findAll('.label')
+    expect(labels).toHaveLength(1)
+    expect(labels[0]?.text()).toBe('ບໍ່ຮູ້ຈັກ')
+    expect(labels[0]?.classes()).toContain('active')
   })
 })

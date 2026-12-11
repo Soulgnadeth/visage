@@ -84,6 +84,8 @@ describe('AnalysisDetailView', () => {
       '/media/analyses/a.jpg',
     )
     expect(wrapper.findAll('rect')).toHaveLength(2)
+    expect(wrapper.text()).not.toContain('Ada Lovelace · 73%')
+    await wrapper.find('.boxes-toggle input').setValue(true)
     expect(wrapper.text()).toContain('Ada Lovelace · 73%')
     expect(wrapper.text()).toContain('ບໍ່ຮູ້ຈັກ')
     expect(wrapper.findAll('.row')).toHaveLength(2)

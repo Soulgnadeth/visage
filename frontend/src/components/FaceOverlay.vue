@@ -10,8 +10,13 @@ const props = withDefaults(
     faces: Face[]
     alt?: string
     activeFaceId?: number | null
+    showAll?: boolean
   }>(),
-  { alt: 'ຮູບທີ່ອັບໂຫຼດ', activeFaceId: null },
+  {
+    alt: 'ຮູບທີ່ອັບໂຫຼດ',
+    activeFaceId: null,
+    showAll: false,
+  },
 )
 
 const emit = defineEmits<{
@@ -30,6 +35,10 @@ function label(face: Face): string {
 
 function pct(value: number, total: number): string {
   return `${(value / total) * 100}%`
+}
+
+function visible(face: Face): boolean {
+  return props.showAll || face.id === props.activeFaceId
 }
 </script>
 
@@ -53,6 +62,7 @@ function pct(value: number, total: number): string {
         :class="{
           unknown: !face.person,
           active: face.id === activeFaceId,
+          visible: visible(face),
         }"
         vector-effect="non-scaling-stroke"
         @mouseenter="emit('hover', face.id)"
@@ -60,10 +70,10 @@ function pct(value: number, total: number): string {
         @click="emit('select', face.id)"
       />
     </svg>
-    <span
-      v-for="face in faces"
-      :key="`label-${face.id}`"
-      class="label"
+    <template v-for="face in faces" :key="`label-${face.id}`">
+      <span
+        v-if="visible(face)"
+        class="label"
       :class="{
         unknown: !face.person,
         active: face.id === activeFaceId,
@@ -78,6 +88,7 @@ function pct(value: number, total: number): string {
     >
       {{ label(face) }}
     </span>
+    </template>
   </div>
 </template>
 
@@ -104,19 +115,23 @@ function pct(value: number, total: number): string {
 }
 
 .box {
-  fill: none;
-  stroke: #2563eb;
+  fill: transparent;
+  stroke: transparent;
   stroke-width: 2;
-  pointer-events: auto;
+  pointer-events: all;
   cursor: pointer;
 }
 
-.box.unknown {
+.box.visible {
+  stroke: #2563eb;
+}
+
+.box.visible.unknown {
   stroke: #dc2626;
   stroke-dasharray: 6 3;
 }
 
-.box.active {
+.box.visible.active {
   stroke-width: 4;
 }
 

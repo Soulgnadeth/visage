@@ -196,6 +196,7 @@ test.describe('T-065 browser check', () => {
     await page.unroute('**/api/v1/analyses')
 
     await expect(page.locator('svg rect')).toHaveCount(1)
+    await page.locator('.row').first().hover()
     await expect(page.locator('.label')).toHaveText(/^ບໍ່ຮູ້ຈັກ/)
 
     const base64 = fs.readFileSync(dataFile('t007_obama_2012.jpg')).toString('base64')
@@ -277,10 +278,11 @@ test.describe('T-065 browser check', () => {
     }
 
     await expect(page.locator('svg rect')).toHaveCount(2)
-    const overlay = page.locator('.overlay')
-    await expect(overlay).toContainText('Barack Obama')
-    await expect(overlay).toContainText('Joe Biden')
-    await expect(overlay).toContainText('%')
+    await page.locator('.row', { hasText: 'Barack Obama' }).hover()
+    await expect(page.locator('.label')).toContainText('Barack Obama')
+    await expect(page.locator('.label')).toContainText('%')
+    await page.locator('.row', { hasText: 'Joe Biden' }).hover()
+    await expect(page.locator('.label')).toContainText('Joe Biden')
 
     await page.locator('.row').first().hover()
     await expect(page.locator('rect.active')).toHaveCount(1)
@@ -302,9 +304,11 @@ test.describe('T-065 browser check', () => {
 
   test('US-003 unknown identities are labelled Unknown', async ({ page }) => {
     await analyze(page, dataFile('test_trump.jpg'))
+    await page.locator('.row').first().hover()
     await expect(page.locator('.label')).toHaveText(/^ບໍ່ຮູ້ຈັກ/)
 
     await analyze(page, dataFile('test_putin.jpg'))
+    await page.locator('.row').first().hover()
     await expect(page.locator('.label')).toHaveText(/^ບໍ່ຮູ້ຈັກ/)
   })
 
@@ -328,6 +332,7 @@ test.describe('T-065 browser check', () => {
 
     await analyze(page, dataFile('test_biden_glasses.jpg'))
     await expect(page.getByText('ເພີ່ມບຸກຄົນໃນຄັງຮູບ')).toBeVisible()
+    await page.locator('.row').first().hover()
     await expect(page.locator('.label')).toHaveText(/^ບໍ່ຮູ້ຈັກ/)
 
     await enroll(request, 'Barack Obama', OBAMA)

@@ -97,6 +97,7 @@ test('demo walkthrough', async ({ page, request }, testInfo) => {
   await shot('03-person-detail.png')
 
   await analyze(page, dataFile('test_group_oval.jpg'))
+  await page.getByLabel('ສະແດງກອບທັງໝົດ').check()
   await shot('04-group-result.png')
 
   await page.locator('.row').first().hover()

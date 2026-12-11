@@ -23,6 +23,7 @@ const selectedId = ref<number | null>(null)
 const assignTargetId = ref<number | null>(null)
 const showDelete = ref(false)
 const deleting = ref(false)
+const showBoxes = ref(false)
 
 const analysisId = computed(() => Number(route.params.id))
 const activeFaceId = computed(() => hoveredId.value ?? selectedId.value)
@@ -139,6 +140,11 @@ onMounted(load)
       />
 
       <template v-else>
+        <label class="boxes-toggle">
+          <input v-model="showBoxes" type="checkbox" />
+          ສະແດງກອບທັງໝົດ
+        </label>
+
         <div class="result">
           <FaceOverlay
             :image-url="analysis.image_url"
@@ -147,6 +153,7 @@ onMounted(load)
             :faces="analysis.faces"
             :alt="analysis.original_filename"
             :active-face-id="activeFaceId"
+            :show-all="showBoxes"
             @hover="hoveredId = $event"
             @select="selectedId = $event"
           />
@@ -222,6 +229,16 @@ onMounted(load)
   background: #fffbeb;
   border: 1px solid #fcd34d;
   color: #92400e;
+}
+
+.boxes-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #334155;
+  font-size: 0.9rem;
+  cursor: pointer;
 }
 
 .result {
