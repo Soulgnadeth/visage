@@ -90,6 +90,11 @@
 | `demo/demo_merkel_renzi_20s.webm` | ວິດີໂອ: Merkel + Unknown | [File:Berlino, Matteo Renzi incontra Angela Merkel.webm](https://commons.wikimedia.org/wiki/File:Berlino,_Matteo_Renzi_incontra_Angela_Merkel.webm) | Palazzo Chigi (YouTube) | CC BY 3.0 | derived: 8–28 s |
 | `demo/demo_group_biden_merkel_handshake.jpg` | ຮູບໝູ່: Biden + Merkel | [File:Vice President Joe Biden and German Chancellor Angela Merkel shake hands (8447917246).jpg](https://commons.wikimedia.org/wiki/File:Vice_President_Joe_Biden_and_German_Chancellor_Angela_Merkel_shake_hands_(8447917246).jpg) | usbotschaftberlin (Flickr), US Department of State | ສາທາລະນະສົມບັດ | ຕົ້ນສະບັບ |
 | `demo/demo_group_biden_merkel.jpg` | ຮູບໝູ່: ປິດຊຸດ (Merkel + Unknown) | [File:President Joe Biden meets with German Chancellor Angela Merkel at the G7 Summit.jpg](https://commons.wikimedia.org/wiki/File:President_Joe_Biden_meets_with_German_Chancellor_Angela_Merkel_at_the_G7_Summit.jpg) | Adam Schultz, The White House | ສາທາລະນະສົມບັດ | ຕົ້ນສະບັບ |
+| `demo/visage-demo-walkthrough.webm` | ວິດີໂອສາທິດແອັບ (~56 s, 1280×720) | ບັນທຶກໜ້າຈໍ Visage ດ້ວຍ Playwright (`frontend/e2e/demo-video.spec.ts`) | ຜູ້ຂຽນໂຄງການ | — | derived: ສະແດງຮູບ/ຄລິບ demo ຂ້າງເທິງ; ບໍ່ມີສຽງ |
+| `demo/visage-demo-walkthrough-narrated.webm` | ວິດີໂອສາທິດ + ສຽງອະທິບາຍ (EN) | ດຽວກັນ + Windows SAPI TTS | ຜູ້ຂຽນໂຄງການ | — | derived: narration ພາສາອັງກິດ (TTS, ບໍ່ແມ່ນສຽງຄົນ), mux ດ້ວຍ PyAV; VP9 + Opus |
+| `demo/visage-demo-walkthrough-narrated.mp4` | ວິດີໂອສາທິດ + ສຽງ (EN, ສຳລັບ PowerPoint) | ດຽວກັນ | ຜູ້ຂຽນໂຄງການ | — | derived: H.264 + AAC, 55.6 s, 3.0 MB |
+| `demo/visage-demo-walkthrough-narrated-lao.webm` | ວິດີໂອສາທິດ + ສຽງອະທິບາຍລາວ | ດຽວກັນ + edge-tts (`lo-LA-ChanthavongNeural`) | ຜູ້ຂຽນໂຄງການ | — | derived: TTS ລາວ (online), VP9 + Opus, 55.6 s |
+| `demo/visage-demo-walkthrough-narrated-lao.mp4` | ວິດີໂອສາທິດ + ສຽງລາວ (ສຳລັບ PowerPoint) | ດຽວກັນ | ຜູ້ຂຽນໂຄງການ | — | derived: H.264 + AAC, 55.6 s, 3.1 MB |
 
 ### ຟຸດບອນ (ເພີ່ມ 2026-12-11)
 
