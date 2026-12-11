@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { getVideoAnalysis } from '../api/videos'
+import { deleteVideoAnalysis, getVideoAnalysis } from '../api/videos'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
 import VideoUploader from '../components/VideoUploader.vue'
+import { useToast } from '../composables/useToast'
 import { useVideosStore } from '../stores/videos'
 import type {
   VideoAnalysis,
@@ -12,8 +14,11 @@ import type {
 } from '../types'
 
 const store = useVideosStore()
+const { success, error: toastError } = useToast()
 const analysis = ref<VideoAnalysis | null>(null)
 const detailLoading = ref(false)
+const showDelete = ref(false)
+const deleting = ref(false)
 
 function onAnalyzed(result: VideoAnalysis): void {
   analysis.value = result
@@ -28,6 +33,28 @@ async function open(summary: VideoAnalysisSummary): Promise<void> {
     analysis.value = null
   } finally {
     detailLoading.value = false
+  }
+}
+
+async function confirmDelete(): Promise<void> {
+  if (!analysis.value) {
+    return
+  }
+  deleting.value = true
+  try {
+    await deleteVideoAnalysis(analysis.value.id)
+    showDelete.value = false
+    analysis.value = null
+    success('ລຶບວິດີໂອແລ້ວ.')
+    void store.load({ page: 1, page_size: 10 })
+  } catch (caught) {
+    toastError(
+      caught instanceof Error
+        ? caught.message
+        : 'ບໍ່ສາມາດລຶບວິດີໂອໄດ້.',
+    )
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -87,6 +114,14 @@ onMounted(() => {
             {{ seconds(analysis.duration_ms) }} · ວິເຄາະ
             {{ analysis.frames_analyzed }} frame · ຂີດຈຳກັດ
             {{ thresholdPercent(analysis.threshold_used) }}
+            <button
+              type="button"
+              class="delete"
+              :disabled="deleting"
+              @click="showDelete = true"
+            >
+              ລຶບວິດີໂອ
+            </button>
           </p>
 
           <EmptyState
@@ -121,6 +156,15 @@ onMounted(() => {
         </div>
       </div>
     </template>
+
+    <ConfirmDialog
+      :open="showDelete"
+      title="ລຶບວິດີໂອ?"
+      message="ລຶບວິດີໂອ, ຜົນການວິເຄາະ ແລະ ໄຟລ໌ທັງໝົດ. ບໍ່ສາມາດກູ້ຄືນໄດ້."
+      confirm-label="ລຶບ"
+      @cancel="showDelete = false"
+      @confirm="confirmDelete"
+    />
 
     <section class="history">
       <h2>ວິດີໂອກ່ອນໜ້າ</h2>
@@ -175,6 +219,24 @@ onMounted(() => {
 .summary {
   margin: 0 0 1rem;
   color: #334155;
+}
+
+.delete {
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #b91c1c;
+  border-radius: 0.4rem;
+  background: #ffffff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .people {

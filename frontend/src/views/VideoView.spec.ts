@@ -140,6 +140,38 @@ describe('VideoView', () => {
     expect(wrapper.findAll('.person')).toHaveLength(0)
   })
 
+  it('deletes the opened video after confirmation', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        calls.push(`${init?.method ?? 'GET'} ${url}`)
+        if (url === '/api/v1/video-analyses/5' && init?.method === 'DELETE') {
+          return respond(undefined, 204)
+        }
+        if (url === '/api/v1/video-analyses/5') {
+          return respond(analysis)
+        }
+        return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+
+    await wrapper.find('.item').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('video').exists()).toBe(true)
+
+    await wrapper.find('.delete').trigger('click')
+    expect(wrapper.find('.dialog').exists()).toBe(true)
+
+    await wrapper.find('.dialog .danger').trigger('click')
+    await flushPromises()
+
+    expect(calls).toContain('DELETE /api/v1/video-analyses/5')
+    expect(wrapper.find('video').exists()).toBe(false)
+  })
+
   it('opens a previous video from the list', async () => {
     vi.stubGlobal(
       'fetch',
