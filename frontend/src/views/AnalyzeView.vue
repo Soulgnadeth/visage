@@ -1,23 +1,39 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
 import { RouterLink } from 'vue-router'
+import { deleteAnalysis, getAnalysis } from '../api/analyses'
 import { listPersons } from '../api/persons'
 import AssignFaceDialog from '../components/AssignFaceDialog.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FaceList from '../components/FaceList.vue'
 import FaceOverlay from '../components/FaceOverlay.vue'
 import ImageUploader from '../components/ImageUploader.vue'
+import LoadingState from '../components/LoadingState.vue'
 import { useToast } from '../composables/useToast'
+import { useAnalysesStore } from '../stores/analyses'
 import { useSettingsStore } from '../stores/settings'
-import type { Analysis, Face } from '../types'
+import type { Analysis, AnalysisSummary, Face } from '../types'
+
+const HISTORY_PAGE_SIZE = 100
 
 const settingsStore = useSettingsStore()
-const { success } = useToast()
+const analysesStore = useAnalysesStore()
+const {
+  analyses,
+  loading: historyLoading,
+  error: historyError,
+} = storeToRefs(analysesStore)
+const { success, error: toastError } = useToast()
 const analysis = ref<Analysis | null>(null)
 const hoveredId = ref<number | null>(null)
 const selectedId = ref<number | null>(null)
 const assignTargetId = ref<number | null>(null)
 const galleryCount = ref<number | null>(null)
+const openingId = ref<number | null>(null)
+const showDelete = ref(false)
+const deleting = ref(false)
 
 const activeFaceId = computed(() => hoveredId.value ?? selectedId.value)
 const galleryEmpty = computed(() => galleryCount.value === 0)
@@ -27,11 +43,27 @@ const assignTarget = computed(
     null,
 )
 
+function formatDate(value: string): string {
+  const iso = value.endsWith('Z') ? value : `${value}Z`
+  return new Intl.DateTimeFormat('lo-LA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso))
+}
+
+function faceCount(count: number): string {
+  return `${count} ໜ້າ`
+}
+
 function onAnalyzed(result: Analysis): void {
   analysis.value = result
   hoveredId.value = null
   selectedId.value = null
   assignTargetId.value = null
+  void loadHistory()
 }
 
 function onLabeled(face: Face): void {
@@ -48,6 +80,50 @@ function onLabeled(face: Face): void {
   void loadGalleryCount()
 }
 
+async function openAnalysis(summary: AnalysisSummary): Promise<void> {
+  openingId.value = summary.id
+  try {
+    analysis.value = await getAnalysis(summary.id)
+    hoveredId.value = null
+    selectedId.value = null
+    assignTargetId.value = null
+  } catch (caught) {
+    toastError(
+      caught instanceof Error
+        ? caught.message
+        : 'ບໍ່ສາມາດໂຫຼດການວິເຄາະໄດ້.',
+    )
+  } finally {
+    openingId.value = null
+  }
+}
+
+function loadHistory(): void {
+  void analysesStore.load({ page: 1, page_size: HISTORY_PAGE_SIZE })
+}
+
+async function confirmDelete(): Promise<void> {
+  if (!analysis.value) {
+    return
+  }
+  deleting.value = true
+  try {
+    await deleteAnalysis(analysis.value.id)
+    showDelete.value = false
+    analysis.value = null
+    success('ລຶບການວິເຄາະແລ້ວ.')
+    loadHistory()
+  } catch (caught) {
+    toastError(
+      caught instanceof Error
+        ? caught.message
+        : 'ບໍ່ສາມາດລຶບການວິເຄາະໄດ້.',
+    )
+  } finally {
+    deleting.value = false
+  }
+}
+
 async function loadGalleryCount(): Promise<void> {
   try {
     const page = await listPersons({ page: 1, page_size: 1 })
@@ -62,6 +138,7 @@ onMounted(() => {
     void settingsStore.load()
   }
   void loadGalleryCount()
+  loadHistory()
 })
 </script>
 
@@ -78,6 +155,14 @@ onMounted(() => {
     <template v-if="analysis">
       <p class="summary">
         ວິເຄາະສຳເລັດ: ພົບ {{ analysis.face_count }} ໜ້າ.
+        <button
+          type="button"
+          class="delete"
+          :disabled="deleting"
+          @click="showDelete = true"
+        >
+          ລຶບການວິເຄາະ
+        </button>
       </p>
 
       <p v-if="analysis.faces_skipped > 0" class="truncated" role="status">
@@ -127,6 +212,51 @@ onMounted(() => {
       @close="assignTargetId = null"
       @labeled="onLabeled"
     />
+
+    <ConfirmDialog
+      :open="showDelete"
+      title="ລຶບການວິເຄາະ?"
+      message="ລຶບການວິເຄາະ, ໜ້າ ແລະ ໄຟລ໌ທັງໝົດ. ບໍ່ສາມາດກູ້ຄືນໄດ້."
+      confirm-label="ລຶບ"
+      @cancel="showDelete = false"
+      @confirm="confirmDelete"
+    />
+
+    <section class="history">
+      <h2>ປະຫວັດການວິເຄາະ</h2>
+
+      <p v-if="historyError" class="error" role="alert">
+        {{ historyError }}
+      </p>
+      <LoadingState v-if="historyLoading" message="ກຳລັງໂຫຼດປະຫວັດ…" />
+      <EmptyState
+        v-else-if="analyses.length === 0"
+        title="ຍັງບໍ່ມີການວິເຄາະ"
+        message="ອັບໂຫຼດຮູບຂ້າງເທິງ ເພື່ອເລີ່ມຕົ້ນ."
+      />
+      <ul v-else class="items">
+        <li v-for="item in analyses" :key="item.id">
+          <button
+            type="button"
+            class="item"
+            :disabled="openingId === item.id"
+            @click="openAnalysis(item)"
+          >
+            <img
+              v-if="item.thumb_url"
+              :src="item.thumb_url"
+              :alt="item.original_filename"
+              class="thumb"
+            />
+            <span v-else class="thumb placeholder" aria-hidden="true" />
+            <span class="meta">
+              <strong>{{ formatDate(item.created_at) }}</strong>
+              <span>{{ faceCount(item.face_count) }}</span>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
@@ -134,6 +264,24 @@ onMounted(() => {
 .summary {
   margin: 1.5rem 0 1rem;
   color: #334155;
+}
+
+.delete {
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #b91c1c;
+  border-radius: 0.4rem;
+  background: #ffffff;
+  color: #b91c1c;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .truncated {
@@ -164,6 +312,70 @@ onMounted(() => {
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
   gap: 1.5rem;
   align-items: start;
+}
+
+.history {
+  margin-top: 2.5rem;
+}
+
+.error {
+  margin: 0 0 1rem;
+  color: #b91c1c;
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  border-color: #2563eb;
+}
+
+.item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.thumb {
+  width: 6rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+}
+
+.placeholder {
+  display: block;
+}
+
+.meta {
+  display: grid;
+  gap: 0.2rem;
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.meta strong {
+  color: #334155;
 }
 
 @media (max-width: 48rem) {

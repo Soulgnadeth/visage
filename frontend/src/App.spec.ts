@@ -61,7 +61,6 @@ const PATHS = [
   '/video',
   '/people',
   '/people/7',
-  '/history',
   '/analyses/3',
   '/settings',
 ]
@@ -111,7 +110,7 @@ describe('app layout', () => {
       await flushPromises()
 
       expect(wrapper.find('h1').exists()).toBe(true)
-      expect(wrapper.findAll('nav a')).toHaveLength(7)
+      expect(wrapper.findAll('nav a')).toHaveLength(6)
       expect(wrapper.text()).toContain('ເພື່ອການສຶກສາເທົ່ານັ້ນ.')
       expect(wrapper.text()).toContain('ບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ')
     })

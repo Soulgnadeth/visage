@@ -114,11 +114,14 @@ test('demo walkthrough', async ({ page, request }, testInfo) => {
   await expect(page.locator('.row').first()).toContainText('Donald Trump')
   await shot('07-tagged.png')
 
-  await page.goto('/history')
-  await expect(page.locator('.item').first()).toBeVisible()
+  await page.goto('/analyze')
+  await expect(page.locator('.history .item').first()).toBeVisible()
   await shot('08-history.png')
 
-  await page.locator('.item').first().click()
+  await page.locator('.history .item').first().click()
+  await expect(page.locator('.result')).toBeVisible()
+  const newest = await (await request.get('/api/v1/analyses?page_size=1')).json()
+  await page.goto(`/analyses/${newest.items[0].id}`)
   await expect(page.locator('h1')).toBeVisible()
   await shot('09-analysis-detail.png')
 

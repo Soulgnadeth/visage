@@ -52,6 +52,9 @@ function stubApi(result: Analysis, galleryTotal: number) {
       if (url === '/api/v1/analyses' && init?.method === 'POST') {
         return respond(result, 201)
       }
+      if (url.startsWith('/api/v1/analyses')) {
+        return respond({ items: [], total: 0, page: 1, page_size: 100 })
+      }
       return respond(null, 404)
     }),
   )
@@ -171,6 +174,9 @@ describe('AnalyzeView', () => {
       if (url.endsWith('/label') && init?.method === 'PUT') {
         return respond(labeled)
       }
+      if (url.startsWith('/api/v1/analyses')) {
+        return respond({ items: [], total: 0, page: 1, page_size: 100 })
+      }
       return respond(null, 404)
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -192,5 +198,59 @@ describe('AnalyzeView', () => {
     expect(
       JSON.parse(String((put?.[1] as RequestInit | undefined)?.body)),
     ).toEqual({ person_id: 7, add_as_reference: true })
+  })
+
+  it('loads a previous analysis from the history list', async () => {
+    const summary = {
+      id: 9,
+      image_url: '/media/analyses/p.jpg',
+      thumb_url: '/media/thumbs/p.jpg',
+      original_filename: 'portrait.jpg',
+      face_count: 1,
+      created_at: '2026-12-10T10:00:00',
+    }
+    const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
+      const url = String(path)
+      if (url === '/api/v1/settings') {
+        return respond({ match_threshold: 0.45, max_upload_mb: 10, max_faces: 50 })
+      }
+      if (url.startsWith('/api/v1/persons')) {
+        return respond({ items: [], total: 3, page: 1, page_size: 1 })
+      }
+      if (url === '/api/v1/analyses/9' && init?.method === 'DELETE') {
+        return respond(null, 204)
+      }
+      if (url === '/api/v1/analyses/9') {
+        return respond({ ...analysis, id: 9, faces: [unknownFace] })
+      }
+      if (url.startsWith('/api/v1/analyses')) {
+        return respond({ items: [summary], total: 1, page: 1, page_size: 100 })
+      }
+      return respond(null, 404)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const wrapper = await mountView()
+
+    expect(wrapper.findAll('.history .item')).toHaveLength(1)
+    expect(wrapper.find('.history').text()).toContain('1 ໜ້າ')
+
+    await wrapper.find('.history .item').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.result').exists()).toBe(true)
+    expect(wrapper.text()).toContain('ບໍ່ຮູ້ຈັກ')
+    expect(wrapper.find('.detail-link').exists()).toBe(false)
+
+    await wrapper.find('.delete').trigger('click')
+    expect(wrapper.find('.dialog').exists()).toBe(true)
+    await wrapper.find('.dialog .danger').trigger('click')
+    await flushPromises()
+
+    const calls = fetchMock.mock.calls as unknown[][]
+    const deletion = calls.find(
+      (call) => (call[1] as RequestInit | undefined)?.method === 'DELETE',
+    )
+    expect(String(deletion?.[0] ?? '')).toBe('/api/v1/analyses/9')
+    expect(wrapper.find('.result').exists()).toBe(false)
   })
 })

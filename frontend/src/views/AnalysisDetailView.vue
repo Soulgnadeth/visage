@@ -89,7 +89,7 @@ async function confirmDelete(): Promise<void> {
     await deleteAnalysis(analysis.value.id)
     showDelete.value = false
     success('ລຶບການວິເຄາະແລ້ວ.')
-    await router.push('/history')
+    await router.push('/analyze')
   } catch (caught) {
     toastError(
       caught instanceof Error
@@ -106,7 +106,7 @@ onMounted(load)
 
 <template>
   <section class="page">
-    <p><RouterLink to="/history">← ປະຫວັດ</RouterLink></p>
+    <p><RouterLink to="/analyze">← ວິເຄາະ</RouterLink></p>
 
     <LoadingState v-if="loading" message="ກຳລັງໂຫຼດການວິເຄາະ…" />
 

@@ -51,7 +51,7 @@ async function mountView(id = '3') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/history', component: { template: '<div>History</div>' } },
+      { path: '/analyze', component: { template: '<div>Analyze</div>' } },
       { path: '/analyses/:id', component: AnalysisDetailView },
     ],
   })
@@ -98,7 +98,7 @@ describe('AnalysisDetailView', () => {
     expect(wrapper.text()).toContain('2 ໜ້າ')
   })
 
-  it('deletes the analysis after confirmation and returns to history', async () => {
+  it('deletes the analysis after confirmation and returns to analyze', async () => {
     const fetchMock = vi.fn(async (_path: string, init?: RequestInit) =>
       init?.method === 'DELETE' ? respond(null, 204) : respond(analysis),
     )
@@ -115,7 +115,7 @@ describe('AnalysisDetailView', () => {
       (call) => (call[1] as RequestInit | undefined)?.method === 'DELETE',
     )
     expect(String(deletion?.[0] ?? '')).toBe('/api/v1/analyses/3')
-    expect(router.currentRoute.value.path).toBe('/history')
+    expect(router.currentRoute.value.path).toBe('/analyze')
   })
 
   it('cancelling the dialog keeps the analysis', async () => {

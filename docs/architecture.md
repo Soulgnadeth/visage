@@ -112,7 +112,7 @@ sequenceDiagram
 
 | ອົງປະກອບ | ໜ້າທີ່ | FRs |
 |---|---|---|
-| `AnalyzeView` | ໜ້າສຳລັບອັບໂຫຼດ → ຜົນ. ບັນຈຸຕົວອັບໂຫຼດ, overlay, ລາຍການໜ້າ. | 001–007 |
+| `AnalyzeView` | ໜ້າສຳລັບອັບໂຫຼດ → ຜົນ. ບັນຈຸຕົວອັບໂຫຼດ, overlay, ລາຍການໜ້າ ແລະ ລາຍການປະຫວັດຢູ່ລຸ່ມ. | 001–007, 015 |
 | `ImageUploader` | ເລືອກໄຟລ໌ / ລາກ-ວາງ, ກວດປະເພດ ແລະ ຂະໜາດເບື້ອງຕົ້ນຝ່າຍລູກຄ້າ, ສະຖານະກຳລັງໂຫຼດ. | 001, 002 |
 | `FaceOverlay` | ແຕ້ມຮູບພ້ອມກອບ ແລະ ປ້າຍທີ່ປັບຂະໜາດໄດ້; ເມື່ອວາງເມົາ/ຄລິກ ຈະຊິງກັບລາຍການ. | 004, 006 |
 | `FaceList` | ລາຍການໜ້າຂ້າງທີ່ມີຊື່, ຄະແນນ ແລະ ການກະທຳ (ກຳນົດ, ແກ້ໄຂ). | 006, 013, 014 |
@@ -120,7 +120,7 @@ sequenceDiagram
 | `PersonsView` | ລາຍຊື່/ຄົ້ນຫາ/ກັ່ນຕອງບຸກຄົນ; ປຸ່ມສ້າງ. | 008, 010 |
 | `PersonDetailView` | ແກ້ໄຂບຸກຄົນ, ສະແດງ/ເພີ່ມ/ລຶບຮູບອ້າງອິງ, ລຶບບຸກຄົນ. | 009, 011, 012 |
 | `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌. | 008, 009 |
-| `HistoryView` / `AnalysisDetailView` | ລາຍຊື່ການວິເຄາະໃນອະດີດ; ເປີດຄືນພ້ອມ overlay ດຽວກັນ; ລຶບ. | 015–017 |
+| `AnalysisDetailView` | ໜ້າລາຍລະອຽດສຳລັບ deep link: overlay ດຽວກັນ ແລະ ການລຶບ. | 016, 017 |
 | `VideoView` | ອັບໂຫຼດວິດີໂອ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021 |
 | `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, NFR-005 |
 | `ConfirmDialog`, `ToastHost` | ການຢືນຢັນ ແລະ ຂໍ້ຄວາມຜິດພາດ/ສຳເລັດທີ່ໃຊ້ຮ່ວມ. | 012, 017 |
@@ -229,7 +229,7 @@ visage/
 │       ├── router/index.ts
 │       ├── api/                      # http client, persons, analyses, settings
 │       ├── stores/                   # persons, analyses, settings
-│       ├── views/                    # Home, About, Analyze, Video, History, AnalysisDetail, Persons, PersonDetail, Settings
+│       ├── views/                    # Home, About, Analyze, Video, AnalysisDetail, Persons, PersonDetail, Settings
 │       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, ...
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types

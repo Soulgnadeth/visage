@@ -383,26 +383,24 @@ test.describe('T-065 browser check', () => {
       ).json()
     ).items as { id: number; original_filename: string; face_count: number }[]
 
-    await page.goto('/history')
-    await expect(page.locator('.item')).toHaveCount(list.length)
-    const newest = page.locator('.item').first()
-    await expect(newest).toHaveAttribute('href', `/analyses/${list[0].id}`)
+    await page.goto('/analyze')
+    await expect(page.locator('.history .item')).toHaveCount(list.length)
+    const newest = page.locator('.history .item').first()
     await expect(newest.locator('img')).toBeVisible()
     await expect(newest).toContainText('ໜ້າ')
     await expect(newest).toContainText(/\d{4}/)
 
-    await page.locator('.item').first().click()
-    await expect(page.locator('h1')).toHaveText(list[0].original_filename)
+    await newest.click()
     await expect(page.locator('svg rect')).toHaveCount(list[0].face_count)
     await expect(page.locator('.row')).toHaveCount(list[0].face_count)
 
     await page.getByRole('button', { name: 'ລຶບການວິເຄາະ' }).click()
     await page.locator('.dialog').getByRole('button', { name: 'ຍົກເລີກ' }).click()
-    await expect(page.locator('h1')).toHaveText(list[0].original_filename)
+    await expect(page.locator('.result')).toBeVisible()
 
     await page.getByRole('button', { name: 'ລຶບການວິເຄາະ' }).click()
     await page.locator('.dialog').getByRole('button', { name: 'ລຶບ' }).click()
-    await expect(page).toHaveURL(/\/history$/)
+    await expect(page).toHaveURL(/\/analyze$/)
     const remaining = await (await request.get('/api/v1/analyses')).json()
     expect(remaining.total).toBe(list.length - 1)
   })
@@ -461,7 +459,6 @@ test.describe('T-065 browser check', () => {
       '/analyze',
       '/people',
       `/people/${persons.items[0].id}`,
-      '/history',
       `/analyses/${analyses.items[0].id}`,
       '/settings',
     ]
