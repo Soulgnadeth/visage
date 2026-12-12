@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import NotFoundError, UnsupportedMediaError
 from app.models import Setting, VideoAnalysis, VideoPerson
+from app.services import category_service
 from app.services.face_engine import DetectedFace, FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import VIDEO_SUFFIXES, StorageService
@@ -52,8 +53,12 @@ def analyze_video(
     engine: FaceEngine,
     data: bytes,
     original_filename: str,
+    category: str | None = None,
 ) -> VideoAnalysis:
     """Sample, recognize and persist one short video (FR-019 ... FR-021)."""
+    category = (category or "").strip() or None
+    if category is not None:
+        category_service.ensure_category(db, category)
     check_video_size(len(data), settings.max_video_mb)
     suffix = _suffix(original_filename)
     temp_path = _write_temp(data, suffix)
@@ -63,7 +68,7 @@ def analyze_video(
         if not gallery.is_loaded:
             gallery.build_from_session(db, engine.model_name)
         aggregates, poster, frames, inference_ms = _scan(
-            temp_path, engine, gallery, threshold
+            temp_path, engine, gallery, threshold, category
         )
         if poster is None:
             raise UnsupportedMediaError("ບໍ່ສາມາດອ່ານ frame ຈາກວິດີໂອໄດ້.")
@@ -78,6 +83,7 @@ def analyze_video(
             frames,
             inference_ms,
             threshold,
+            category,
             data,
             suffix,
         )
@@ -125,6 +131,7 @@ def _scan(
     engine: FaceEngine,
     gallery: GalleryIndex,
     threshold: float,
+    category: str | None,
 ) -> tuple[dict[int | None, _Aggregate], Image.Image | None, int, int]:
     aggregates: dict[int | None, _Aggregate] = {}
     poster: Image.Image | None = None
@@ -140,7 +147,7 @@ def _scan(
         started = time.perf_counter()
         faces = engine.detect_and_embed(image)[: settings.max_faces]
         matches = gallery.match(
-            [face.embedding for face in faces], threshold
+            [face.embedding for face in faces], threshold, category
         )
         inference_ms += round((time.perf_counter() - started) * 1000)
 
@@ -181,6 +188,7 @@ def _save(
     frames: int,
     inference_ms: int,
     threshold: float,
+    category: str | None,
     data: bytes,
     suffix: str,
 ) -> VideoAnalysis:
@@ -208,6 +216,7 @@ def _save(
             frames_analyzed=frames,
             model_name=engine.model_name,
             threshold_used=threshold,
+            category_used=category,
             inference_ms=inference_ms,
         )
         for person_id, aggregate in entries:

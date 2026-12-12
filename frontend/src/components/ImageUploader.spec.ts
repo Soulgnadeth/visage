@@ -9,6 +9,7 @@ const analysis: Analysis = {
   thumb_url: '/media/thumbs/a.jpg',
   original_filename: 'portrait.jpg',
   face_count: 2,
+  category_used: null,
   width: 800,
   height: 600,
   model_name: 'buffalo_s',

@@ -496,6 +496,27 @@
 
 ---
 
+## ໄລຍະທີ 22 — ຂອບເຂດໝວດສຳລັບການຈັບຄູ່ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ຜູ້ໃຊ້ເລືອກ "ໝວດທັງໝົດ" ຫຼື ໝວດໜຶ່ງ ກ່ອນການວິເຄາະ ຫຼື ເລີ່ມ session; ມີຄ່າ = ຈັບຄູ່ສະເພາະຄົນໃນໝວດນັ້ນ.
+
+- [x] **T-102** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-037/FR-038, A-17, E-47..E-49, US-021, §6.12; AD-26, `category?` ໃນ API #2/#16/#20, `category_used` ໃນ `analyses`/`video_analyses`/`camera_sessions`, ຮູບຮ່າງ, `CategoryScopeSelect`, ຄວາມສ່ຽງ migration ແລະ Phase 22.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-12): `requirements.md` ເພີ່ມ §2.12, A-17, E-47..E-49, US-021 ແລະ §6.12; `architecture.md` ເພີ່ມ AD-26, `category?` ໃນ `POST /analyses`/`POST /video-analyses`/`POST /camera/sessions`, `category_used` ໃນສາມຕາຕະລາງ (NULL = ທັງໝົດ), ຮູບຮ່າງ, ໝາຍເຫດ, `CategoryScopeSelect` ແລະ ຄວາມສ່ຽງ migration; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-103** Backend: `GalleryIndex` ເກັບ key ໝວດ ແລະ ກັ່ນຕອງໃນ `match()`; ຮັບ `category?` ໃນສາມ endpoint (ກວດ key → 422 `VALIDATION_ERROR`), ບັນທຶກ `category_used`, ເພີ່ມຖັນແບບ idempotent, ສົ່ງ `category_used` ໃນຜົນ/ປະຫວັດ; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; scope ຈຳກັດການຈັບຄູ່ ແລະ ຖືກບັນທຶກ; ຂໍ້ມູນເດີມບໍ່ປ່ຽນ.
+  ສຳເລັດ (2026-12-12): `GalleryIndex` ເກັບ key ໝວດຕໍ່ຮູບອ້າງອິງ (`build_from_session` join `persons`) ແລະ `match(..., category)` ກັ່ນຕອງ; `analyze`/`analyze_video`/`CameraSessionManager.start` ຮັບ `category?` (ວ່າງ = ທັງໝົດ, key ບໍ່ມີ → 422), ບັນທຶກ `category_used`; manager ໃຊ້ scope ເດີມຕອນ continue. ເພີ່ມຖັນ `category_used` ໃນ 3 ຕາຕະລາງດ້ວຍ idempotent ALTER (dev DB ກວດແລ້ວ). ຜົນ/ປະຫວັດສົ່ງ `category_used`. 11 ການທົດສອບໃໝ່; **224 backend ຜ່ານ**, ruff ສະອາດ.
+- [x] **T-104** UI: `CategoryScopeSelect` ໃນ Analyze/Video/Camera (ຄ່າເລີ່ມຕົ້ນ "ໝວດທັງໝົດ"), ສົ່ງ `category` ກັບ request, ປິດການປ່ຽນຂະນະ session active, ສະແດງ scope ໃນຜົນ/ປະຫວັດ; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ສາມໜ້າເລືອກ scope ໄດ້ ແລະ ການທົດສອບ, lint, build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `CategoryScopeSelect.vue` (ໂຫຼດໝວດຈາກ store, "ໝວດທັງໝົດ" = `null`); `ImageUploader`/`VideoUploader` ສົ່ງ `category`; Analyze, Video ແລະ Camera ມີໂຕເລືອກ (Camera ປິດຂະນະເລີ່ມ ແລະ ຟອມຖືກເຊື່ອງຂະນະ session active); ຜົນ, ປະຫວັດ ແລະ ລາຍລະອຽດ session ສະແດງຂອບເຂດ. 7 ການທົດສອບໃໝ່ (component + ສາມໜ້າ); **125 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-105** ກວດກັບຂໍ້ມູນຈິງ (ສອງໝວດ) ແລະ ທົບທວນໄລຍະທີ 22.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t105_category_scope_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t105_category_scope_check.py` ກັບ engine ຈິງ `buffalo_s` ແລະ ມີເດຍ demo ທ້ອງຖິ່ນ: ສ້າງສອງໝວດ/ສອງຄົນຊົ່ວຄາວ, ຮູບກຸ່ມດຽວກັນ — scope A ໄດ້ສະເພາະຄົນ A, scope B ໄດ້ສະເພາະຄົນ B, "ທັງໝົດ" ໄດ້ທັງສອງ; ວິດີໂອ 2 s ຈາກຮູບດຽວກັນກໍຄືກັນ; `category_used` ຖືກບັນທຶກ; ຂໍ້ມູນຊົ່ວຄາວຖືກລຶບ (ບຸກຄົນ 6→6, ໝວດ 5→5); **8/8 PASS** → `eval/results/t105_category_scope_check.txt`. README ອັບເດດ. ການທົບທວນໄລຍະທີ 22: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 22 (2026-12-12): PASS.** T-102..T-105 ສຳເລັດ: ເລືອກ "ໝວດທັງໝົດ" ຫຼື ໝວດໜຶ່ງ ໃນ Analyze, Video ແລະ Camera; scope ຈຳກັດການຈັບຄູ່ (ຄົນນອກໝວດເປັນ Unknown), ຖືກບັນທຶກເປັນ `category_used` ແລະ ສະແດງໃນຜົນ/ປະຫວັດ; session ທີ່ສືບຕໍ່ໃຊ້ scope ເດີມ. ກວດຄືນ: 224 ການທົດສອບ backend + ruff, 125 ການທົດສອບ frontend + lint/build; ກວດຂໍ້ມູນຈິງ **8/8 PASS**. ຂໍ້ຈຳກັດ: ເລືອກໄດ້ໝວດດຽວ (ບໍ່ແມ່ນຫຼາຍໝວດ), ປ່ຽນ scope ບໍ່ໄດ້ຂະນະ session active; ການຈັບຄູ່ຂອງກ້ອງໃຊ້ matcher ດຽວກັນ ແລະ ກວດດ້ວຍ API test (fake stream) ແທນການລັນກ້ອງຈິງ. ຍັງບໍ່ໄດ້ commit.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -522,6 +543,7 @@
 | FR-033 | T-090, T-091 |
 | FR-034 | T-094, T-095 |
 | FR-035, FR-036 | T-099, T-100, T-101 |
+| FR-037, FR-038 | T-103, T-104, T-105 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |

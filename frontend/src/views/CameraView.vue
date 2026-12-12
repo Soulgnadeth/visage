@@ -15,10 +15,12 @@ import {
   stopCameraSession,
 } from '../api/camera'
 import { ApiError } from '../api/http'
+import CategoryScopeSelect from '../components/CategoryScopeSelect.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
 import { useToast } from '../composables/useToast'
+import { useCategoriesStore } from '../stores/categories'
 import type {
   CameraConfig,
   CameraPerson,
@@ -48,6 +50,7 @@ const DIRECTIONS: {
 ]
 
 const { success, error: toastError } = useToast()
+const categoriesStore = useCategoriesStore()
 const session = ref<CameraSession | null>(null)
 const starting = ref(false)
 const stopping = ref(false)
@@ -55,6 +58,7 @@ const continuing = ref(false)
 const pressed = ref<PtzDirection | null>(null)
 const error = ref<string | null>(null)
 const sessionName = ref('')
+const scope = ref<string | null>(null)
 const streamNonce = ref(0)
 const config = ref<CameraConfig | null>(null)
 const configError = ref<string | null>(null)
@@ -151,7 +155,10 @@ async function start(): Promise<void> {
   starting.value = true
   error.value = null
   try {
-    session.value = await startCameraSession(sessionName.value)
+    session.value = await startCameraSession(
+      sessionName.value,
+      scope.value,
+    )
     sessionName.value = ''
     streamNonce.value += 1
     startPolling(session.value.id)
@@ -333,6 +340,7 @@ function formatDate(value: string): string {
 onMounted(async () => {
   void loadHistory()
   void loadConfig()
+  void categoriesStore.load()
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
   window.addEventListener('blur', onWindowBlur)
@@ -384,6 +392,11 @@ onUnmounted(() => {
     </div>
 
     <form v-if="!session" class="start-card" @submit.prevent="start">
+      <CategoryScopeSelect
+        v-model="scope"
+        id="camera-scope"
+        :disabled="starting"
+      />
       <label for="session-name">ຊື່ session (ບໍ່ບັງຄັບ)</label>
       <div class="start-row">
         <input
@@ -412,6 +425,9 @@ onUnmounted(() => {
       </span>
       <span class="started">
         ເລີ່ມ {{ formatDate(session.started_at) }}
+      </span>
+      <span class="badge scope-badge">
+        ຂອບເຂດ: {{ categoriesStore.scopeLabel(session.category_used) }}
       </span>
       <button
         type="button"
@@ -543,7 +559,8 @@ onUnmounted(() => {
               <template v-if="item.ended_at">
                 – {{ formatDate(item.ended_at) }}
               </template>
-              · {{ item.people_count }} ຄົນ
+              · {{ item.people_count }} ຄົນ · ຂອບເຂດ:
+              {{ categoriesStore.scopeLabel(item.category_used) }}
             </span>
           </button>
           <div class="session-actions">
@@ -588,7 +605,8 @@ onUnmounted(() => {
           <template v-if="selected.ended_at">
             – {{ formatDate(selected.ended_at) }}
           </template>
-          · {{ selected.people.length }} ຄົນ
+          · {{ selected.people.length }} ຄົນ · ຂອບເຂດ:
+          {{ categoriesStore.scopeLabel(selected.category_used) }}
         </p>
 
         <p v-if="selected.people.length === 0" class="empty">

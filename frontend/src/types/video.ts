@@ -14,6 +14,7 @@ export interface VideoAnalysisSummary {
   thumb_url: string | null
   original_filename: string
   duration_ms: number
+  category_used: string | null
   created_at: string
 }
 

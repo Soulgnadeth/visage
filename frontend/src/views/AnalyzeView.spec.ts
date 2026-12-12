@@ -11,6 +11,7 @@ const analysis: Analysis = {
   thumb_url: '/media/thumbs/a.jpg',
   original_filename: 'portrait.jpg',
   face_count: 1,
+  category_used: null,
   width: 800,
   height: 600,
   model_name: 'buffalo_s',
@@ -45,6 +46,9 @@ function stubApi(result: Analysis, galleryTotal: number) {
       const url = String(path)
       if (url === '/api/v1/settings') {
         return respond({ match_threshold: 0.45, max_upload_mb: 10, max_faces: 50 })
+      }
+      if (url === '/api/v1/categories') {
+        return respond({ items: [] })
       }
       if (url.startsWith('/api/v1/persons')) {
         return respond({ items: [], total: galleryTotal, page: 1, page_size: 1 })
@@ -148,6 +152,9 @@ describe('AnalyzeView', () => {
       if (url === '/api/v1/settings') {
         return respond({ match_threshold: 0.45, max_upload_mb: 10, max_faces: 50 })
       }
+      if (url === '/api/v1/categories') {
+        return respond({ items: [] })
+      }
       if (url.startsWith('/api/v1/persons')) {
         if (url.includes('page_size=1')) {
           return respond({ items: [], total: 1, page: 1, page_size: 1 })
@@ -200,6 +207,61 @@ describe('AnalyzeView', () => {
     ).toEqual({ person_id: 7, add_as_reference: true })
   })
 
+  it('sends the selected category scope with the upload', async () => {
+    const forms: FormData[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (url === '/api/v1/settings') {
+          return respond({
+            match_threshold: 0.45,
+            max_upload_mb: 10,
+            max_faces: 50,
+          })
+        }
+        if (url === '/api/v1/categories') {
+          return respond({
+            items: [
+              {
+                id: 2,
+                key: 'football_player',
+                name: 'ນັກກິລາບານເຕະ',
+                person_count: 1,
+              },
+            ],
+          })
+        }
+        if (url.startsWith('/api/v1/persons')) {
+          return respond({
+            items: [],
+            total: 1,
+            page: 1,
+            page_size: 1,
+          })
+        }
+        if (url === '/api/v1/analyses' && init?.method === 'POST') {
+          forms.push(init.body as FormData)
+          return respond(
+            { ...analysis, category_used: 'football_player' },
+            201,
+          )
+        }
+        if (url.startsWith('/api/v1/analyses')) {
+          return respond({ items: [], total: 0, page: 1, page_size: 100 })
+        }
+        return respond(null, 404)
+      }),
+    )
+    const wrapper = await mountView()
+
+    await wrapper.find('#analyze-scope').setValue('football_player')
+    await upload(wrapper)
+
+    expect(forms[0]?.get('category')).toBe('football_player')
+    expect(wrapper.text()).toContain('ຂອບເຂດ: ນັກກິລາບານເຕະ')
+  })
+
   it('loads a previous analysis from the history list', async () => {
     const summary = {
       id: 9,
@@ -207,12 +269,16 @@ describe('AnalyzeView', () => {
       thumb_url: '/media/thumbs/p.jpg',
       original_filename: 'portrait.jpg',
       face_count: 1,
+      category_used: null,
       created_at: '2026-12-10T10:00:00',
     }
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
       const url = String(path)
       if (url === '/api/v1/settings') {
         return respond({ match_threshold: 0.45, max_upload_mb: 10, max_faces: 50 })
+      }
+      if (url === '/api/v1/categories') {
+        return respond({ items: [] })
       }
       if (url.startsWith('/api/v1/persons')) {
         return respond({ items: [], total: 3, page: 1, page_size: 1 })

@@ -24,9 +24,15 @@ export function listAnalyses(
   )
 }
 
-export function analyzeImage(file: File): Promise<Analysis> {
+export function analyzeImage(
+  file: File,
+  category?: string | null,
+): Promise<Analysis> {
   const form = new FormData()
   form.append('image', file, file.name)
+  if (category) {
+    form.append('category', category)
+  }
   return http.postForm<Analysis>('/api/v1/analyses', form)
 }
 

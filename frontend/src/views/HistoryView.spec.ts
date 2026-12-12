@@ -11,6 +11,7 @@ const newer: AnalysisSummary = {
   thumb_url: '/media/thumbs/b.jpg',
   original_filename: 'group.jpg',
   face_count: 2,
+  category_used: null,
   created_at: '2026-12-10T12:00:00',
 }
 
@@ -20,6 +21,7 @@ const older: AnalysisSummary = {
   thumb_url: '/media/thumbs/a.jpg',
   original_filename: 'portrait.jpg',
   face_count: 1,
+  category_used: null,
   created_at: '2026-12-09T09:30:00',
 }
 

@@ -139,6 +139,7 @@ sequenceDiagram
 | AD-23 | ເກັບ **ໜຶ່ງຮູບຕັດ** ຕໍ່ຄົນທີ່ຖືກຈຳແນກຕໍ່ session ທີ່ຄະແນນສູງສຸດ; ແທນເມື່ອຄະແນນດີຂຶ້ນ (ລຶບໄຟລ໌ເກົ່າ), ເກັບໃນ `sessions/{session_id}/`; Unknown ບໍ່ເກັບ; ລຶບພ້ອມ session, ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. | ຜູ້ໃຊ້ຕ້ອງການກວດສອບຜົນ; ຈຳກັດໜຶ່ງໄຟລ໌ຕໍ່ຄົນເພື່ອຄວບຄຸມຂະໜາດ ແລະ ຄວາມເປັນສ່ວນຕົວ. |
 | AD-24 | ຄຽງກັບຮູບຕັດ, ເກັບ **frame ເຕັມ** ຂອງກ້ອງໃນເວລາຄະແນນສູງສຸດ (`frame_path`); ທັງສອງໄຟລ໌ແທນພ້ອມກັນ ແລະ ລຶບພ້ອມ session. | ຜູ້ໃຊ້ຕ້ອງການເຫັນສະພາບລອບຂອງ frame; ຍອມຮັບວ່າອາດມີຄົນອື່ນຢູ່ພາບຫຼັງ (A-15). |
 | AD-25 | ໝວດຢູ່ໃນຕາຕະລາງ `categories` (`key` ຄົງທີ່, `name` ສະແດງແກ້ໄດ້); `persons.category` ເກັບ `key` (ບໍ່ມີ CHECK ຫຼັງ migration) ແລະ service ກວດວ່າ key ມີຢູ່. ປ່ຽນຊື່ພຽງ `name`; ລຶບໄດ້ສະເພາະໝວດທີ່ບໍ່ມີຄົນໃຊ້. | ຮັກສາ key ເດີມ (`artist`, `football_player`, `other`) ໃຫ້ຂໍ້ມູນ/API ບໍ່ປ່ຽນ; ຜູ້ໃຊ້ແກ້ຊື່ສະແດງໄດ້ໂດຍບໍ່ຕ້ອງອັບເດດບຸກຄົນ. |
+| AD-26 | ຂອບເຂດໝວດ (Phase 22): `POST /analyses`, `POST /video-analyses` ແລະ `POST /camera/sessions` ຮັບ `category?` (key ໝວດ); ວ່າງ/ບໍ່ສົ່ງ = ໝວດທັງໝົດ. `GalleryIndex` ເກັບ key ຂອງແຕ່ລະຮູບອ້າງອິງ ແລະ ກັ່ນຕອງຖັນຕອນ `match()`; ບັນທຶກ scope ເປັນ `category_used` (NULL = ທັງໝົດ) ໃນ `analyses`, `video_analyses`, `camera_sessions`. | ໜຶ່ງ cache ຮັບທຸກ scope ໄດ້; ຜົນເກົ່າຍັງສະແດງ scope ທີ່ໃຊ້ເຊັ່ນ `threshold_used` (E-12); ການສືບຕໍ່ session ໃຊ້ scope ເດີມ (FR-038). |
 
 ### 1.4 ລາຍການເທັກໂນໂລຊີ
 
@@ -157,7 +158,7 @@ sequenceDiagram
 
 | ອົງປະກອບ | ໜ້າທີ່ | FRs |
 |---|---|---|
-| `AnalyzeView` | ໜ້າສຳລັບອັບໂຫຼດ → ຜົນ. ບັນຈຸຕົວອັບໂຫຼດ, overlay, ລາຍການໜ້າ ແລະ ລາຍການປະຫວັດຢູ່ລຸ່ມ. | 001–007, 015 |
+| `AnalyzeView` | ໜ້າສຳລັບອັບໂຫຼດ → ຜົນ. ບັນຈຸຕົວອັບໂຫຼດ, ໂຕເລືອກຂອບເຂດໝວດ, overlay, ລາຍການໜ້າ ແລະ ລາຍການປະຫວັດຢູ່ລຸ່ມ. | 001–007, 015, 037 |
 | `ImageUploader` | ເລືອກໄຟລ໌ / ລາກ-ວາງ, ກວດປະເພດ ແລະ ຂະໜາດເບື້ອງຕົ້ນຝ່າຍລູກຄ້າ, ສະຖານະກຳລັງໂຫຼດ. | 001, 002 |
 | `FaceOverlay` | ແຕ້ມຮູບ; ກອບ ແລະ ປ້າຍຖືກເຊື່ອງໄວ້ຈົນກວ່າຈະ hover/focus ແຖວ ຫຼື ພື້ນທີ່ໜ້າ, ຫຼື ເປີດ toggle "ສະແດງກອບທັງໝົດ"; ຄລິກເພື່ອເລືອກ. | 004, 006 |
 | `FaceList` | ລາຍການໜ້າຂ້າງທີ່ມີຊື່, ຄະແນນ ແລະ ການກະທຳ (ກຳນົດ, ແກ້ໄຂ). | 006, 013, 014 |
@@ -166,9 +167,10 @@ sequenceDiagram
 | `PersonDetailView` | ແກ້ໄຂບຸກຄົນ, ສະແດງ/ເພີ່ມ/ລຶບຮູບອ້າງອິງ, ລຶບບຸກຄົນ. | 009, 011, 012 |
 | `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌; ໝວດໂຫຼດຈາກ API. | 008, 009, 036 |
 | `CategoryManager` | ຈັດການໝວດໃນໜ້າການຕັ້ງຄ່າ: ລາຍການ + ຈຳນວນຄົນ, ເພີ່ມ, ປ່ຽນຊື່, ລຶບ (ບລັອກຖ້າໃຊ້ຢູ່). | 035 |
+| `CategoryScopeSelect` | ເລືອກ "ໝວດທັງໝົດ" ຫຼື ໝວດໜຶ່ງ ສຳລັບການຈັບຄູ່; ໃຊ້ຮ່ວມໃນ Analyze, Video ແລະ Camera. | 037, 038 |
 | `AnalysisDetailView` | ໜ້າລາຍລະອຽດສຳລັບ deep link: overlay ດຽວກັນ ແລະ ການລຶບ. | 016, 017 |
-| `VideoView` | ອັບໂຫຼດວິດີໂອ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021 |
-| `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s, thumbnail ເປີດຮູບເຕັມໃນແທັບໃໝ່), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–033 |
+| `VideoView` | ອັບໂຫຼດວິດີໂອ, ໂຕເລືອກຂອບເຂດໝວດ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021, 037 |
+| `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່ ແລະ ຂອບເຂດໝວດ, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s, thumbnail ເປີດຮູບເຕັມໃນແທັບໃໝ່), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–033, 038 |
 | `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ບັນຈຸ `CameraConfigForm`; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, 030, NFR-005 |
 | `CameraConfigForm` | ຟອມ IP/user/password ຂອງກ້ອງ (password write-only, `password_set`). | 030 |
 | `ConfirmDialog`, `ToastHost` | ການຢືນຢັນ ແລະ ຂໍ້ຄວາມຜິດພາດ/ສຳເລັດທີ່ໃຊ້ຮ່ວມ. | 012, 017 |
@@ -189,7 +191,7 @@ sequenceDiagram
 | **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ" ແລະ ໝວດທີ່ມີຢູ່; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
 | **CategoryService** | CRUD ໝວດ: ລາຍການ + ຈຳນວນຄົນ, ສ້າງ key ໃໝ່, ປ່ຽນຊື່ສະແດງ, ລຶບແບບບລັອກຖ້າມີຄົນໃຊ້. |
 | **FaceEngine** (interface) + `InsightFaceEngine` | ໂຫຼດໂມເດລຄັ້ງດຽວຕອນເລີ່ມ; `detect_and_embed(image)` ສົ່ງກອບ, ຄະແນນ, ເອັມເບດດິງ. |
-| **GalleryIndex** | ຖືເມທຣິກເອັມເບດດິງ ແລະ array ຂອງ ID ບຸກຄົນ; `match()` ດ້ວຍຂີດຈຳກັດ ແລະ ໂລຈິກໜຶ່ງຕໍ່ໜຶ່ງ; `invalidate()` ເມື່ອຄັງຮູບປ່ຽນ. |
+| **GalleryIndex** | ຖືເມທຣິກເອັມເບດດິງ, ID ບຸກຄົນ ແລະ key ໝວດ; `match()` ດ້ວຍຂີດຈຳກັດ, ຂອບເຂດໝວດ ແລະ ໂລຈິກໜຶ່ງຕໍ່ໜຶ່ງ; `invalidate()` ເມື່ອຄັງຮູບປ່ຽນ. |
 | **StorageService** | ບັນທຶກ/ລຶບໄຟລ໌ຮູບ ແລະ ຮູບຫຍໍ້ດ້ວຍຊື່ UUID; ສ້າງ URL; ລຶບທີ່ຕົກຄ້າງເມື່ອ rollback. |
 | **SettingsService** | ອ່ານ/ຂຽນການຕັ້ງຄ່າ (ຂີດຈຳກັດ) ພ້ອມກວດຊ່ວງຄ່າ. |
 | **Models** (SQLAlchemy) | ການແມັບຕາຕະລາງ ແລະ ຂໍ້ຈຳກັດ. |
@@ -292,7 +294,7 @@ visage/
 │       ├── api/                      # http client, persons, analyses, videos, camera, settings
 │       ├── stores/                   # persons, analyses, videos, settings
 │       ├── views/                    # Home, About, Analyze, Video, Camera, AnalysisDetail, Persons, PersonDetail, Settings
-│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, CameraConfigForm, CategoryManager, ...
+│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, CameraConfigForm, CategoryManager, CategoryScopeSelect, ...
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types
 │       └── assets/
@@ -317,7 +319,7 @@ visage/
 | # | ວິທີ ແລະ ເສັ້ນທາງ | ຈຸດປະສົງ | ຄຳຮ້ອງຂໍ | ການຕອບສະໜອງ | FRs |
 |---|---|---|---|---|---|
 | 1 | `GET /health` | ສະຖານະບໍລິການ ແລະ ໂມເດລ. | – | `status`, `model_ready`, `model_name` | E-16 |
-| 2 | `POST /analyses` | ອັບໂຫຼດ ແລະ ວິເຄາະຮູບ. | multipart `image` | 201 ການວິເຄາະ (ພ້ອມໜ້າ) | 001–007, 015 |
+| 2 | `POST /analyses` | ອັບໂຫຼດ ແລະ ວິເຄາະຮູບ. | multipart `image`, `category?` (key ໝວດ; ວ່າງ = ທັງໝົດ) | 201 ການວິເຄາະ (ພ້ອມໜ້າ) | 001–007, 015, 037 |
 | 3 | `GET /analyses` | ລາຍການປະຫວັດ, ໃໝ່ສຸດກ່ອນ. | `page`, `page_size` | ລາຍການການວິເຄາະສະຫຼຸບແບ່ງໜ້າ | 015 |
 | 4 | `GET /analyses/{id}` | ໜຶ່ງການວິເຄາະພ້ອມໜ້າ. | – | ການວິເຄາະ (ພ້ອມໜ້າ) | 016 |
 | 5 | `DELETE /analyses/{id}` | ລຶບການວິເຄາະ ແລະ ໄຟລ໌. | – | 204 | 017 |
@@ -331,11 +333,11 @@ visage/
 | 13 | `DELETE /persons/{id}/references/{ref_id}` | ລຶບຮູບອ້າງອິງໜຶ່ງຮູບ. | – | 204 | 012 |
 | 14 | `GET /settings` | ອ່ານການຕັ້ງຄ່າ. | – | `match_threshold`, `max_upload_mb`, `max_faces` | 018 |
 | 15 | `PUT /settings` | ອັບເດດຂີດຈຳກັດ. | `match_threshold` (0–1) | ການຕັ້ງຄ່າ | 018 |
-| 16 | `POST /video-analyses` | ອັບໂຫຼດ ແລະ ວິເຄາະວິດີໂອ (≤ 30 s). | multipart `video` | 201 ການວິເຄາະວິດີໂອ (ພ້ອມບຸກຄົນ) | 019–021 |
+| 16 | `POST /video-analyses` | ອັບໂຫຼດ ແລະ ວິເຄາະວິດີໂອ (≤ 30 s). | multipart `video`, `category?` (ວ່າງ = ທັງໝົດ) | 201 ການວິເຄາະວິດີໂອ (ພ້ອມບຸກຄົນ) | 019–021, 037 |
 | 17 | `GET /video-analyses` | ລາຍການການວິເຄາະວິດີໂອ, ໃໝ່ສຸດກ່ອນ. | `page`, `page_size` | ລາຍການສະຫຼຸບແບ່ງໜ້າ | 021 |
 | 18 | `GET /video-analyses/{id}` | ໜຶ່ງການວິເຄາະວິດີໂອພ້ອມບຸກຄົນ. | – | ລາຍລະອຽດ | 021 |
 | 19 | `DELETE /video-analyses/{id}` | ລຶບການວິເຄາະວິດີໂອ ແລະ ໄຟລ໌. | – | 204 | 021 |
-| 20 | `POST /camera/sessions` | ເລີ່ມ session ກ້ອງ (ພຽງໜຶ່ງ session). | `name?` (≤ 100 ຕົວອັກສອນ) | 201 ສະຖານະ session | 022, 026 |
+| 20 | `POST /camera/sessions` | ເລີ່ມ session ກ້ອງ (ພຽງໜຶ່ງ session). | `name?` (≤ 100 ຕົວອັກສອນ), `category?` (ວ່າງ = ທັງໝົດ) | 201 ສະຖານະ session | 022, 026, 038 |
 | 21 | `POST /camera/sessions/{id}/stop` | ຢຸດ session, ຢຸດ PTZ ແລະ ປ່ອຍກ້ອງ. | – | ສະຖານະ session | 022 |
 | 22 | `GET /camera/sessions/{id}` | ສະຖານະ session + ລາຍຊື່ບຸກຄົນທີ່ຖືກຈຳແນກ. | – | session ພ້ອມ `people[]` | 023, 024 |
 | 23 | `GET /camera/status` | session ທີ່ active ຫຼື null (ສຳລັບໂຫຼດໜ້າຄືນ). | – | session ຫຼື `null` | 022 |
@@ -356,7 +358,7 @@ visage/
 ### 4.3 ຮູບຮ່າງການຕອບສະໜອງຫຼັກ (ລາຍການຟິລດ໌)
 
 **ການວິເຄາະ (Analysis)**
-`id`, `image_url`, `thumb_url`, `original_filename`, `width`, `height`, `face_count`, `faces_skipped`, `model_name`, `threshold_used`, `inference_ms`, `created_at`, `faces[]`
+`id`, `image_url`, `thumb_url`, `original_filename`, `width`, `height`, `face_count`, `faces_skipped`, `model_name`, `threshold_used`, `category_used` (key ຫຼື `null` = ທັງໝົດ), `inference_ms`, `created_at`, `faces[]`
 
 **ໜ້າ (Face)**
 `id`, `bbox {x, y, w, h}` (ພິກເຊວຂອງຮູບຕົ້ນສະບັບ), `det_score`, `person {id, name, category}` ຫຼື `null`, `similarity` ຫຼື `null`, `label_status` (`auto_matched`, `auto_unknown`, `manual_assigned`, `manual_unknown`)
@@ -368,16 +370,16 @@ visage/
 ຟິລດ໌ສະຫຼຸບ + `notes`, `references[] {id, image_url, thumb_url, created_at}`
 
 **ການວິເຄາະວິດີໂອ (VideoAnalysis, Phase 11)**
-`id`, `video_url`, `thumb_url`, `original_filename`, `duration_ms`, `sampled_fps`, `frames_analyzed`, `model_name`, `threshold_used`, `inference_ms`, `created_at`, `people[]`
+`id`, `video_url`, `thumb_url`, `original_filename`, `duration_ms`, `sampled_fps`, `frames_analyzed`, `model_name`, `threshold_used`, `category_used` (key ຫຼື `null`), `inference_ms`, `created_at`, `people[]`
 
 **ບຸກຄົນໃນວິດີໂອ (VideoPerson)**
 `person {id, name, category}` ຫຼື `null` (Unknown), `frames_seen`, `best_similarity`, `first_seen_ms`, `last_seen_ms`, `crop_url`
 
 **Session ກ້ອງ (CameraSession, Phase 12/13)**
-`id`, `name`, `status` (`active`, `stopped`), `started_at`, `ended_at`, `connected`, `people[]`, `unknown_current`, `unknown_sightings`
+`id`, `name`, `category_used` (key ຫຼື `null`), `status` (`active`, `stopped`), `started_at`, `ended_at`, `connected`, `people[]`, `unknown_current`, `unknown_sightings`
 
 **Session ສະຫຼຸບ (CameraSessionSummary, Phase 13)**
-`id`, `name`, `status`, `started_at`, `ended_at`, `people_count`
+`id`, `name`, `category_used`, `status`, `started_at`, `ended_at`, `people_count`
 
 **ການຕັ້ງຄ່າກ້ອງ (CameraConfig, Phase 14)**
 `ip`, `user`, `password_set` (boolean) — password ບໍ່ເຄີຍຖືກສົ່ງກັບ
@@ -408,6 +410,7 @@ visage/
 - ຄີບອດ PTZ (AD-22): ລູກສອນ ← ↑ → ↓ ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; `keyup` ຫຼື `blur` ສົ່ງ `Stop`.
 - MJPEG URL ມີ nonce (`&v=<n>`) ແລະ `<img :key="streamUrl">` ເພື່ອບັງຄັບ request ໃໝ່ຫຼັງ stop/continue (session id ອາດຄືເກົ່າ, T-097).
 - ໝວດ (AD-25): `persons.category` ເກັບ `key`; ການສ້າງ/ແກ້ໄຂບຸກຄົນກວດ key ກັບ `categories` (422 ຖ້າບໍ່ມີ); ປ່ຽນຊື່ສະແດງພຽງ `categories.name`; ລຶບໄດ້ສະເພາະ `person_count = 0` (409 `CATEGORY_IN_USE`); ຊື່ຊ້ຳ → 409 `DUPLICATE_CATEGORY`.
+- ຂອບເຂດໝວດ (AD-26): `category?` ຖືກກວດກັບ `categories` (422 ຖ້າບໍ່ມີ, E-47); ວ່າງ = ທັງໝົດ; ມີຄ່າ = ຈັບຄູ່ສະເພາະບຸກຄົນ key ນັ້ນ, ຄົນອື່ນເປັນ Unknown (E-48); scope ຖືກບັນທຶກໃນ `category_used` ແລະ ບໍ່ປ່ຽນແປງຜົນເກົ່າ (E-49); session ທີ່ສືບຕໍ່ໃຊ້ scope ເດີມ.
 - ການລຶບ session: ອະນຸຍາດສະເພາະ session ທີ່ຢຸດແລ້ວ (409 ຖ້າ active, 404 ຖ້າບໍ່ມີ); ແຖວ `session_people` ແລະ ຮູບຕັດ `sessions/{session_id}/` ຖືກລຶບ (E-39, E-40).
 - ຮູບຕັດ ແລະ frame (AD-23/AD-24): ໜຶ່ງໄຟລ໌ແຕ່ລະຊະນິດຕໍ່ຄົນຕໍ່ session; ຖ້າຄະແນນດີຂຶ້ນ ຂຽນໄຟລ໌ໃໝ່ທັງສອງ, ອັບເດດ `crop_path`/`frame_path` ແລ້ວລຶບໄຟລ໌ເກົ່າຫຼັງ commit; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
 
@@ -570,6 +573,7 @@ erDiagram
 | faces_skipped | INTEGER | NOT NULL, ຄ່າເລີ່ມຕົ້ນ 0, ≥ 0 (ໜ້າທີ່ຖືກຕັດອອກໂດຍຂີດຈຳກັດ, E-02) |
 | model_name | TEXT | NOT NULL |
 | threshold_used | REAL | NOT NULL, 0–1 |
+| category_used | TEXT | NULL — key ໝວດທີ່ໃຊ້; NULL = ທັງໝົດ (AD-26) |
 | inference_ms | INTEGER | NOT NULL |
 | created_at | DATETIME | NOT NULL, ມີດັດຊະນີ (ລາຍການຈາກຫຼາຍໄປໜ້ອຍ) |
 
@@ -598,6 +602,7 @@ erDiagram
 | frames_analyzed | INTEGER | NOT NULL, ≥ 0 |
 | model_name | TEXT | NOT NULL |
 | threshold_used | REAL | NOT NULL, 0–1 |
+| category_used | TEXT | NULL — key ໝວດທີ່ໃຊ້; NULL = ທັງໝົດ (AD-26) |
 | inference_ms | INTEGER | NOT NULL |
 | created_at | DATETIME | NOT NULL, ມີດັດຊະນີ |
 
@@ -618,6 +623,7 @@ erDiagram
 |---|---|---|
 | id | INTEGER | PK |
 | name | TEXT | NULL — ຊື່ session; NULL → ສະແດງ `Session #<id>` |
+| category_used | TEXT | NULL — key ໝວດຂອງ scope; NULL = ທັງໝົດ (AD-26) |
 | started_at | DATETIME | NOT NULL, ມີດັດຊະນີ |
 | ended_at | DATETIME | NULL |
 | status | TEXT | NOT NULL, CHECK ໃນ (`active`, `stopped`) |
@@ -702,6 +708,7 @@ backend/storage/
 | 19 | frame ເຕັມຄູ່ກັບຮູບຕັດ (ຫຼັງ MVP) | ເກັບ frame ເຕັມຄະແນນສູງສຸດ; ລິ້ງເປີດ frame (T-094..T-096). |
 | 20 | ແກ້ສະຕຣີມຫຼັງສືບຕໍ່ (ຫຼັງ MVP) | nonce ໃນ MJPEG URL (T-097). |
 | 21 | ໝວດທີ່ຈັດການໄດ້ (ຫຼັງ MVP) | ຕາຕະລາງ `categories`, CRUD, ບຸກຄົນໃຊ້ key ທີ່ມີຢູ່ (T-098..T-101). |
+| 22 | ຂອບເຂດໝວດ (ຫຼັງ MVP) | `category?` ໃນການວິເຄາະຮູບ/ວິດີໂອ ແລະ session ກ້ອງ; ບັນທຶກ `category_used` (T-102..T-105). |
 
 ---
 
@@ -724,4 +731,5 @@ backend/storage/
 | ຮູບໃບໜ້າຂອງຄົນທີ່ຖືກຈຳແນກຖືກເກັບ | ຂໍ້ມູນສ່ວນຕົວໃນດິສ | ເກັບພາຍໃຕ້ `storage/sessions/` (git-ignored, localhost); ລຶບພ້ອມ session; ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. |
 | Frame ເຕັມອາດມີຄົນອື່ນ/Unknown ຢູ່ພາບຫຼັງ | ຂໍ້ມູນສ່ວນຕົວເພີ່ມເຕີມ | ຜູ້ໃຊ້ຍອມຮັບ (A-15); ເກັບ localhost, git-ignored; ລຶບພ້ອມ session; ບໍ່ມີການສົ່ງອອກ. |
 | ການ rebuild `persons` ເພື່ອເອົາ CHECK ອອກ | ຂໍ້ມູນເສຍຖ້າ migration ຜິດ | ສຳເນົາແຖວທັງໝົດ, ປິດ foreign keys ຊົ່ວຄາວ, `foreign_key_check` ຫຼັງ rebuild; ທົດສອບກັບ DB ທີ່ມີຂໍ້ມູນ. |
+| ເພີ່ມຖັນ `category_used` ໃນສາມຕາຕະລາງ | ຜົນເກົ່າສະແດງ scope ຜິດ | ໃຊ້ `ALTER TABLE ... ADD COLUMN` ແບບ idempotent ໃນ `init_db` (ຄືກັບ `name`/`crop_path`/`frame_path`); NULL = ທັງໝົດ, ບໍ່ມີການປ່ຽນແຖວເດີມ. |
 | ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

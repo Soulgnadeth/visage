@@ -12,6 +12,7 @@ Visage ກວດຈັບທຸກໜ້າໃນຮູບທີ່ອັບໂ�
 - ອັບໂຫຼດ JPEG/PNG, ກວດຈັບໜ້າໄດ້ເຖິງ 50 ໜ້າ ແລະ ວາດກອບພ້ອມຊື່ ແລະ ຄະແນນ.
 - ບຸກຄົນທີ່ລົງທະບຽນໄວ້ຈະຖືກຈັບຄູ່ດ້ວຍຄວາມຄ້າຍຄືງແບບໂຄຊິນທຽບກັບຮູບອ້າງອິງຂອງເຂົາເຈົ້າ; ຄົນອື່ນໆທັງໝົດຈະເປັນ "ບໍ່ຮູ້ຈັກ".
 - ໝວດຂອງບຸກຄົນຈັດການໄດ້ໃນໜ້າການຕັ້ງຄ່າ (ເພີ່ມ, ປ່ຽນຊື່, ລຶບ — ລຶບບໍ່ໄດ້ຖ້າຍັງມີຄົນໃຊ້ຢູ່).
+- ເລືອກ "ໝວດທັງໝົດ" ຫຼື ໝວດໜຶ່ງ ກ່ອນການວິເຄາະຮູບ/ວິດີໂອ ຫຼື ເລີ່ມ session ກ້ອງ; ຖ້າເລືອກໝວດ, ຈັບຄູ່ສະເພາະຄົນໃນໝວດນັ້ນ.
 - ການຈັດການຄັງຮູບ: ສ້າງ/ແກ້ໄຂ/ລຶບບຸກຄົນ ແລະ ຮູບອ້າງອິງ.
 - ຕິດປ້າຍໜ້າທີ່ບໍ່ຮູ້ຈັກ, ແກ້ໄຂປ້າຍທີ່ຜິດ, ຫຼື "ເພີ່ມເປັນຮູບອ້າງອິງ".
 - ປະຫວັດການວິເຄາະທີ່ຜ່ານມາ (ເປີດຄືນ, ລຶບ) ແລະ ໜ້າການຕັ້ງຄ່າສຳລັບຂີດຈຳກັດການຈັບຄູ່.
@@ -154,8 +155,8 @@ Unknown ບໍ່ເກັບ) ແລະ ສະແດງເປັນ thumbnail; 
 ## ການທົດສອບ
 
 ```bash
-cd backend && pytest            # 213 backend tests (fake face engine)
-cd frontend && npm test         # 118 component/unit tests
+cd backend && pytest            # 224 backend tests (fake face engine)
+cd frontend && npm test         # 125 component/unit tests
 cd frontend && npx playwright install chromium firefox
 cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 ```
@@ -193,6 +194,9 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
   **8/8 PASS**.
 - `eval/results/t101_category_check.txt` — ໝວດກັບຂໍ້ມູນຈິງ: ສ້າງ/ໃຊ້/ປ່ຽນຊື່ໄດ້,
   ລຶບຂະນະມີຄົນໃຊ້ຖືກບລັອກ (409 `CATEGORY_IN_USE`), ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **7/7 PASS**.
+- `eval/results/t105_category_scope_check.txt` — ຂອບເຂດໝວດກັບ engine ຈິງ: ສອງໝວດ
+  ຈັບຄູ່ສະເພາະຄົນຂອງຕົນ (ຮູບ ແລະ ວິດີໂອ), "ທັງໝົດ" ໄດ້ທັງສອງ, scope ຖືກບັນທຶກ,
+  ຂໍ້ມູນຊົ່ວຄາວຖືກລຶບ — **8/8 PASS**.
 - `backend/scripts/evaluate.py` — ຄິດໄລ່ຄ່າ metric ຄືນ;
   `eval/README.md` ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດຂອງທຸກຮູບ.
 

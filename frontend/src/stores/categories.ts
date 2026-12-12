@@ -32,5 +32,9 @@ export const useCategoriesStore = defineStore('categories', () => {
     )
   }
 
-  return { categories, loading, error, load, nameOf }
+  function scopeLabel(key: string | null): string {
+    return key ? nameOf(key) : 'ໝວດທັງໝົດ'
+  }
+
+  return { categories, loading, error, load, nameOf, scopeLabel }
 })

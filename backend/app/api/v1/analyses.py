@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, UploadFile, status
 
 from app.api.deps import (
     DbSession,
@@ -37,6 +37,7 @@ def _summary(analysis: Analysis, storage: StorageService) -> AnalysisSummary:
         ),
         original_filename=analysis.original_filename,
         face_count=analysis.face_count,
+        category_used=analysis.category_used,
         created_at=analysis.created_at,
     )
 
@@ -82,6 +83,7 @@ def _to_out(analysis: Analysis, storage: StorageService) -> AnalysisOut:
         faces_skipped=analysis.faces_skipped,
         model_name=analysis.model_name,
         threshold_used=analysis.threshold_used,
+        category_used=analysis.category_used,
         inference_ms=analysis.inference_ms,
         created_at=analysis.created_at,
         faces=[_face_out(face) for face in faces],
@@ -95,6 +97,7 @@ def create_analysis(
     storage: StorageDep,
     engine: FaceEngineDep,
     gallery: GalleryIndexDep,
+    category: Annotated[str | None, Form()] = None,
 ) -> AnalysisOut:
     analysis = analysis_service.analyze(
         db,
@@ -103,6 +106,7 @@ def create_analysis(
         engine,
         image.file.read(),
         image.filename or "image",
+        category,
     )
     return _to_out(analysis, storage)
 

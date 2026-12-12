@@ -33,19 +33,31 @@ class MultiFaceEngine(FaceEngine):
         ]
 
 
-def analyze(client, filename: str, data: bytes):
+def analyze(client, filename: str, data: bytes, category: str | None = None):
+    form = {"category": category} if category is not None else None
     return client.post(
         "/api/v1/analyses",
         files=[("image", (filename, data, "image/png"))],
+        data=form,
     )
 
 
-def create_person(client, name: str = "Ada Lovelace") -> dict:
+def create_person(
+    client, name: str = "Ada Lovelace", category: str = "artist"
+) -> dict:
     response = client.post(
-        "/api/v1/persons", json={"name": name, "category": "artist"}
+        "/api/v1/persons", json={"name": name, "category": category}
     )
     assert response.status_code == 201
     return response.json()
+
+
+def add_reference(client, person: dict, filename: str = "ref.png") -> None:
+    response = client.post(
+        f"/api/v1/persons/{person['id']}/references",
+        files=[("files", (filename, png((40, 40)), "image/png"))],
+    )
+    assert response.status_code == 200
 
 
 def test_multi_face_image_returns_full_analysis(api_factory):
@@ -62,6 +74,7 @@ def test_multi_face_image_returns_full_analysis(api_factory):
         assert body["original_filename"] == "group.png"
         assert body["model_name"] == "fake_engine"
         assert body["threshold_used"] == 0.40
+        assert body["category_used"] is None
         assert isinstance(body["inference_ms"], int)
         assert body["thumb_url"].startswith("/media/thumbs/a_")
         assert api.client.get(body["image_url"]).status_code == 200
@@ -78,11 +91,7 @@ def test_multi_face_image_returns_full_analysis(api_factory):
 
 def test_enrolled_person_is_matched(api):
     person = create_person(api.client)
-    reference = api.client.post(
-        f"/api/v1/persons/{person['id']}/references",
-        files=[("files", ("ada.png", png((40, 40)), "image/png"))],
-    )
-    assert reference.status_code == 200
+    add_reference(api.client, person)
 
     response = analyze(api.client, "ada.png", png((60, 60)))
 
@@ -92,6 +101,42 @@ def test_enrolled_person_is_matched(api):
     assert face["person"]["id"] == person["id"]
     assert face["person"]["name"] == "Ada Lovelace"
     assert face["similarity"] == 1.0
+
+
+def test_category_scope_restricts_matching(api):
+    artist = create_person(api.client, "Ada", "artist")
+    player = create_person(api.client, "Bea", "football_player")
+    add_reference(api.client, artist, "ada.png")
+    add_reference(api.client, player, "bea.png")
+
+    unscoped = analyze(api.client, "photo.png", png((60, 60))).json()
+    scoped = analyze(
+        api.client, "photo.png", png((60, 60)), "football_player"
+    ).json()
+
+    assert unscoped["category_used"] is None
+    assert unscoped["faces"][0]["person"]["id"] == artist["id"]
+    assert scoped["category_used"] == "football_player"
+    assert scoped["faces"][0]["person"]["id"] == player["id"]
+
+
+def test_category_scope_without_people_is_unknown(api):
+    response = analyze(api.client, "photo.png", png((60, 60)), "other")
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["category_used"] == "other"
+    [face] = body["faces"]
+    assert face["label_status"] == "auto_unknown"
+    assert face["person"] is None
+
+
+def test_unknown_category_is_rejected(api):
+    response = analyze(api.client, "photo.png", png((60, 60)), "missing")
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert api.client.get("/api/v1/analyses").json()["total"] == 0
 
 
 def test_stored_image_and_thumbnail_are_served(client):

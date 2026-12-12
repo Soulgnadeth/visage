@@ -144,3 +144,36 @@ def test_init_db_adds_camera_name_to_an_old_table(tmp_path):
         assert "name" in columns
     finally:
         engine.dispose()
+
+
+def test_init_db_adds_category_used_to_old_tables(tmp_path):
+    engine = make_engine(tmp_path / "scope.db")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text("CREATE TABLE analyses (id INTEGER PRIMARY KEY)")
+            )
+            connection.execute(
+                text(
+                    "CREATE TABLE video_analyses "
+                    "(id INTEGER PRIMARY KEY)"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE TABLE camera_sessions ("
+                    "id INTEGER PRIMARY KEY, "
+                    "started_at DATETIME NOT NULL, "
+                    "ended_at DATETIME, "
+                    "status TEXT NOT NULL)"
+                )
+            )
+        init_db(bind=engine)
+        for table in ("analyses", "video_analyses", "camera_sessions"):
+            columns = {
+                column["name"]
+                for column in inspect(engine).get_columns(table)
+            }
+            assert "category_used" in columns, table
+    finally:
+        engine.dispose()

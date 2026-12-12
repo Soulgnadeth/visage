@@ -1,0 +1,16 @@
+T-105 — Category scope check (real engine, local demo media)
+Run: 2026-12-12 15:08:29 UTC
+Existing persons: 6
+Existing categories: 5
+
+Checks:
+  PASS  category A photo matches only the A person (faces=3)
+  PASS  category B photo matches only the B person (faces=3)
+  PASS  all-categories photo matches both people (faces=3)
+  PASS  scoped analyses record category_used
+  PASS  category A video matches only the A person (people=2)
+  PASS  category B video matches only the B person (people=2)
+  PASS  videos record category_used
+  PASS  temporary data removed (persons 6->6, categories 5->5)
+
+RESULT: PASS

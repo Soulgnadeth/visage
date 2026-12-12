@@ -42,8 +42,8 @@ def _seed_settings(bind: Engine) -> None:
             session.commit()
 
 
-def _add_missing_camera_columns(bind: Engine) -> None:
-    """Add camera columns introduced after the first Phase 12 schema."""
+def _add_missing_columns(bind: Engine) -> None:
+    """Add columns introduced after the first schema of a table."""
     inspector = inspect(bind)
     tables = set(inspector.get_table_names())
     additions = []
@@ -55,6 +55,11 @@ def _add_missing_camera_columns(bind: Engine) -> None:
         if "name" not in columns:
             additions.append(
                 "ALTER TABLE camera_sessions ADD COLUMN name VARCHAR"
+            )
+        if "category_used" not in columns:
+            additions.append(
+                "ALTER TABLE camera_sessions "
+                "ADD COLUMN category_used VARCHAR"
             )
     if "session_people" in tables:
         columns = {
@@ -68,6 +73,16 @@ def _add_missing_camera_columns(bind: Engine) -> None:
         if "frame_path" not in columns:
             additions.append(
                 "ALTER TABLE session_people ADD COLUMN frame_path VARCHAR"
+            )
+    for table in ("analyses", "video_analyses"):
+        if table not in tables:
+            continue
+        columns = {
+            column["name"] for column in inspector.get_columns(table)
+        }
+        if "category_used" not in columns:
+            additions.append(
+                f"ALTER TABLE {table} ADD COLUMN category_used VARCHAR"
             )
     if additions:
         with bind.begin() as connection:
@@ -145,5 +160,5 @@ def init_db(bind: Engine | None = None) -> None:
     Base.metadata.create_all(bind=bind)
     _rebuild_persons_without_category_check(bind)
     seed_default_categories(bind)
-    _add_missing_camera_columns(bind)
+    _add_missing_columns(bind)
     _seed_settings(bind)

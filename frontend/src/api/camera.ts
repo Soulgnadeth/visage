@@ -12,9 +12,11 @@ export const CAMERA_STREAM_URL = '/api/v1/camera/stream'
 
 export function startCameraSession(
   name?: string,
+  category?: string | null,
 ): Promise<CameraSession> {
   return http.postJson<CameraSession>('/api/v1/camera/sessions', {
     name: name?.trim() || null,
+    category: category || null,
   })
 }
 

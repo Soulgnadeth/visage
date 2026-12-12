@@ -90,9 +90,9 @@ def png(size: tuple[int, int] = (40, 30)) -> bytes:
     return buffer.getvalue()
 
 
-def add_person(client, name: str = "Ada"):
+def add_person(client, name: str = "Ada", category: str = "artist"):
     person = client.post(
-        "/api/v1/persons", json={"name": name, "category": "artist"}
+        "/api/v1/persons", json={"name": name, "category": category}
     ).json()
     response = client.post(
         f"/api/v1/persons/{person['id']}/references",
@@ -102,8 +102,8 @@ def add_person(client, name: str = "Ada"):
     return person
 
 
-def start_session(client) -> dict:
-    response = client.post("/api/v1/camera/sessions")
+def start_session(client, payload: dict | None = None) -> dict:
+    response = client.post("/api/v1/camera/sessions", json=payload)
     assert response.status_code == 201, response.text
     return response.json()
 
@@ -169,6 +169,45 @@ def test_start_recognizes_person_once_and_stops(camera_api):
     assert ("stop",) in camera_api.ptz.calls
     assert camera_api.ptz.closed is True
     assert client.get("/api/v1/camera/status").json() is None
+
+
+def test_category_scope_restricts_and_survives_continue(camera_api):
+    client = camera_api.client
+    add_person(client, "Ada", "artist")
+    player = add_person(client, "Bea", "football_player")
+
+    session = start_session(client, {"category": "football_player"})
+    assert session["category_used"] == "football_player"
+
+    body = wait_for_people(client, session["id"])
+    assert [row["person_id"] for row in body["people"]] == [player["id"]]
+
+    history = client.get("/api/v1/camera/sessions").json()
+    assert history["items"][0]["category_used"] == "football_player"
+
+    stopped = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/stop"
+    )
+    assert stopped.status_code == 200
+    continued = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/continue"
+    )
+    assert continued.status_code == 200
+    assert continued.json()["category_used"] == "football_player"
+
+    body = wait_for_people(client, session["id"])
+    assert [row["person_id"] for row in body["people"]] == [player["id"]]
+
+
+def test_unknown_category_is_rejected(camera_api):
+    response = camera_api.client.post(
+        "/api/v1/camera/sessions", json={"category": "missing"}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert camera_api.stream.started is False
+    assert camera_api.client.get("/api/v1/camera/status").json() is None
 
 
 def test_unknown_faces_are_not_stored(camera_api):

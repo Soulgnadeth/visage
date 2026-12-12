@@ -29,7 +29,7 @@ from app.core.errors import (
 )
 from app.db.session import SessionLocal
 from app.models import CameraSession, Person, SessionPerson, Setting
-from app.services import camera_config_service
+from app.services import camera_config_service, category_service
 from app.services.camera_service import (
     CameraStream,
     OnvifPtzClient,
@@ -70,6 +70,7 @@ class CameraSessionManager:
         self._gallery: GalleryIndex | None = None
         self._storage: StorageService | None = None
         self._threshold = DEFAULT_MATCH_THRESHOLD
+        self._category: str | None = None
         self._unknown_current = 0
         self._unknown_sightings = 0
 
@@ -145,6 +146,7 @@ class CameraSessionManager:
         self._gallery = gallery
         self._storage = storage
         self._threshold = _match_threshold(db)
+        self._category = session.category_used
         self._unknown_current = 0
         self._unknown_sightings = 0
         self._session_factory = sessionmaker(
@@ -166,12 +168,16 @@ class CameraSessionManager:
         gallery: GalleryIndex,
         storage: StorageService,
         name: str | None = None,
+        category: str | None = None,
     ) -> CameraSession:
         """Open the camera, create the session row and start the worker."""
         with self._lock:
             self._ensure_idle(db)
+            category = (category or "").strip() or None
+            if category is not None:
+                category_service.ensure_category(db, category)
             stream, ptz = self._open_camera(db, engine, gallery)
-            session = CameraSession(status="active")
+            session = CameraSession(status="active", category_used=category)
             try:
                 db.add(session)
                 db.flush()
@@ -321,6 +327,7 @@ class CameraSessionManager:
                 self._ptz = None
                 self._thread = None
                 self._session_factory = None
+                self._category = None
                 self._unknown_current = 0
                 self._unknown_sightings = 0
         return session
@@ -401,6 +408,7 @@ class CameraSessionManager:
             self._thread = None
             self._session_factory = None
             self._storage = None
+            self._category = None
             self._unknown_current = 0
             self._unknown_sightings = 0
 
@@ -451,7 +459,9 @@ class CameraSessionManager:
             if not gallery.is_loaded:
                 gallery.build_from_session(db, engine.model_name)
             matches = gallery.match(
-                [face.embedding for face in faces], self._threshold
+                [face.embedding for face in faces],
+                self._threshold,
+                self._category,
             )
             now = datetime.now(UTC)
             for face, match in zip(faces, matches):

@@ -55,13 +55,18 @@ def analyze(
     engine: FaceEngine,
     data: bytes,
     original_filename: str,
+    category: str | None = None,
 ) -> Analysis:
     """Detect, match and save an Analysis with its faces (FR-001 ... FR-007).
 
     The image file is saved before the DB commit; on failure the file is
-    removed again so no orphans remain (NFR-010).
+    removed again so no orphans remain (NFR-010). `category` restricts
+    matching to one category (FR-037).
     """
     image = decode_upload(data)
+    category = (category or "").strip() or None
+    if category is not None:
+        category_service.ensure_category(db, category)
 
     started = time.perf_counter()
     all_faces = engine.detect_and_embed(image)
@@ -78,7 +83,9 @@ def analyze(
     threshold = _match_threshold(db)
     if not gallery.is_loaded:
         gallery.build_from_session(db, engine.model_name)
-    matches = gallery.match([face.embedding for face in detected], threshold)
+    matches = gallery.match(
+        [face.embedding for face in detected], threshold, category
+    )
 
     image_path = storage.save_analysis_image(image)
     saved = [image_path]
@@ -99,6 +106,7 @@ def analyze(
         faces_skipped=faces_skipped,
         model_name=engine.model_name,
         threshold_used=threshold,
+        category_used=category,
         inference_ms=inference_ms,
     )
     for index, (face, match) in enumerate(zip(detected, matches)):

@@ -6,9 +6,15 @@ export interface ListVideosParams {
   page_size?: number
 }
 
-export function analyzeVideo(file: File): Promise<VideoAnalysis> {
+export function analyzeVideo(
+  file: File,
+  category?: string | null,
+): Promise<VideoAnalysis> {
   const form = new FormData()
   form.append('video', file, file.name)
+  if (category) {
+    form.append('category', category)
+  }
   return http.postForm<VideoAnalysis>('/api/v1/video-analyses', form)
 }
 

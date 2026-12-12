@@ -97,6 +97,66 @@ def test_invalidate_clears_the_cache():
     assert result.person_id is None
 
 
+def test_category_scope_restricts_matching():
+    index = GalleryIndex()
+    index.build(
+        [1, 2],
+        [embedding(1.0), embedding(1.0)],
+        ["artist", "football_player"],
+    )
+
+    [unscoped] = index.match([embedding(1.0)], 0.45)
+    [scoped] = index.match([embedding(1.0)], 0.45, "football_player")
+
+    assert unscoped.person_id == 1
+    assert scoped.person_id == 2
+    assert scoped.similarity == pytest.approx(1.0)
+
+
+def test_category_scope_without_references_is_unknown():
+    index = GalleryIndex()
+    index.build([1], [embedding(1.0)], ["artist"])
+
+    [result] = index.match([embedding(1.0)], 0.45, "other")
+
+    assert result.person_id is None
+    assert result.similarity is None
+
+
+def test_build_from_session_loads_categories(tmp_path):
+    engine = make_engine(tmp_path / "scope.db")
+    Base.metadata.create_all(engine)
+    try:
+        with Session(engine) as session:
+            for name, category, vector in (
+                ("Ada", "artist", embedding(1.0)),
+                ("Bea", "football_player", embedding(1.0)),
+            ):
+                person = Person(name=name, category=category)
+                person.references.append(
+                    ReferenceImage(
+                        file_path=f"references/{name}.jpg",
+                        thumb_path=f"thumbs/r_{name}.jpg",
+                        embedding=vector.tobytes(),
+                        det_score=0.9,
+                        model_name="fake",
+                    )
+                )
+                session.add(person)
+            session.commit()
+
+            index = GalleryIndex()
+            index.build_from_session(session, "fake")
+
+            [scoped] = index.match(
+                [embedding(1.0)], 0.45, "football_player"
+            )
+
+        assert scoped.person_id == 2
+    finally:
+        engine.dispose()
+
+
 def test_build_from_session_ignores_other_models(tmp_path):
     engine = make_engine(tmp_path / "gallery.db")
     Base.metadata.create_all(engine)

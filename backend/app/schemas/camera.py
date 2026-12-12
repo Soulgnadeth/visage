@@ -22,6 +22,7 @@ class CameraPersonOut(BaseModel):
 class CameraSessionOut(BaseModel):
     id: int
     name: str
+    category_used: str | None = None
     status: str
     started_at: datetime
     ended_at: datetime | None = None
@@ -34,6 +35,7 @@ class CameraSessionOut(BaseModel):
 class CameraSessionSummary(BaseModel):
     id: int
     name: str
+    category_used: str | None = None
     status: str
     started_at: datetime
     ended_at: datetime | None = None
@@ -42,6 +44,7 @@ class CameraSessionSummary(BaseModel):
 
 class SessionCreateIn(BaseModel):
     name: str | None = Field(default=None, max_length=100)
+    category: str | None = Field(default=None, max_length=100)
 
 
 class CameraConfigOut(BaseModel):

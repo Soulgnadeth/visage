@@ -34,6 +34,7 @@ export interface AnalysisSummary {
   thumb_url: string | null
   original_filename: string
   face_count: number
+  category_used: string | null
   created_at: string
 }
 

@@ -23,6 +23,7 @@ const analysis: Analysis = {
   thumb_url: '/media/thumbs/a.jpg',
   original_filename: 'group.jpg',
   face_count: 1,
+  category_used: null,
   faces_skipped: 0,
   width: 800,
   height: 600,

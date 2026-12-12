@@ -14,6 +14,7 @@ const summary: VideoAnalysisSummary = {
   thumb_url: '/media/thumbs/va_x.jpg',
   original_filename: 'clip.mp4',
   duration_ms: 2000,
+  category_used: null,
   created_at: '2026-12-11T10:00:00',
 }
 
@@ -95,6 +96,9 @@ describe('VideoView', () => {
         ) {
           return respond(analysis)
         }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
         return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
       }),
     )
@@ -129,6 +133,9 @@ describe('VideoView', () => {
         if (url === '/api/v1/video-analyses' && init?.method === 'POST') {
           return respond({ ...analysis, people: [] })
         }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
         return respond({ items: [], total: 0, page: 1, page_size: 10 })
       }),
     )
@@ -138,6 +145,46 @@ describe('VideoView', () => {
 
     expect(wrapper.text()).toContain('ບໍ່ພົບໜ້າ')
     expect(wrapper.findAll('.person')).toHaveLength(0)
+  })
+
+  it('sends the selected category scope with the video', async () => {
+    const forms: FormData[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (url === '/api/v1/categories') {
+          return respond({
+            items: [
+              {
+                id: 2,
+                key: 'football_player',
+                name: 'ນັກກິລາບານເຕະ',
+                person_count: 1,
+              },
+            ],
+          })
+        }
+        if (
+          url === '/api/v1/video-analyses' &&
+          init?.method === 'POST'
+        ) {
+          forms.push(init.body as FormData)
+          return respond({
+            ...analysis,
+            category_used: 'football_player',
+          })
+        }
+        return respond({ items: [], total: 0, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+
+    await wrapper.find('#video-scope').setValue('football_player')
+    await uploadClip(wrapper)
+
+    expect(forms[0]?.get('category')).toBe('football_player')
+    expect(wrapper.text()).toContain('ຂອບເຂດ: ນັກກິລາບານເຕະ')
   })
 
   it('deletes the opened video after confirmation', async () => {
@@ -152,6 +199,9 @@ describe('VideoView', () => {
         }
         if (url === '/api/v1/video-analyses/5') {
           return respond(analysis)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
         }
         return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
       }),
@@ -179,6 +229,9 @@ describe('VideoView', () => {
         const url = String(path)
         if (url === '/api/v1/video-analyses/5') {
           return respond(analysis)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
         }
         return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
       }),

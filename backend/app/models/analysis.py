@@ -37,6 +37,9 @@ class Analysis(Base):
     )
     model_name: Mapped[str] = mapped_column(String, nullable=False)
     threshold_used: Mapped[float] = mapped_column(Float, nullable=False)
+    category_used: Mapped[str | None] = mapped_column(
+        String, nullable=True
+    )
     inference_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow, index=True

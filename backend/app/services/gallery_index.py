@@ -12,7 +12,7 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import ReferenceImage
+from app.models import Person, ReferenceImage
 
 EMBEDDING_SIZE = 512
 
@@ -46,6 +46,7 @@ class GalleryIndex:
         """Drop the cache; rebuild after any gallery change."""
         self._matrix = np.zeros((0, EMBEDDING_SIZE), dtype=np.float32)
         self._person_ids = np.zeros((0,), dtype=np.int64)
+        self._categories: list[str] = []
         self._loaded = False
 
     @property
@@ -53,7 +54,10 @@ class GalleryIndex:
         return self._loaded
 
     def build(
-        self, person_ids: list[int], embeddings: list[np.ndarray]
+        self,
+        person_ids: list[int],
+        embeddings: list[np.ndarray],
+        categories: list[str] | None = None,
     ) -> None:
         """Fill the cache from already-loaded rows."""
         if not embeddings:
@@ -62,34 +66,69 @@ class GalleryIndex:
             return
         self._matrix = _normalize(np.vstack(embeddings))
         self._person_ids = np.asarray(person_ids, dtype=np.int64)
+        self._categories = (
+            list(categories)
+            if categories is not None
+            else [""] * len(person_ids)
+        )
         self._loaded = True
 
     def build_from_session(self, session: Session, model_name: str) -> None:
         """Rebuild from `reference_images`, ignoring other models (§5.4)."""
         rows = session.execute(
-            select(ReferenceImage.person_id, ReferenceImage.embedding).where(
-                ReferenceImage.model_name == model_name
+            select(
+                ReferenceImage.person_id,
+                ReferenceImage.embedding,
+                Person.category,
             )
+            .join(Person, Person.id == ReferenceImage.person_id)
+            .where(ReferenceImage.model_name == model_name)
         ).all()
         self.build(
-            [person_id for person_id, _ in rows],
-            [np.frombuffer(embedding, dtype=np.float32) for _, embedding in rows],
+            [person_id for person_id, _, _ in rows],
+            [
+                np.frombuffer(embedding, dtype=np.float32)
+                for _, embedding, _ in rows
+            ],
+            [category for _, _, category in rows],
         )
 
     def match(
-        self, embeddings: list[np.ndarray], threshold: float
+        self,
+        embeddings: list[np.ndarray],
+        threshold: float,
+        category: str | None = None,
     ) -> list[MatchResult]:
-        """Label each face with at most one Person each, greedily (E-04)."""
+        """Label each face with at most one Person each, greedily (E-04).
+
+        With `category`, only references of persons in that category are
+        considered (AD-26); everyone else stays Unknown.
+        """
         if not embeddings:
             return []
         if self._matrix.shape[0] == 0:
             return [MatchResult(None, None) for _ in embeddings]
 
         queries = _normalize(np.vstack(embeddings))
-        similarities = queries @ self._matrix.T
+        if category is None:
+            matrix = self._matrix
+            reference_person_ids = self._person_ids
+        else:
+            keep = np.asarray(
+                [item == category for item in self._categories],
+                dtype=bool,
+            )
+            if not keep.any():
+                return [MatchResult(None, None) for _ in embeddings]
+            matrix = self._matrix[keep]
+            reference_person_ids = self._person_ids[keep]
 
-        person_ids = np.unique(self._person_ids)
-        person_of_reference = np.searchsorted(person_ids, self._person_ids)
+        similarities = queries @ matrix.T
+
+        person_ids = np.unique(reference_person_ids)
+        person_of_reference = np.searchsorted(
+            person_ids, reference_person_ids
+        )
         person_scores = np.full(
             (queries.shape[0], len(person_ids)), -np.inf, dtype=np.float32
         )

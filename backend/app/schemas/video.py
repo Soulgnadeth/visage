@@ -23,6 +23,7 @@ class VideoAnalysisSummary(BaseModel):
     thumb_url: str | None = None
     original_filename: str
     duration_ms: int
+    category_used: str | None = None
     created_at: datetime
 
 
@@ -36,6 +37,7 @@ class VideoAnalysisOut(BaseModel):
     frames_analyzed: int
     model_name: str
     threshold_used: float
+    category_used: str | None = None
     inference_ms: int
     created_at: datetime
     people: list[VideoPersonOut]

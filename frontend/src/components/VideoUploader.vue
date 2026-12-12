@@ -7,9 +7,13 @@ import LoadingState from './LoadingState.vue'
 const ACCEPTED_TYPES = ['video/mp4', 'video/webm', 'video/quicktime']
 const ACCEPTED_SUFFIXES = ['.mp4', '.webm', '.mov']
 
-const props = withDefaults(defineProps<{ maxVideoMb?: number }>(), {
-  maxVideoMb: 100,
-})
+const props = withDefaults(
+  defineProps<{ maxVideoMb?: number; category?: string | null }>(),
+  {
+    maxVideoMb: 100,
+    category: null,
+  },
+)
 
 const emit = defineEmits<{
   analyzed: [analysis: VideoAnalysis]
@@ -68,7 +72,7 @@ async function submit(): Promise<void> {
   uploading.value = true
   error.value = null
   try {
-    emit('analyzed', await analyzeVideo(file.value))
+    emit('analyzed', await analyzeVideo(file.value, props.category))
   } catch (caught) {
     error.value =
       caught instanceof Error

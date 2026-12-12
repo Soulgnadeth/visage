@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import { deleteAnalysis, getAnalysis } from '../api/analyses'
 import { listPersons } from '../api/persons'
 import AssignFaceDialog from '../components/AssignFaceDialog.vue'
+import CategoryScopeSelect from '../components/CategoryScopeSelect.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FaceList from '../components/FaceList.vue'
@@ -13,6 +14,7 @@ import ImageUploader from '../components/ImageUploader.vue'
 import LoadingState from '../components/LoadingState.vue'
 import { useToast } from '../composables/useToast'
 import { useAnalysesStore } from '../stores/analyses'
+import { useCategoriesStore } from '../stores/categories'
 import { useSettingsStore } from '../stores/settings'
 import type { Analysis, AnalysisSummary, Face } from '../types'
 
@@ -20,6 +22,7 @@ const HISTORY_PAGE_SIZE = 100
 
 const settingsStore = useSettingsStore()
 const analysesStore = useAnalysesStore()
+const categoriesStore = useCategoriesStore()
 const {
   analyses,
   loading: historyLoading,
@@ -35,6 +38,7 @@ const openingId = ref<number | null>(null)
 const showDelete = ref(false)
 const deleting = ref(false)
 const showBoxes = ref(false)
+const scope = ref<string | null>(null)
 
 const activeFaceId = computed(() => hoveredId.value ?? selectedId.value)
 const galleryEmpty = computed(() => galleryCount.value === 0)
@@ -138,6 +142,7 @@ onMounted(() => {
   if (!settingsStore.settings) {
     void settingsStore.load()
   }
+  void categoriesStore.load()
   void loadGalleryCount()
   loadHistory()
 })
@@ -148,14 +153,18 @@ onMounted(() => {
     <h1>ວິເຄາະ</h1>
     <p>ອັບໂຫຼດຮູບ ເພື່ອກວດພົບ ແລະ ຮູ້ຈັກໜ້າ.</p>
 
+    <CategoryScopeSelect v-model="scope" id="analyze-scope" />
+
     <ImageUploader
       :max-upload-mb="settingsStore.settings?.max_upload_mb ?? 10"
+      :category="scope"
       @analyzed="onAnalyzed"
     />
 
     <template v-if="analysis">
       <p class="summary">
-        ວິເຄາະສຳເລັດ: ພົບ {{ analysis.face_count }} ໜ້າ.
+        ວິເຄາະສຳເລັດ: ພົບ {{ analysis.face_count }} ໜ້າ · ຂອບເຂດ:
+        {{ categoriesStore.scopeLabel(analysis.category_used) }}.
         <button
           type="button"
           class="delete"
@@ -259,6 +268,10 @@ onMounted(() => {
             <span class="meta">
               <strong>{{ formatDate(item.created_at) }}</strong>
               <span>{{ faceCount(item.face_count) }}</span>
+              <span>
+                ຂອບເຂດ:
+                {{ categoriesStore.scopeLabel(item.category_used) }}
+              </span>
             </span>
           </button>
         </li>

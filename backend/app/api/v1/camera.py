@@ -53,6 +53,7 @@ def _to_out(
     return CameraSessionOut(
         id=session.id,
         name=display_name(session),
+        category_used=session.category_used,
         status=session.status,
         started_at=session.started_at,
         ended_at=session.ended_at,
@@ -123,6 +124,7 @@ def start_session(
         gallery,
         storage,
         payload.name if payload else None,
+        payload.category if payload else None,
     )
     return _to_out(session, manager, storage)
 
@@ -140,6 +142,7 @@ def list_sessions(
             CameraSessionSummary(
                 id=session.id,
                 name=display_name(session),
+                category_used=session.category_used,
                 status=session.status,
                 started_at=session.started_at,
                 ended_at=session.ended_at,

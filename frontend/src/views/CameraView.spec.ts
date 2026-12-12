@@ -1,4 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CameraSession } from '../types'
 import CameraView from './CameraView.vue'
@@ -30,6 +31,7 @@ function makeSession(
   return {
     id: 1,
     name: 'Session #1',
+    category_used: null,
     status: 'active',
     started_at: '2026-12-12T10:00:00',
     ended_at: null,
@@ -44,6 +46,7 @@ function makeSession(
 function mountCamera() {
   return mount(CameraView, {
     global: {
+      plugins: [createPinia()],
       stubs: {
         RouterLink: {
           props: ['to'],
@@ -313,8 +316,67 @@ describe('camera view', () => {
     )
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({
       name: 'Entrance',
+      category: null,
     })
     expect(wrapper.text()).toContain('Entrance')
+    wrapper.unmount()
+  })
+
+  it('sends the selected category scope when starting', async () => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/v1/camera/config') {
+          return respond(CAMERA_CONFIG)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({
+            items: [
+              {
+                id: 2,
+                key: 'football_player',
+                name: 'ນັກກິລາບານເຕະ',
+                person_count: 1,
+              },
+            ],
+          })
+        }
+        if (url === '/api/v1/camera/status') {
+          return respond(null)
+        }
+        if (url.startsWith('/api/v1/camera/sessions?')) {
+          return respond(EMPTY_HISTORY)
+        }
+        if (
+          url === '/api/v1/camera/sessions' &&
+          init?.method === 'POST'
+        ) {
+          return respond(
+            makeSession({ category_used: 'football_player' }),
+            201,
+          )
+        }
+        return respond(makeSession())
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const wrapper = mountCamera()
+    await flushPromises()
+
+    await wrapper.find('#camera-scope').setValue('football_player')
+    await wrapper.find('button.start').trigger('click')
+    await flushPromises()
+
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url) === '/api/v1/camera/sessions' &&
+        init?.method === 'POST',
+    )
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      name: null,
+      category: 'football_player',
+    })
+    expect(wrapper.text()).toContain('ຂອບເຂດ: ນັກກິລາບານເຕະ')
     wrapper.unmount()
   })
 

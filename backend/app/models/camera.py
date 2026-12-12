@@ -36,6 +36,9 @@ class CameraSession(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str | None] = mapped_column(String, nullable=True)
+    category_used: Mapped[str | None] = mapped_column(
+        String, nullable=True
+    )
     started_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utcnow, index=True
     )

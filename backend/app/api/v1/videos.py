@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, File, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, Query, UploadFile, status
 
 from app.api.deps import (
     DbSession,
@@ -36,6 +36,7 @@ def _summary(
         ),
         original_filename=video.original_filename,
         duration_ms=video.duration_ms,
+        category_used=video.category_used,
         created_at=video.created_at,
     )
 
@@ -77,6 +78,7 @@ def _to_out(
         frames_analyzed=video.frames_analyzed,
         model_name=video.model_name,
         threshold_used=video.threshold_used,
+        category_used=video.category_used,
         inference_ms=video.inference_ms,
         created_at=video.created_at,
         people=[_person_out(row, storage) for row in rows],
@@ -90,6 +92,7 @@ def create_video_analysis(
     storage: StorageDep,
     engine: FaceEngineDep,
     gallery: GalleryIndexDep,
+    category: Annotated[str | None, Form()] = None,
 ) -> VideoAnalysisOut:
     analysis = video_analysis_service.analyze_video(
         db,
@@ -98,6 +101,7 @@ def create_video_analysis(
         engine,
         video.file.read(),
         video.filename or "video",
+        category,
     )
     return _to_out(analysis, storage)
 

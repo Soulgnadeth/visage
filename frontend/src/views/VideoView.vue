@@ -2,10 +2,12 @@
 import { onMounted, ref } from 'vue'
 import { deleteVideoAnalysis, getVideoAnalysis } from '../api/videos'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import CategoryScopeSelect from '../components/CategoryScopeSelect.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
 import VideoUploader from '../components/VideoUploader.vue'
 import { useToast } from '../composables/useToast'
+import { useCategoriesStore } from '../stores/categories'
 import { useVideosStore } from '../stores/videos'
 import type {
   VideoAnalysis,
@@ -14,11 +16,13 @@ import type {
 } from '../types'
 
 const store = useVideosStore()
+const categoriesStore = useCategoriesStore()
 const { success, error: toastError } = useToast()
 const analysis = ref<VideoAnalysis | null>(null)
 const detailLoading = ref(false)
 const showDelete = ref(false)
 const deleting = ref(false)
+const scope = ref<string | null>(null)
 
 function onAnalyzed(result: VideoAnalysis): void {
   analysis.value = result
@@ -89,6 +93,7 @@ function formatDate(value: string): string {
 
 onMounted(() => {
   void store.load({ page: 1, page_size: 10 })
+  void categoriesStore.load()
 })
 </script>
 
@@ -97,7 +102,9 @@ onMounted(() => {
     <h1>ວິດີໂອ</h1>
     <p>ອັບໂຫຼດວິດີໂອສັ້ນ (ສູງສຸດ 30 ວິນາທີ) ເພື່ອເບິ່ງວ່າມີໃຜປາກົດ.</p>
 
-    <VideoUploader @analyzed="onAnalyzed" />
+    <CategoryScopeSelect v-model="scope" id="video-scope" />
+
+    <VideoUploader :category="scope" @analyzed="onAnalyzed" />
 
     <LoadingState v-if="detailLoading" message="ກຳລັງໂຫຼດວິດີໂອ…" />
 
@@ -113,7 +120,8 @@ onMounted(() => {
           <p class="summary">
             {{ seconds(analysis.duration_ms) }} · ວິເຄາະ
             {{ analysis.frames_analyzed }} frame · ຂີດຈຳກັດ
-            {{ thresholdPercent(analysis.threshold_used) }}
+            {{ thresholdPercent(analysis.threshold_used) }} · ຂອບເຂດ:
+            {{ categoriesStore.scopeLabel(analysis.category_used) }}
             <button
               type="button"
               class="delete"
@@ -191,7 +199,8 @@ onMounted(() => {
               <strong>{{ item.original_filename }}</strong>
               <span>
                 {{ seconds(item.duration_ms) }} ·
-                {{ formatDate(item.created_at) }}
+                {{ formatDate(item.created_at) }} · ຂອບເຂດ:
+                {{ categoriesStore.scopeLabel(item.category_used) }}
               </span>
             </span>
           </button>

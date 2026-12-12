@@ -55,6 +55,7 @@ class AnalysisSummary(BaseModel):
     thumb_url: str | None = None
     original_filename: str
     face_count: int
+    category_used: str | None = None
     created_at: datetime
 
 
@@ -69,6 +70,7 @@ class AnalysisOut(BaseModel):
     faces_skipped: int = 0
     model_name: str
     threshold_used: float
+    category_used: str | None = None
     inference_ms: int
     created_at: datetime
     faces: list[FaceOut]

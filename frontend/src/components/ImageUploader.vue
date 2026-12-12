@@ -7,9 +7,13 @@ import LoadingState from './LoadingState.vue'
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png']
 
-const props = withDefaults(defineProps<{ maxUploadMb?: number }>(), {
-  maxUploadMb: 10,
-})
+const props = withDefaults(
+  defineProps<{ maxUploadMb?: number; category?: string | null }>(),
+  {
+    maxUploadMb: 10,
+    category: null,
+  },
+)
 
 const emit = defineEmits<{
   analyzed: [analysis: Analysis]
@@ -64,7 +68,7 @@ async function analyze(): Promise<void> {
   uploading.value = true
   error.value = null
   try {
-    emit('analyzed', await analyzeImage(file.value))
+    emit('analyzed', await analyzeImage(file.value, props.category))
   } catch (caught) {
     if (caught instanceof ApiError && caught.code === 'UNSUPPORTED_MEDIA') {
       error.value = 'ຮູບບໍ່ຮອງຮັບ ຫຼື ເສຍຫາຍ.'

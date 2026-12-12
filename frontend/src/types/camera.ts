@@ -15,6 +15,7 @@ export interface CameraPerson {
 export interface CameraSession {
   id: number
   name: string
+  category_used: string | null
   status: 'active' | 'stopped'
   started_at: string
   ended_at: string | null
@@ -27,6 +28,7 @@ export interface CameraSession {
 export interface CameraSessionSummary {
   id: number
   name: string
+  category_used: string | null
   status: 'active' | 'stopped'
   started_at: string
   ended_at: string | null

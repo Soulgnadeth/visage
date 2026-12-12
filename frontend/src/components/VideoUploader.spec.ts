@@ -8,6 +8,7 @@ const analysis: VideoAnalysis = {
   thumb_url: '/media/thumbs/va_x.jpg',
   original_filename: 'clip.mp4',
   duration_ms: 2000,
+  category_used: null,
   created_at: '2026-12-11T10:00:00',
   video_url: '/media/videos/x.mp4',
   sampled_fps: 1,

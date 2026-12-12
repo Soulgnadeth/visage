@@ -34,15 +34,25 @@ def png(size=(40, 40)) -> bytes:
     return buffer.getvalue()
 
 
-def upload(client, data: bytes, name: str = "clip.mp4"):
+def upload(
+    client,
+    data: bytes,
+    name: str = "clip.mp4",
+    category: str | None = None,
+):
+    form = {"category": category} if category is not None else None
     return client.post(
-        UPLOAD_URL, files=[("video", (name, data, "video/mp4"))]
+        UPLOAD_URL,
+        files=[("video", (name, data, "video/mp4"))],
+        data=form,
     )
 
 
-def create_person_with_reference(client, name: str = "Ada Lovelace") -> dict:
+def create_person_with_reference(
+    client, name: str = "Ada Lovelace", category: str = "artist"
+) -> dict:
     person = client.post(
-        "/api/v1/persons", json={"name": name, "category": "artist"}
+        "/api/v1/persons", json={"name": name, "category": category}
     ).json()
     response = client.post(
         f"/api/v1/persons/{person['id']}/references",
@@ -64,6 +74,7 @@ def test_video_upload_returns_person_summary(api, tmp_path):
     assert body["duration_ms"] == pytest.approx(2000, abs=100)
     assert body["model_name"] == "fake_engine"
     assert body["threshold_used"] == 0.40
+    assert body["category_used"] is None
     assert body["video_url"].startswith("/media/videos/")
     assert body["thumb_url"].startswith("/media/thumbs/va_")
 
@@ -81,6 +92,31 @@ def test_video_upload_returns_person_summary(api, tmp_path):
 
     for url in (body["video_url"], body["thumb_url"], row["crop_url"]):
         assert api.client.get(url).status_code == 200
+
+
+def test_category_scope_restricts_matching(api, tmp_path):
+    artist = create_person_with_reference(api.client, "Ada", "artist")
+    player = create_person_with_reference(
+        api.client, "Bea", "football_player"
+    )
+
+    unscoped = upload(api.client, video_bytes(tmp_path)).json()
+    scoped_data = video_bytes(tmp_path)
+    scoped = upload(
+        api.client, scoped_data, category="football_player"
+    ).json()
+
+    assert unscoped["category_used"] is None
+    assert unscoped["people"][0]["person"]["id"] == artist["id"]
+    assert scoped["category_used"] == "football_player"
+    assert scoped["people"][0]["person"]["id"] == player["id"]
+
+
+def test_unknown_category_is_rejected(api, tmp_path):
+    response = upload(api.client, video_bytes(tmp_path), category="missing")
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_detail_and_list_return_the_same_analysis(api, tmp_path):
