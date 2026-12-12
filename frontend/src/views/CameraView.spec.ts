@@ -140,6 +140,12 @@ describe('camera view', () => {
     expect(wrapper.find('img.crop').attributes('src')).toBe(
       '/media/sessions/1/crop.jpg',
     )
+    const cropLink = wrapper.find('a.crop-link')
+    expect(cropLink.attributes('href')).toBe(
+      '/media/sessions/1/crop.jpg',
+    )
+    expect(cropLink.attributes('target')).toBe('_blank')
+    expect(cropLink.attributes('rel')).toBe('noopener noreferrer')
     wrapper.unmount()
   })
 
@@ -469,6 +475,11 @@ describe('camera view', () => {
     expect(wrapper.find('img.crop').attributes('src')).toBe(
       '/media/sessions/2/crop.jpg',
     )
+    const cropLink = wrapper.find('a.crop-link')
+    expect(cropLink.attributes('href')).toBe(
+      '/media/sessions/2/crop.jpg',
+    )
+    expect(cropLink.attributes('target')).toBe('_blank')
     expect(wrapper.text()).toContain('ດາວໂຫຼດ CSV')
   })
 

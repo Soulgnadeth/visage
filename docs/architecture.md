@@ -165,7 +165,7 @@ sequenceDiagram
 | `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌. | 008, 009 |
 | `AnalysisDetailView` | ໜ້າລາຍລະອຽດສຳລັບ deep link: overlay ດຽວກັນ ແລະ ການລຶບ. | 016, 017 |
 | `VideoView` | ອັບໂຫຼດວິດີໂອ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021 |
-| `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–032 |
+| `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s, thumbnail ເປີດຮູບເຕັມໃນແທັບໃໝ່), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–033 |
 | `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ບັນຈຸ `CameraConfigForm`; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, 030, NFR-005 |
 | `CameraConfigForm` | ຟອມ IP/user/password ຂອງກ້ອງ (password write-only, `password_set`). | 030 |
 | `ConfirmDialog`, `ToastHost` | ການຢືນຢັນ ແລະ ຂໍ້ຄວາມຜິດພາດ/ສຳເລັດທີ່ໃຊ້ຮ່ວມ. | 012, 017 |

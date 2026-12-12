@@ -470,12 +470,16 @@ onUnmounted(() => {
             v-for="person in session.people"
             :key="person.person_id ?? person.name ?? 'unknown'"
           >
-            <img
+            <a
               v-if="person.crop_url"
-              :src="person.crop_url"
-              alt=""
-              class="crop"
-            />
+              :href="person.crop_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="crop-link"
+              :aria-label="`ເປີດຮູບເຕັມຂະໜາດຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
+            >
+              <img :src="person.crop_url" alt="" class="crop" />
+            </a>
             <div>
               <strong>{{ person.name ?? 'ບໍ່ຮູ້ຈັກ' }}</strong>
               <p class="details">
@@ -584,12 +588,16 @@ onUnmounted(() => {
             v-for="person in selected.people"
             :key="person.person_id ?? person.name ?? 'unknown'"
           >
-            <img
+            <a
               v-if="person.crop_url"
-              :src="person.crop_url"
-              alt=""
-              class="crop"
-            />
+              :href="person.crop_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="crop-link"
+              :aria-label="`ເປີດຮູບເຕັມຂະໜາດຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
+            >
+              <img :src="person.crop_url" alt="" class="crop" />
+            </a>
             <div>
               <strong>{{ person.name ?? 'ບໍ່ຮູ້ຈັກ' }}</strong>
               <p class="details">
@@ -843,6 +851,11 @@ onUnmounted(() => {
   padding: 0.6rem;
   border: 1px solid #e2e8f0;
   border-radius: 0.6rem;
+}
+
+.crop-link {
+  display: inline-flex;
+  flex: 0 0 auto;
 }
 
 .crop {
