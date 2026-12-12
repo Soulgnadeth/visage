@@ -96,7 +96,8 @@ frame ກັບຄັງຮູບ, ແລ້ວສະຫຼຸບຕໍ່ບຸ
 "ບໍ່ຮູ້ຈັກ" ແລະ **ບໍ່ຖືກບັນທຶກ**; **ບໍ່ມີຮູບໃບໜ້າໃດໆ ຖືກເກັບ**.
 
 ແຕ່ລະຄົນທີ່ຖືກຈຳແນກມີ **ຮູບຕັດຄະແນນສູງສຸດ** ໜຶ່ງຮູບຕໍ່ session (ແທນເມື່ອຄະແນນດີຂຶ້ນ;
-Unknown ບໍ່ເກັບ) ແລະ ສະແດງເປັນ thumbnail. ໃສ່ **ຊື່ session** ໄດ້ຕອນເລີ່ມ (ບໍ່ບັງຄັບ). ໜ້າສະແດງ **ປະຫວັດ session**;
+Unknown ບໍ່ເກັບ) ແລະ ສະແດງເປັນ thumbnail; ຄລິກ thumbnail ເພື່ອເປີດ **frame ເຕັມ**
+ຂອງກ້ອງໃນແທັບໃໝ່ (frame ເຕັມອາດມີຄົນອື່ນຢູ່ພາບຫຼັງ). ໃສ່ **ຊື່ session** ໄດ້ຕອນເລີ່ມ (ບໍ່ບັງຄັບ). ໜ້າສະແດງ **ປະຫວັດ session**;
 ກົດ "ສືບຕໍ່" ເທິງ session ທີ່ຢຸດແລ້ວ ເພື່ອເປີດ session ເດີມຄືນ (ບຸກຄົນເດີມຄົງ
 `first_seen` ແລະ `sightings`/`last_seen` ສືບຕໍ່), ລຶບ session ທີ່ຢຸດແລ້ວໄດ້
 (ຢືນຢັນກ່ອນ; ລຶບສະເພາະປະຫວັດ session, ບຸກຄົນໃນຄັງຮູບຍັງຄົງຢູ່), ແລະ ດາວໂຫຼດ **CSV** ຕໍ່ session
@@ -186,6 +187,9 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
   ແລະ ສົ່ງ start/stop ຢ່າງລະ 1 ຄັ້ງ — PASS.
 - `eval/results/t092_camera_crop_check.txt` — ຮູບຕັດກັບກ້ອງຈິງ: 1 ຮູບຕໍ່ຄົນ, JPEG 200,
   ຄະແນນດີຂຶ້ນແລ້ວຮູບຖືກແທນ, ລຶບ session ລຶບໄຟລ໌ (media 404) — **7/7 PASS**.
+- `eval/results/t096_camera_frame_check.txt` — crop + frame ກັບກ້ອງຈິງ: crop 191×268,
+  frame 896×512, 2 ໄຟລ໌ຕໍ່ຄົນ, ຄະແນນດີຂຶ້ນແລ້ວແທນທັງສອງ, ລຶບ session ລຶບທັງສອງ —
+  **8/8 PASS**.
 - `backend/scripts/evaluate.py` — ຄິດໄລ່ຄ່າ metric ຄືນ;
   `eval/README.md` ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດຂອງທຸກຮູບ.
 

@@ -58,6 +58,8 @@ def referenced_paths(session: Session) -> set[str]:
     for row in session.scalars(select(SessionPerson)):
         if row.crop_path:
             paths.add(row.crop_path)
+        if row.frame_path:
+            paths.add(row.frame_path)
     return {path for path in paths if path}
 
 

@@ -96,6 +96,7 @@ describe('camera view', () => {
           sightings: 2,
           best_similarity: 0.9,
           crop_url: '/media/sessions/1/crop.jpg',
+          frame_url: '/media/sessions/1/f_frame.jpg',
         },
       ],
       unknown_current: 1,
@@ -142,7 +143,7 @@ describe('camera view', () => {
     )
     const cropLink = wrapper.find('a.crop-link')
     expect(cropLink.attributes('href')).toBe(
-      '/media/sessions/1/crop.jpg',
+      '/media/sessions/1/f_frame.jpg',
     )
     expect(cropLink.attributes('target')).toBe('_blank')
     expect(cropLink.attributes('rel')).toBe('noopener noreferrer')
@@ -415,6 +416,87 @@ describe('camera view', () => {
     wrapper.unmount()
   })
 
+  it('requests a fresh stream after stop and continue', async () => {
+    const active = makeSession()
+    const stopped = makeSession({
+      status: 'stopped',
+      ended_at: '2026-12-12T10:05:00',
+    })
+    let current = active
+    const history = {
+      items: [
+        {
+          id: 1,
+          name: 'Session #1',
+          status: 'stopped',
+          started_at: '2026-12-12T10:00:00',
+          ended_at: '2026-12-12T10:05:00',
+          people_count: 0,
+        },
+      ],
+      total: 1,
+      page: 1,
+      page_size: 50,
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input)
+          if (url === '/api/v1/camera/config') {
+            return respond(CAMERA_CONFIG)
+          }
+          if (url === '/api/v1/camera/status') {
+            return respond(null)
+          }
+          if (
+            url === '/api/v1/camera/sessions' &&
+            init?.method === 'POST'
+          ) {
+            return respond(active, 201)
+          }
+          if (
+            url === '/api/v1/camera/sessions/1/stop' &&
+            init?.method === 'POST'
+          ) {
+            current = stopped
+            return respond(stopped)
+          }
+          if (
+            url === '/api/v1/camera/sessions/1/continue' &&
+            init?.method === 'POST'
+          ) {
+            current = active
+            return respond(active)
+          }
+          if (url.startsWith('/api/v1/camera/sessions?')) {
+            return respond(history)
+          }
+          if (url === '/api/v1/camera/sessions/1') {
+            return respond(current)
+          }
+          return respond(EMPTY_HISTORY)
+        },
+      ),
+    )
+    const wrapper = mountCamera()
+    await flushPromises()
+    await wrapper.find('button.start').trigger('click')
+    await flushPromises()
+    const first = wrapper.find('img.live-video').attributes('src')
+
+    await wrapper.find('button.stop').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('img.live-video').exists()).toBe(false)
+
+    await wrapper.find('button.continue').trigger('click')
+    await flushPromises()
+    const second = wrapper.find('img.live-video').attributes('src')
+    expect(second).not.toBe(first)
+    expect(second).toContain('session=1')
+    wrapper.unmount()
+  })
+
   it('opens a past session detail with its people', async () => {
     const stopped = makeSession({
       id: 2,
@@ -430,6 +512,7 @@ describe('camera view', () => {
           sightings: 4,
           best_similarity: 0.8,
           crop_url: '/media/sessions/2/crop.jpg',
+          frame_url: '/media/sessions/2/f_frame.jpg',
         },
       ],
     })
@@ -477,7 +560,7 @@ describe('camera view', () => {
     )
     const cropLink = wrapper.find('a.crop-link')
     expect(cropLink.attributes('href')).toBe(
-      '/media/sessions/2/crop.jpg',
+      '/media/sessions/2/f_frame.jpg',
     )
     expect(cropLink.attributes('target')).toBe('_blank')
     expect(wrapper.text()).toContain('ດາວໂຫຼດ CSV')

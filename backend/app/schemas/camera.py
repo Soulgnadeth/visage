@@ -16,6 +16,7 @@ class CameraPersonOut(BaseModel):
     sightings: int
     best_similarity: float | None = None
     crop_url: str | None = None
+    frame_url: str | None = None
 
 
 class CameraSessionOut(BaseModel):

@@ -252,14 +252,15 @@ class CameraSessionManager:
                 raise NotFoundError("ບໍ່ພົບ session ກ້ອງ.")
             if session.status == "active":
                 raise SessionActiveError()
-            crop_paths = [
-                row.crop_path
+            paths = [
+                path
                 for row in session.people
-                if row.crop_path
+                for path in (row.crop_path, row.frame_path)
+                if path
             ]
             db.delete(session)
             db.commit()
-        storage.delete_many(crop_paths)
+        storage.delete_many(paths)
 
     def history(
         self, db: Session, page: int = 1, page_size: int = 20
@@ -468,6 +469,7 @@ class CameraSessionManager:
                     match.similarity,
                     now,
                     image.crop(_crop_box(face)),
+                    image,
                     storage,
                     new_files,
                     stale_files,
@@ -495,6 +497,7 @@ def _upsert(
     similarity: float | None,
     now: datetime,
     crop: Image.Image,
+    frame: Image.Image,
     storage: StorageService,
     new_files: list[str],
     stale_files: list[str],
@@ -506,8 +509,10 @@ def _upsert(
         )
     )
     if row is None:
-        path = storage.save_session_crop(crop, session_id)
-        new_files.append(path)
+        crop_path = storage.save_session_crop(crop, session_id)
+        new_files.append(crop_path)
+        frame_path = storage.save_session_frame(frame, session_id)
+        new_files.append(frame_path)
         db.add(
             SessionPerson(
                 session_id=session_id,
@@ -517,7 +522,8 @@ def _upsert(
                 last_seen=now,
                 sightings=1,
                 best_similarity=similarity,
-                crop_path=path,
+                crop_path=crop_path,
+                frame_path=frame_path,
             )
         )
         return
@@ -526,12 +532,17 @@ def _upsert(
     better = similarity is not None and (
         row.best_similarity is None or similarity > row.best_similarity
     )
-    if better or row.crop_path is None:
-        path = storage.save_session_crop(crop, session_id)
-        new_files.append(path)
+    if better or row.crop_path is None or row.frame_path is None:
+        crop_path = storage.save_session_crop(crop, session_id)
+        new_files.append(crop_path)
+        frame_path = storage.save_session_frame(frame, session_id)
+        new_files.append(frame_path)
         if row.crop_path:
             stale_files.append(row.crop_path)
-        row.crop_path = path
+        if row.frame_path:
+            stale_files.append(row.frame_path)
+        row.crop_path = crop_path
+        row.frame_path = frame_path
     if better:
         row.best_similarity = similarity
 

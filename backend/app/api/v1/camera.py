@@ -70,6 +70,11 @@ def _to_out(
                     if row.crop_path
                     else None
                 ),
+                frame_url=(
+                    storage.url_for(row.frame_path)
+                    if row.frame_path
+                    else None
+                ),
             )
             for row in rows
         ],

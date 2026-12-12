@@ -534,7 +534,9 @@ def test_delete_unknown_session_returns_404(camera_api):
     )
 
 
-def test_best_crop_is_saved_once_and_removed_with_the_session(camera_api):
+def test_crop_and_frame_are_saved_once_and_removed_with_the_session(
+    camera_api,
+):
     client = camera_api.client
     person = add_person(client)
     session = start_session(client)
@@ -542,10 +544,13 @@ def test_best_crop_is_saved_once_and_removed_with_the_session(camera_api):
     row = body["people"][0]
     assert row["crop_url"] is not None
     assert row["crop_url"].startswith("/media/sessions/")
+    assert row["frame_url"] is not None
+    assert row["frame_url"].startswith("/media/sessions/")
 
-    crop = client.get(row["crop_url"])
-    assert crop.status_code == 200
-    assert crop.headers["content-type"].startswith("image/jpeg")
+    for url in (row["crop_url"], row["frame_url"]):
+        image = client.get(url)
+        assert image.status_code == 200
+        assert image.headers["content-type"].startswith("image/jpeg")
 
     folder = (
         camera_api.app.state.storage.root
@@ -553,13 +558,15 @@ def test_best_crop_is_saved_once_and_removed_with_the_session(camera_api):
         / str(session["id"])
     )
     time.sleep(0.1)
-    assert len(list(folder.glob("*.jpg"))) == 1
+    assert len(list(folder.glob("*.jpg"))) == 2
 
     client.post(f"/api/v1/camera/sessions/{session['id']}/stop")
     assert client.delete(f"/api/v1/persons/{person['id']}").status_code == 204
     detail = session_body(client, session["id"])
     assert detail["people"][0]["crop_url"] == row["crop_url"]
+    assert detail["people"][0]["frame_url"] == row["frame_url"]
     assert client.get(row["crop_url"]).status_code == 200
+    assert client.get(row["frame_url"]).status_code == 200
 
     assert (
         client.delete(
@@ -568,4 +575,5 @@ def test_best_crop_is_saved_once_and_removed_with_the_session(camera_api):
         == 204
     )
     assert client.get(row["crop_url"]).status_code == 404
+    assert client.get(row["frame_url"]).status_code == 404
     assert not list(folder.glob("*.jpg"))

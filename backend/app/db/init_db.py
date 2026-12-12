@@ -62,6 +62,10 @@ def _add_missing_camera_columns(bind: Engine) -> None:
             additions.append(
                 "ALTER TABLE session_people ADD COLUMN crop_path VARCHAR"
             )
+        if "frame_path" not in columns:
+            additions.append(
+                "ALTER TABLE session_people ADD COLUMN frame_path VARCHAR"
+            )
     if additions:
         with bind.begin() as connection:
             for statement in additions:

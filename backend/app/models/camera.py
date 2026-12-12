@@ -89,6 +89,9 @@ class SessionPerson(Base):
     crop_path: Mapped[str | None] = mapped_column(
         String, nullable=True
     )
+    frame_path: Mapped[str | None] = mapped_column(
+        String, nullable=True
+    )
 
     session: Mapped["CameraSession"] = relationship(
         back_populates="people"

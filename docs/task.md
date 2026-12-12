@@ -437,6 +437,42 @@
 
 ---
 
+---
+
+## ໄລຍະທີ 19 — frame ເຕັມຄູ່ກັບຮູບຕັດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ຮູບຕັດຍັງເປັນ thumbnail; frame ເຕັມຖືກເກັບຄູ່ກັນ ແລະ ເປີດເມື່ອຄລິກ.
+
+- [x] **T-094** Backend frame ເຕັມ: `session_people.frame_path` + migration, `save_session_frame()` (`sessions/{id}/f_*.jpg`), ບັນທຶກ/ແທນ frame ພ້ອມຮູບຕັດ, API `frame_url`, ລຶບ session ລຶບທັງສອງ, cleanup ຮູ້ຈັກ frame; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; ຮູບຕັດ + frame ຕໍ່ຄົນ, ລຶບພ້ອມ session.
+  ສຳເລັດ (2026-12-12): `frame_path` (nullable) + idempotent ALTER; `save_session_frame()` ຂຽນ `sessions/{session_id}/f_*.jpg`; `_upsert` ເກັບ/ແທນ **ຮູບຕັດ + frame ພ້ອມກັນ** ເມື່ອຄະແນນດີຂຶ້ນ (cleanup ເມື່ອ rollback); API ສົ່ງ `frame_url`; ລຶບ session ລຶບທັງສອງ; `cleanup_orphans` ຮູ້ຈັກ `frame_path`. ອັບເດດ test (2 ໄຟລ໌, frame 200/404); **204 backend ຜ່ານ**, ruff ສະອາດ. UI ເປັນ T-095.
+- [x] **T-095** UI: ລິ້ງ thumbnail ເປີດ `frame_url` (fallback `crop_url`) ໃນແທັບໃໝ່; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ລິ້ງຊີ້ frame; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `CameraPerson.frame_url`; ລິ້ງ thumbnail ໃຊ້ `frame_url ?? crop_url` (thumbnail ຍັງເປັນຮູບຕັດ), aria-label ປ່ຽນເປັນ "ເປີດ frame ເຕັມ"; tests ກວດ href ຊີ້ frame. **114 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-096** ກວດກັບກ້ອງຈິງ (crop + frame) ແລະ ທົບທວນໄລຍະທີ 19.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t096_camera_frame_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t096_camera_frame_check.py` ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), crop (191×268) ແລະ frame (896×512) ເປັນ JPEG 200, 2 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວທັງ crop ແລະ frame ຖືກແທນຈິງ**, ລຶບ session → 0 ໄຟລ໌ ແລະ media 404 ທັງສອງ; **8/8 PASS** → `eval/results/t096_camera_frame_check.txt`. ການທົບທວນໄລຍະທີ 19: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 19 (2026-12-12): PASS.** T-094..T-096 ສຳເລັດ: ເກັບ frame ເຕັມຄູ່ກັບຮູບຕັດ, ແທນພ້ອມກັນເມື່ອຄະແນນດີຂຶ້ນ, ລິ້ງ thumbnail ເປີດ frame, ລຶບພ້ອມ session. ກວດຄືນ: 204 backend + ruff, 114 frontend + lint/build; ກວດກ້ອງຈິງ 8/8. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 19:** ແຕ່ລະຄົນມີຮູບຕັດ thumbnail ແລະ frame ເຕັມທີ່ເປີດໄດ້.
+
+---
+
+---
+
+## ໄລຍະທີ 20 — ແກ້ bug ສະຕຣີມຫຼັງສືບຕໍ່ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ລາຍງານໂດຍຜູ້ໃຊ້ 2026-12-12: ຫຼັງຢຸດ session ແລ້ວສືບຕໍ່, ວິດີໂອບໍ່ສະຕຣີມ.
+
+- [x] **T-097** ແກ້ URL ສະຕຣີມໃຫ້ປ່ຽນທຸກຄັ້ງທີ່ attach session (`&v=<nonce>`) ແລະ ໃສ່ `:key` ໃນ `<img>` ເພື່ອບັງຄັບ request ໃໝ່; ເພີ່ມ regression test.
+  ສຳເລັດເມື່ອ: start → stop → continue ແລ້ວ URL ຂອງ stream ປ່ຽນ; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): ສາເຫດແມ່ນ session id ດຽວກັນຫຼັງ continue → `<img src>` ຄືເກົ່າ → browser ອາດໃຊ້ request ທີ່ຢຸດໄປ. ແກ້ໂດຍ `streamNonce` ເພີ່ມທຸກຄັ້ງທີ່ start/continue/resume ແລະ `:key="streamUrl"`. Regression test ຢືນຢັນ URL ປ່ຽນ; **115 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ. ການທົບທວນໄລຍະທີ 20: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 20 (2026-12-12): PASS.** T-097 ສຳເລັດ; ບໍ່ມີການປ່ຽນ backend. ຍັງບໍ່ໄດ້ commit.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -461,6 +497,7 @@
 | FR-030, FR-031 | T-085, T-086 |
 | FR-032 | T-088 |
 | FR-033 | T-090, T-091 |
+| FR-034 | T-094, T-095 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |

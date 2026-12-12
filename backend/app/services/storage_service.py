@@ -62,6 +62,13 @@ class StorageService:
         name = f"{uuid.uuid4().hex}.jpg"
         return self._save_jpeg(image, f"sessions/{session_id}/{name}")
 
+    def save_session_frame(
+        self, image: Image.Image, session_id: int
+    ) -> str:
+        """Full camera frame at the best-similarity moment."""
+        name = f"f_{uuid.uuid4().hex}.jpg"
+        return self._save_jpeg(image, f"sessions/{session_id}/{name}")
+
     def _save_bytes(self, data: bytes, relative_path: str) -> str:
         target = self._absolute(relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)

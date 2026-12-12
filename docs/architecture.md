@@ -2,7 +2,7 @@
 
 | ລາຍການ | ຄ່າ |
 |---|---|
-| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-033, NFR-001 … NFR-015) |
+| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-034, NFR-001 … NFR-015) |
 | ເທັກໂນໂລຊີ | Vue 3 + Vite + TypeScript, FastAPI, SQLite |
 | ສະບັບ / ວັນທີ | ສະບັບຮ່າງ 0.1 / 2026-12-09 |
 
@@ -137,6 +137,7 @@ sequenceDiagram
 | AD-21 | ການຕັ້ງຄ່າກ້ອງ (IP, user, password) ເກັບໃນຕາຕະລາງ `settings` ດ້ວຍກະແຈ `camera_ip`, `camera_user`, `camera_password`; `VISAGE_CAMERA_*` ເປັນຄ່າເລີ່ມຕົ້ນຄັ້ງທຳອິດ. API ບໍ່ສົ່ງ password ກັບ (ພຽງ `password_set`) ແລະ ບໍ່ log. | ຜູ້ໃຊ້ຕ້ອງການຕັ້ງຄ່າໃນໜ້າໂດຍບໍ່ແກ້ `.env`; DB ທ້ອງຖິ່ນ ແລະ ບໍ່ມີ migration ໃໝ່ (ກະແຈໃນ `settings`). |
 | AD-22 | ທາງລັດຄີບອດ PTZ: `keydown`/`keyup` ຂອງ ArrowUp/Down/Left/Right ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; ປຸ່ມທີ່ກົງກັນເນັ້ນດ້ວຍ state `pressed`. | ຄວບຄຸມໄວຂຶ້ນໂດຍບໍ່ຕ້ອງກົດປຸ່ມ; ໃຊ້ state ດຽວກັນກັບ pointer ເພື່ອໃຫ້ການເນັ້ນສອດຄ່ອງ. |
 | AD-23 | ເກັບ **ໜຶ່ງຮູບຕັດ** ຕໍ່ຄົນທີ່ຖືກຈຳແນກຕໍ່ session ທີ່ຄະແນນສູງສຸດ; ແທນເມື່ອຄະແນນດີຂຶ້ນ (ລຶບໄຟລ໌ເກົ່າ), ເກັບໃນ `sessions/{session_id}/`; Unknown ບໍ່ເກັບ; ລຶບພ້ອມ session, ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. | ຜູ້ໃຊ້ຕ້ອງການກວດສອບຜົນ; ຈຳກັດໜຶ່ງໄຟລ໌ຕໍ່ຄົນເພື່ອຄວບຄຸມຂະໜາດ ແລະ ຄວາມເປັນສ່ວນຕົວ. |
+| AD-24 | ຄຽງກັບຮູບຕັດ, ເກັບ **frame ເຕັມ** ຂອງກ້ອງໃນເວລາຄະແນນສູງສຸດ (`frame_path`); ທັງສອງໄຟລ໌ແທນພ້ອມກັນ ແລະ ລຶບພ້ອມ session. | ຜູ້ໃຊ້ຕ້ອງການເຫັນສະພາບລອບຂອງ frame; ຍອມຮັບວ່າອາດມີຄົນອື່ນຢູ່ພາບຫຼັງ (A-15). |
 
 ### 1.4 ລາຍການເທັກໂນໂລຊີ
 
@@ -371,7 +372,7 @@ visage/
 `ip`, `user`, `password_set` (boolean) — password ບໍ່ເຄີຍຖືກສົ່ງກັບ
 
 **ບຸກຄົນໃນ session (SessionPerson)**
-`person_id` ຫຼື `null`, `name` (snapshot), `first_seen`, `last_seen`, `sightings`, `best_similarity`, `crop_url`
+`person_id` ຫຼື `null`, `name` (snapshot), `first_seen`, `last_seen`, `sightings`, `best_similarity`, `crop_url`, `frame_url`
 
 ### 4.4 ໝາຍເຫດການເຮັດວຽກ
 - `POST /analyses` ເປັນແບບ atomic: ຫຼື ການວິເຄາະ, ໜ້າ ແລະ ໄຟລ໌ມີຢູ່ທັງໝົດ, ຫຼື ບໍ່ມີເລີຍ (NFR-010).
@@ -391,8 +392,9 @@ visage/
 - CSV (AD-20): ຫົວຕາຕະລາງ `session_name, started_at, ended_at, person, first_seen, last_seen, sightings, best_similarity`; ໜຶ່ງແຖວຕໍ່ຄົນທີ່ຖືກຈຳແນກ; ບໍ່ມີ Unknown; ໃຊ້ຊື່ snapshot ແລະ ສົ່ງອອກໄດ້ເຖິງແມ່ນ session ຍັງ active (E-32, E-33).
 - ການຕັ້ງຄ່າກ້ອງ (AD-21): `GET/PUT /camera/config`; ແກ້ໄດ້ສະເພາະເມື່ອບໍ່ມີ session active (E-34); IP/user ຫວ່າງ → 422, password ຫວ່າງ = ຮັກສາເດີມ (E-35); manager ອ່ານຄ່າຈາກ DB ຕອນ start/continue; ຖ້າຍັງບໍ່ຕັ້ງຄ່າ → 503 (E-36). Password ບໍ່ຖືກສົ່ງກັບ ຫຼື log (NFR-015).
 - ຄີບອດ PTZ (AD-22): ລູກສອນ ← ↑ → ↓ ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; `keyup` ຫຼື `blur` ສົ່ງ `Stop`.
+- MJPEG URL ມີ nonce (`&v=<n>`) ແລະ `<img :key="streamUrl">` ເພື່ອບັງຄັບ request ໃໝ່ຫຼັງ stop/continue (session id ອາດຄືເກົ່າ, T-097).
 - ການລຶບ session: ອະນຸຍາດສະເພາະ session ທີ່ຢຸດແລ້ວ (409 ຖ້າ active, 404 ຖ້າບໍ່ມີ); ແຖວ `session_people` ແລະ ຮູບຕັດ `sessions/{session_id}/` ຖືກລຶບ (E-39, E-40).
-- ຮູບຕັດ (AD-23): ໜຶ່ງໄຟລ໌ຕໍ່ຄົນຕໍ່ session; ຖ້າຄະແນນດີຂຶ້ນ ຂຽນໄຟລ໌ໃໝ່, ອັບເດດ `crop_path` ແລ້ວລຶບໄຟລ໌ເກົ່າຫຼັງ commit; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
+- ຮູບຕັດ ແລະ frame (AD-23/AD-24): ໜຶ່ງໄຟລ໌ແຕ່ລະຊະນິດຕໍ່ຄົນຕໍ່ session; ຖ້າຄະແນນດີຂຶ້ນ ຂຽນໄຟລ໌ໃໝ່ທັງສອງ, ອັບເດດ `crop_path`/`frame_path` ແລ້ວລຶບໄຟລ໌ເກົ່າຫຼັງ commit; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
 
 ---
 
@@ -501,6 +503,7 @@ erDiagram
         int sightings
         real best_similarity
         text crop_path
+        text frame_path
     }
 ```
 
@@ -601,6 +604,7 @@ erDiagram
 | sightings | INTEGER | NOT NULL, ≥ 1 |
 | best_similarity | REAL | NULL |
 | crop_path | TEXT | NULL — ຮູບຕັດຄະແນນສູງສຸດ (AD-23) |
+| frame_path | TEXT | NULL — frame ເຕັມຄະແນນສູງສຸດ (AD-24) |
 | — | — | UNIQUE (`session_id`, `person_id`) |
 
 **`settings`**
@@ -626,6 +630,7 @@ backend/storage/
   thumbs/r_{uuid}.jpg           # reference thumbnail
   references/{person_id}/{uuid}.jpg
   sessions/{session_id}/{uuid}.jpg  # best face crop per recognized person (Phase 17)
+  sessions/{session_id}/f_{uuid}.jpg  # full frame at the best score (Phase 19)
 ```
 ການລຶບແຖວ DB ຈະກະຕຸ້ນການລຶບໄຟລ໌ຂອງມັນ; `cleanup_orphans.py` ຈະຊອກຫາສິ່ງທີ່ຕົກຄ້າງ. Session ກ້ອງ (Phase 12) ບໍ່ຂຽນໄຟລ໌ໃໝ່ — ບໍ່ມີຮູບ ຫຼື crop ຖືກເກັບ.
 
@@ -664,6 +669,8 @@ backend/storage/
 | 15 | ລຶບ session (ຫຼັງ MVP) | ລຶບ session ທີ່ຢຸດແລ້ວພ້ອມແຖວຜູ້ທີ່ພົບ (T-088). |
 | 16 | ຍ້າຍການຕັ້ງຄ່າກ້ອງໄປການຕັ້ງຄ່າ (ຫຼັງ MVP) | ຟອມຢູ່ `SettingsView`; ໜ້າກ້ອງສະແດງສະຫຼຸບ + ລິ້ງ (T-089). |
 | 17 | ຮູບຕັດທີ່ດີທີ່ສຸດ (ຫຼັງ MVP) | ເກັບ/ແທນຮູບຕັດຕໍ່ຄົນຕໍ່ session ແລະ ສະແດງໃນ UI (T-090..T-092). |
+| 18 | ເປີດຮູບເຕັມໃນແທັບໃໝ່ (ຫຼັງ MVP) | Crop thumbnail ເປັນລິ້ງ (T-093). |
+| 19 | frame ເຕັມຄູ່ກັບຮູບຕັດ (ຫຼັງ MVP) | ເກັບ frame ເຕັມຄະແນນສູງສຸດ; ລິ້ງເປີດ frame (T-094..T-096). |
 
 ---
 
@@ -684,4 +691,5 @@ backend/storage/
 | CSV ມີຊື່ບຸກຄົນ (ຂໍ້ມູນສ່ວນຕົວ) | ການເຜີຍແຜ່ຂໍ້ມູນ | CSV ຖືກສ້າງ ແລະ ດາວໂຫຼດໃນເຄື່ອງເທົ່ານັ້ນ; UI ແຈ້ງໃຫ້ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່; ບໍ່ສົ່ງອອກພາຍນອກ. |
 | ລະຫັດຜ່ານກ້ອງຢູ່ໃນ SQLite ແບບ plaintext | ການຮົ່ວໄຫຼຖ້າໄຟລ໌ DB ຖືກຄັດລອກ | DB ຢູ່ localhost ແລະ git-ignored; API ບໍ່ສົ່ງກັບ/log; ໃຫ້ຜູ້ໃຊ້ປົກປ້ອງໄຟລ໌ `storage/visage.db` (NFR-015). |
 | ຮູບໃບໜ້າຂອງຄົນທີ່ຖືກຈຳແນກຖືກເກັບ | ຂໍ້ມູນສ່ວນຕົວໃນດິສ | ເກັບພາຍໃຕ້ `storage/sessions/` (git-ignored, localhost); ລຶບພ້ອມ session; ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. |
+| Frame ເຕັມອາດມີຄົນອື່ນ/Unknown ຢູ່ພາບຫຼັງ | ຂໍ້ມູນສ່ວນຕົວເພີ່ມເຕີມ | ຜູ້ໃຊ້ຍອມຮັບ (A-15); ເກັບ localhost, git-ignored; ລຶບພ້ອມ session; ບໍ່ມີການສົ່ງອອກ. |
 | ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

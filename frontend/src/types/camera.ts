@@ -9,6 +9,7 @@ export interface CameraPerson {
   sightings: number
   best_similarity: number | null
   crop_url: string | null
+  frame_url: string | null
 }
 
 export interface CameraSession {

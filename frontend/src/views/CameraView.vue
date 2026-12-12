@@ -55,6 +55,7 @@ const continuing = ref(false)
 const pressed = ref<PtzDirection | null>(null)
 const error = ref<string | null>(null)
 const sessionName = ref('')
+const streamNonce = ref(0)
 const config = ref<CameraConfig | null>(null)
 const configError = ref<string | null>(null)
 const configReady = computed(
@@ -71,7 +72,9 @@ const deleting = ref(false)
 let pollTimer: ReturnType<typeof setInterval> | undefined
 
 const streamUrl = computed(
-  () => `${CAMERA_STREAM_URL}?session=${session.value?.id ?? 0}`,
+  () =>
+    `${CAMERA_STREAM_URL}?session=${session.value?.id ?? 0}` +
+    `&v=${streamNonce.value}`,
 )
 
 function stopPolling(): void {
@@ -150,6 +153,7 @@ async function start(): Promise<void> {
   try {
     session.value = await startCameraSession(sessionName.value)
     sessionName.value = ''
+    streamNonce.value += 1
     startPolling(session.value.id)
     success('ເລີ່ມ session ແລ້ວ.')
     await loadHistory()
@@ -223,6 +227,7 @@ async function continueSession(item: { id: number }): Promise<void> {
     const resumed = await continueCameraSession(item.id)
     session.value = resumed
     selected.value = null
+    streamNonce.value += 1
     startPolling(resumed.id)
     success('ສືບຕໍ່ session ແລ້ວ.')
     await loadHistory()
@@ -311,6 +316,10 @@ function score(person: CameraPerson): string {
     : `${Math.round(person.best_similarity * 100)}%`
 }
 
+function fullImageUrl(person: CameraPerson): string {
+  return person.frame_url ?? person.crop_url ?? ''
+}
+
 function formatDate(value: string): string {
   const iso = /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`
   return new Intl.DateTimeFormat('lo-LA', {
@@ -331,6 +340,7 @@ onMounted(async () => {
     const active = await getCameraStatus()
     if (active) {
       session.value = active
+      streamNonce.value += 1
       startPolling(active.id)
     }
   } catch {
@@ -416,6 +426,7 @@ onUnmounted(() => {
     <div v-if="session" class="live">
       <div class="video-wrap">
         <img
+          :key="streamUrl"
           class="live-video"
           :src="streamUrl"
           alt="ວິດີໂອສົດຈາກກ້ອງ"
@@ -472,11 +483,11 @@ onUnmounted(() => {
           >
             <a
               v-if="person.crop_url"
-              :href="person.crop_url"
+              :href="fullImageUrl(person)"
               target="_blank"
               rel="noopener noreferrer"
               class="crop-link"
-              :aria-label="`ເປີດຮູບເຕັມຂະໜາດຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
+              :aria-label="`ເປີດ frame ເຕັມຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
             >
               <img :src="person.crop_url" alt="" class="crop" />
             </a>
@@ -590,11 +601,11 @@ onUnmounted(() => {
           >
             <a
               v-if="person.crop_url"
-              :href="person.crop_url"
+              :href="fullImageUrl(person)"
               target="_blank"
               rel="noopener noreferrer"
               class="crop-link"
-              :aria-label="`ເປີດຮູບເຕັມຂະໜາດຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
+              :aria-label="`ເປີດ frame ເຕັມຂອງ ${person.name ?? 'ບໍ່ຮູ້ຈັກ'}`"
             >
               <img :src="person.crop_url" alt="" class="crop" />
             </a>

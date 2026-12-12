@@ -1,0 +1,20 @@
+T-096 — Crop + full frame check
+Run: 2026-12-12 14:00:57 UTC
+Session id: 1
+Recognition window: 45 s
+Recognized ids: [10]
+Files before delete: 2
+Score improved: True
+Crop replaced: True | frame replaced: True
+
+Checks:
+  PASS  session started
+  PASS  person recognized (ids=[10])
+  PASS  crop and frame URLs present (crop=1 frame=1)
+  PASS  both media are JPEG 200 (crop=(image/jpeg) frame=(image/jpeg))
+  PASS  frame is larger than the face crop (crop=(191, 268) frame=(896, 512))
+  PASS  two files per recognized person (files=2 people=1)
+  PASS  improved score replaced crop and frame (score improved)
+  PASS  session delete removes both files (delete=204 left=0 crop_after=404 frame_after=404)
+
+RESULT: PASS
