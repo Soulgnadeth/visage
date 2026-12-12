@@ -25,7 +25,13 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import make_engine
-from app.models import Analysis, ReferenceImage
+from app.models import (
+    Analysis,
+    ReferenceImage,
+    SessionPerson,
+    VideoAnalysis,
+    VideoPerson,
+)
 
 SKIP_SUFFIXES = (".db", ".db-wal", ".db-shm")
 SKIP_NAMES = {".gitkeep"}
@@ -44,6 +50,14 @@ def referenced_paths(session: Session) -> set[str]:
     for reference in session.scalars(select(ReferenceImage)):
         paths.add(reference.file_path)
         paths.add(reference.thumb_path)
+    for video in session.scalars(select(VideoAnalysis)):
+        paths.add(video.video_path)
+        paths.add(video.thumb_path)
+    for row in session.scalars(select(VideoPerson)):
+        paths.add(row.crop_path)
+    for row in session.scalars(select(SessionPerson)):
+        if row.crop_path:
+            paths.add(row.crop_path)
     return {path for path in paths if path}
 
 

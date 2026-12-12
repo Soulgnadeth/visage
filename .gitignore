@@ -20,8 +20,7 @@ __pycache__/
 .coverage
 htmlcov/
 
-# Models
-models/
+# Models (weights only; backend/app/models/ is application source)
 *.onnx
 
 # Evaluation images (licensed, never committed)

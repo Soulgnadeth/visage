@@ -17,6 +17,7 @@ import ToastHost from './components/ToastHost.vue'
         </RouterLink>
         <RouterLink to="/analyze">ວິເຄາະ</RouterLink>
         <RouterLink to="/video">ວິດີໂອ</RouterLink>
+        <RouterLink to="/camera">ກ້ອງ</RouterLink>
         <RouterLink to="/people">ບຸກຄົນ</RouterLink>
         <RouterLink to="/settings">ການຕັ້ງຄ່າ</RouterLink>
         <RouterLink to="/about">ກ່ຽວກັບ</RouterLink>

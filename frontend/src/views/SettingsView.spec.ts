@@ -26,6 +26,13 @@ function stubApi() {
     if (url === '/api/v1/settings') {
       return respond(settings)
     }
+    if (url === '/api/v1/camera/config') {
+      return respond({
+        ip: '10.0.0.5',
+        user: 'admin',
+        password_set: true,
+      })
+    }
     return respond(null, 404)
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -122,5 +129,16 @@ describe('SettingsView', () => {
 
     expect(wrapper.text()).toContain('10 MB')
     expect(wrapper.text()).toContain('50 (ຄົງທີ່ໃນເວີຊັນນີ້)')
+  })
+
+  it('shows the camera configuration section', async () => {
+    stubApi()
+    const wrapper = await mountView()
+
+    expect(wrapper.find('#camera').exists()).toBe(true)
+    expect(wrapper.text()).toContain('ການຕັ້ງຄ່າກ້ອງ')
+    expect(
+      (wrapper.find('#camera input').element as HTMLInputElement).value,
+    ).toBe('10.0.0.5')
   })
 })

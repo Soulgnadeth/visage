@@ -2,7 +2,7 @@
 
 | ລາຍການ | ຄ່າ |
 |---|---|
-| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-018, NFR-001 … NFR-012) |
+| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-033, NFR-001 … NFR-015) |
 | ເທັກໂນໂລຊີ | Vue 3 + Vite + TypeScript, FastAPI, SQLite |
 | ສະບັບ / ວັນທີ | ສະບັບຮ່າງ 0.1 / 2026-12-09 |
 
@@ -75,6 +75,41 @@ sequenceDiagram
     B->>B: play video, fill people list
 ```
 
+### 1.2.2 ຂະບວນການຫຼັກ: session ກ້ອງສົດ (FR-022 … FR-025, ຫຼັງ MVP)
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (CameraView)
+    participant A as API (/camera)
+    participant W as CameraSessionService (thread)
+    participant C as Reolink E1 Pro (RTSP + ONVIF)
+    participant E as FaceEngine
+    participant G as GalleryIndex
+    participant D as SQLite
+    B->>A: POST /camera/sessions
+    A->>W: start worker (one active session)
+    W->>C: open RTSP sub stream
+    loop each camera frame
+        W->>W: encode latest JPEG for MJPEG relay
+    end
+    B->>A: GET /camera/stream (MJPEG)
+    A-->>B: multipart JPEG frames
+    loop every VISAGE_CAMERA_DETECT_INTERVAL_SECONDS
+        W->>E: detect + embed latest frame
+        E-->>W: faces + 512-d embeddings
+        W->>G: match(embeddings, threshold)
+        G-->>W: person ids or Unknown
+        W->>D: upsert session_people (first/last seen, sightings)
+    end
+    B->>A: GET /camera/sessions/{id} (poll every 2 s)
+    A-->>B: people list + unknown counts
+    B->>A: POST /camera/ptz (hold / release)
+    A->>C: ONVIF ContinuousMove / Stop
+    B->>A: POST /camera/sessions/{id}/stop
+    A->>W: stop worker, join, release camera
+    W->>D: ended_at, status = stopped
+```
+
 ### 1.3 ການຕັດສິນອອກແບບຫຼັກ
 
 | ID | ການຕັດສິນ | ເຫດຜົນ / ການແລກປ່ຽນ |
@@ -94,6 +129,14 @@ sequenceDiagram
 | AD-13 | ໂຫຼດ InsightFace ດ້ວຍ `allowed_modules=["detection", "recognition"]`. | ໂມເດລ landmark/genderage ບໍ່ຖືກໃຊ້ໂດຍ Visage ແລະ ເພີ່ມເວລາ latency ຕໍ່ໜ້າ (T-008). |
 | AD-14 | ການວິເຄາະວິດີໂອໃຊ້ **ການສຸ່ມ 1 frame ຕໍ່ວິນາທີ** (≤ 30 s) ແລະ ຜົນອອກເປັນ **ສະຫຼຸບຕໍ່ບຸກຄົນ**; ຄຳຮ້ອງຂໍເປັນ synchronous. | ຄວບຄຸມເວລາ ≤ 30 s (NFR-013) ແລະ ຄວາມງ່າຍ; ບໍ່ມີ tracking ຫຼື ການເຂົ້າລະຫັດວິດີໂອໃໝ່. |
 | AD-15 | ຖອດລະຫັດວິດີໂອດ້ວຍ **OpenCV (`opencv-python-headless`)**; ເກັບໄຟລ໌ເດີມໄວ້ຫຼິ້ນ. | ຮອງຮັບ MP4/WebM/MOV ໂດຍບໍ່ຕ້ອງ ffmpeg ພາຍນອກ; ບໍ່ re-encode (E-21). |
+| AD-16 | ວິດີໂອສົດຖືກສົ່ງຜ່ານ backend ເປັນ **MJPEG** (`multipart/x-mixed-replace`); OpenCV ເປີດ RTSP ພຽງໜຶ່ງການເຊື່ອມຕໍ່ຕໍ່ session. | Browser ບໍ່ຫຼິ້ນ RTSP ໂດຍກົງ; ບໍ່ຕ້ອງ WebRTC/HLS ຫຼື ffmpeg; ຄວບຄຸມການເຊື່ອມຕໍ່ກ້ອງໄດ້ຈາກຈຸດດຽວ. |
+| AD-17 | Pan/tilt ໃຊ້ **ONVIF `ContinuousMove`/`Stop`** ດ້ວຍ WS-Security UsernameToken (`httpx` + `hashlib`); ປຸ່ມແບບກົດຄ້າງ. | ກວດກັບກ້ອງຈິງແລ້ວ: ຮອງຮັບ velocity −1..1 ແຕ່ບໍ່ມີ home/position feedback; ບໍ່ຕ້ອງ dependency ໃໝ່. |
+| AD-18 | ບໍ່ບັນທຶກ Unknown; ໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session. ຮູບຕັດຂອງຄົນທີ່ຖືກຈຳແນກຖືກເກັບຕາມ AD-23. | ຫຼຸດຂໍ້ມູນສ່ວນຕົວ ແລະ ຂະໜາດ storage; ຕອບ FR-024. |
+| AD-19 | ການສືບຕໍ່ session **ເປີດແຖວເດີມຄືນ** (`status='active'`, `ended_at=NULL`, id/ຊື່ເດີມ); ແຖວ `session_people` ເດີມຄົງຢູ່ ແລະ ການ upsert ສືບຕໍ່ `last_seen`/`sightings`. | ຜູ້ໃຊ້ເລືອກຮູບແບບນີ້; ປະຫວັດສະແດງໜຶ່ງແຖວຕໍ່ session ແລະ ບໍ່ຕ້ອງຕາຕະລາງເຊື່ອມຕໍ່ໃໝ່. |
+| AD-20 | CSV ຖືກສ້າງຝັ່ງ backend ດ້ວຍ module `csv` (UTF-8 + BOM, ຫົວຕາຕະລາງອັງກິດ) ແລະ ດາວໂຫຼດຈາກ endpoint ຂອງ session. | ເປີດໃນ Excel ໄດ້ພ້ອມຊື່ລາວ; ບໍ່ຕ້ອງ dependency ໃໝ່; ບໍ່ມີ Unknown ເພາະບໍ່ຖືກບັນທຶກ. |
+| AD-21 | ການຕັ້ງຄ່າກ້ອງ (IP, user, password) ເກັບໃນຕາຕະລາງ `settings` ດ້ວຍກະແຈ `camera_ip`, `camera_user`, `camera_password`; `VISAGE_CAMERA_*` ເປັນຄ່າເລີ່ມຕົ້ນຄັ້ງທຳອິດ. API ບໍ່ສົ່ງ password ກັບ (ພຽງ `password_set`) ແລະ ບໍ່ log. | ຜູ້ໃຊ້ຕ້ອງການຕັ້ງຄ່າໃນໜ້າໂດຍບໍ່ແກ້ `.env`; DB ທ້ອງຖິ່ນ ແລະ ບໍ່ມີ migration ໃໝ່ (ກະແຈໃນ `settings`). |
+| AD-22 | ທາງລັດຄີບອດ PTZ: `keydown`/`keyup` ຂອງ ArrowUp/Down/Left/Right ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; ປຸ່ມທີ່ກົງກັນເນັ້ນດ້ວຍ state `pressed`. | ຄວບຄຸມໄວຂຶ້ນໂດຍບໍ່ຕ້ອງກົດປຸ່ມ; ໃຊ້ state ດຽວກັນກັບ pointer ເພື່ອໃຫ້ການເນັ້ນສອດຄ່ອງ. |
+| AD-23 | ເກັບ **ໜຶ່ງຮູບຕັດ** ຕໍ່ຄົນທີ່ຖືກຈຳແນກຕໍ່ session ທີ່ຄະແນນສູງສຸດ; ແທນເມື່ອຄະແນນດີຂຶ້ນ (ລຶບໄຟລ໌ເກົ່າ), ເກັບໃນ `sessions/{session_id}/`; Unknown ບໍ່ເກັບ; ລຶບພ້ອມ session, ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. | ຜູ້ໃຊ້ຕ້ອງການກວດສອບຜົນ; ຈຳກັດໜຶ່ງໄຟລ໌ຕໍ່ຄົນເພື່ອຄວບຄຸມຂະໜາດ ແລະ ຄວາມເປັນສ່ວນຕົວ. |
 
 ### 1.4 ລາຍການເທັກໂນໂລຊີ
 
@@ -122,7 +165,9 @@ sequenceDiagram
 | `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌. | 008, 009 |
 | `AnalysisDetailView` | ໜ້າລາຍລະອຽດສຳລັບ deep link: overlay ດຽວກັນ ແລະ ການລຶບ. | 016, 017 |
 | `VideoView` | ອັບໂຫຼດວິດີໂອ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021 |
-| `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, NFR-005 |
+| `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–032 |
+| `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ບັນຈຸ `CameraConfigForm`; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, 030, NFR-005 |
+| `CameraConfigForm` | ຟອມ IP/user/password ຂອງກ້ອງ (password write-only, `password_set`). | 030 |
 | `ConfirmDialog`, `ToastHost` | ການຢືນຢັນ ແລະ ຂໍ້ຄວາມຜິດພາດ/ສຳເລັດທີ່ໃຊ້ຮ່ວມ. | 012, 017 |
 | ໄຄເລນ `api/` | ໜຶ່ງໂມດູນຕໍ່ໜຶ່ງຊັບພະຍາກອນ; ແປງລະຫັດຂໍ້ຜິດພາດເປັນຂໍ້ຄວາມ. | ທັງໝົດ |
 | ຄັງຂໍ້ມູນ Pinia | `persons`, `analyses`, `settings`; cache ແລະ ສະຖານະກຳລັງໂຫຼດ/ຂໍ້ຜິດພາດ. | ທັງໝົດ |
@@ -135,6 +180,9 @@ sequenceDiagram
 | **Schemas** (Pydantic) | ກວດສອບ request/response ແລະ ເອກະສານ OpenAPI. |
 | **AnalysisService** | ປະສານງານ ການກວດສອບການອັບໂຫຼດ → engine → matching → ການເກັບ; ແກ້ໄຂປ້າຍ; ການລຶບ. |
 | **VideoService** | ກວດສອບວິດີໂອ, ຖອດລະຫັດ, ສຸ່ມ frame 1 fps, ເອີ້ນ engine + matching, ລວມຜົນຕໍ່ບຸກຄົນ, ບັນທຶກ/ລຶບ. |
+| **CameraService** | ເປີດ RTSP, ອ່ານ frame, ສ້າງ JPEG ສຳລັບ MJPEG, ເຊື່ອມຕໍ່ຄືນ, ແລະ ສົ່ງ ONVIF `ContinuousMove`/`Stop`. |
+| **CameraSessionService** | ຄຸ້ມຄອງ thread ຂອງ session, ການຈຳແນກຕາມໄລຍະ, upsert `session_people`, ຮູບຕັດທີ່ດີທີ່ສຸດ (AD-23), ສະຖານະ live, ການຢຸດ/ປ່ອຍກ້ອງ, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສ້າງ CSV; ອ່ານການຕັ້ງຄ່າກ້ອງຈາກ DB. |
+| **CameraConfigService** | ອ່ານ/ຂຽນ `camera_ip`, `camera_user`, `camera_password` ໃນ `settings`; ລະຫັດຜ່ານ write-only. |
 | **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ"; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
 | **FaceEngine** (interface) + `InsightFaceEngine` | ໂຫຼດໂມເດລຄັ້ງດຽວຕອນເລີ່ມ; `detect_and_embed(image)` ສົ່ງກອບ, ຄະແນນ, ເອັມເບດດິງ. |
 | **GalleryIndex** | ຖືເມທຣິກເອັມເບດດິງ ແລະ array ຂອງ ID ບຸກຄົນ; `match()` ດ້ວຍຂີດຈຳກັດ ແລະ ໂລຈິກໜຶ່ງຕໍ່ໜຶ່ງ; `invalidate()` ເມື່ອຄັງຮູບປ່ຽນ. |
@@ -180,11 +228,13 @@ visage/
 │   │   │   ├── analysis.py
 │   │   │   ├── face.py
 │   │   │   ├── video.py              # video_analyses + video_people (Phase 11)
+│   │   │   ├── camera.py             # camera_sessions + session_people (Phase 12)
 │   │   │   └── setting.py
 │   │   ├── schemas/
 │   │   │   ├── person.py
 │   │   │   ├── analysis.py
 │   │   │   ├── video.py
+│   │   │   ├── camera.py
 │   │   │   ├── setting.py
 │   │   │   └── common.py         # error shape, pagination
 │   │   ├── api/
@@ -195,12 +245,16 @@ visage/
 │   │   │       ├── persons.py
 │   │   │       ├── analyses.py
 │   │   │       ├── videos.py
+│   │   │       ├── camera.py
 │   │   │       └── settings.py
 │   │   ├── services/
 │   │   │   ├── face_engine.py        # interface + InsightFaceEngine
 │   │   │   ├── gallery_index.py
 │   │   │   ├── analysis_service.py
 │   │   │   ├── video_service.py      # decode + 1 fps sampling + aggregation (Phase 11)
+│   │   │   ├── camera_service.py     # RTSP read, MJPEG JPEG, ONVIF PTZ, reconnect (Phase 12)
+│   │   │   ├── camera_session_service.py  # session thread, recognition cadence, DB upsert
+│   │   │   ├── camera_config_service.py   # camera_ip/user/password in settings (Phase 14)
 │   │   │   ├── person_service.py
 │   │   │   ├── storage_service.py
 │   │   │   └── settings_service.py
@@ -227,10 +281,10 @@ visage/
 │       ├── main.ts
 │       ├── App.vue
 │       ├── router/index.ts
-│       ├── api/                      # http client, persons, analyses, settings
-│       ├── stores/                   # persons, analyses, settings
-│       ├── views/                    # Home, About, Analyze, Video, AnalysisDetail, Persons, PersonDetail, Settings
-│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, ...
+│       ├── api/                      # http client, persons, analyses, videos, camera, settings
+│       ├── stores/                   # persons, analyses, videos, settings
+│       ├── views/                    # Home, About, Analyze, Video, Camera, AnalysisDetail, Persons, PersonDetail, Settings
+│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, CameraConfigForm, ...
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types
 │       └── assets/
@@ -248,7 +302,7 @@ visage/
 
 ### 4.1 ຂໍ້ກຳນົດທົ່ວໄປ
 - **ການແບ່ງໜ້າ:** `page` (ຄ່າເລີ່ມຕົ້ນ 1), `page_size` (ຄ່າເລີ່ມຕົ້ນ 20, ສູງສຸດ 100). ການຕອບສະໜອງ: `items`, `total`, `page`, `page_size`.
-- **ລະຫັດຂໍ້ຜິດພາດ (HTTP → code):** 400 `BAD_REQUEST`; 404 `NOT_FOUND`; 409 `DUPLICATE_NAME`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_MEDIA`; 422 `VALIDATION_ERROR`, `NO_FACE`, `MULTIPLE_FACES`, `IMAGE_TOO_LARGE_PIXELS`, `VIDEO_TOO_LONG`; 503 `MODEL_NOT_READY`; 500 `INTERNAL_ERROR`.
+- **ລະຫັດຂໍ້ຜິດພາດ (HTTP → code):** 400 `BAD_REQUEST`; 404 `NOT_FOUND`; 409 `DUPLICATE_NAME`, `SESSION_ACTIVE`; 413 `FILE_TOO_LARGE`; 415 `UNSUPPORTED_MEDIA`; 422 `VALIDATION_ERROR`, `NO_FACE`, `MULTIPLE_FACES`, `IMAGE_TOO_LARGE_PIXELS`, `VIDEO_TOO_LONG`; 503 `MODEL_NOT_READY`, `CAMERA_UNAVAILABLE`; 500 `INTERNAL_ERROR`.
 
 ### 4.2 ຕາຕະລາງປາຍທາງ
 
@@ -273,6 +327,18 @@ visage/
 | 17 | `GET /video-analyses` | ລາຍການການວິເຄາະວິດີໂອ, ໃໝ່ສຸດກ່ອນ. | `page`, `page_size` | ລາຍການສະຫຼຸບແບ່ງໜ້າ | 021 |
 | 18 | `GET /video-analyses/{id}` | ໜຶ່ງການວິເຄາະວິດີໂອພ້ອມບຸກຄົນ. | – | ລາຍລະອຽດ | 021 |
 | 19 | `DELETE /video-analyses/{id}` | ລຶບການວິເຄາະວິດີໂອ ແລະ ໄຟລ໌. | – | 204 | 021 |
+| 20 | `POST /camera/sessions` | ເລີ່ມ session ກ້ອງ (ພຽງໜຶ່ງ session). | `name?` (≤ 100 ຕົວອັກສອນ) | 201 ສະຖານະ session | 022, 026 |
+| 21 | `POST /camera/sessions/{id}/stop` | ຢຸດ session, ຢຸດ PTZ ແລະ ປ່ອຍກ້ອງ. | – | ສະຖານະ session | 022 |
+| 22 | `GET /camera/sessions/{id}` | ສະຖານະ session + ລາຍຊື່ບຸກຄົນທີ່ຖືກຈຳແນກ. | – | session ພ້ອມ `people[]` | 023, 024 |
+| 23 | `GET /camera/status` | session ທີ່ active ຫຼື null (ສຳລັບໂຫຼດໜ້າຄືນ). | – | session ຫຼື `null` | 022 |
+| 24 | `GET /camera/stream` | MJPEG ສົດຈາກກ້ອງ (`multipart/x-mixed-replace`). | – | ກະແສ JPEG | 022 |
+| 25 | `POST /camera/ptz` | ເຄື່ອນ/ຢຸດ pan/tilt ຜ່ານ ONVIF. | `direction` (left/right/up/down), `action` (start/stop), `speed` 0–1 | 204 | 025 |
+| 26 | `GET /camera/sessions` | ປະຫວັດ session ໃໝ່ສຸດກ່ອນ. | `page`, `page_size` | ລາຍການສະຫຼຸບແບ່ງໜ້າ | 027 |
+| 27 | `POST /camera/sessions/{id}/continue` | ເປີດ session ເດີມຄືນ (id/ຊື່ເດີມ). | – | ສະຖານະ session | 028 |
+| 28 | `GET /camera/sessions/{id}/export.csv` | ດາວໂຫຼດລາຍລະອຽດ session ເປັນ CSV. | – | `text/csv` (UTF-8 + BOM) | 029 |
+| 29 | `GET /camera/config` | ອ່ານການຕັ້ງຄ່າກ້ອງ (ບໍ່ມີ password). | – | `ip`, `user`, `password_set` | 030 |
+| 30 | `PUT /camera/config` | ບັນທຶກການຕັ້ງຄ່າກ້ອງ (password ຫວ່າງ = ຮັກສາເດີມ). | `ip`, `user`, `password?` | ການຕັ້ງຄ່າ (ບໍ່ມີ password) | 030 |
+| 31 | `DELETE /camera/sessions/{id}` | ລຶບ session ທີ່ຢຸດແລ້ວ ແລະ ແຖວຜູ້ທີ່ພົບ. | – | 204 | 032 |
 | – | `GET /media/{path}` | ໄຟລ໌ຮູບສະຖິຕິ (ບໍ່ຢູ່ພາຍໃຕ້ `/api`). | – | ໄບຕ໌ຂອງຮູບ | 004, 010 |
 
 ### 4.3 ຮູບຮ່າງການຕອບສະໜອງຫຼັກ (ລາຍການຟິລດ໌)
@@ -295,6 +361,18 @@ visage/
 **ບຸກຄົນໃນວິດີໂອ (VideoPerson)**
 `person {id, name, category}` ຫຼື `null` (Unknown), `frames_seen`, `best_similarity`, `first_seen_ms`, `last_seen_ms`, `crop_url`
 
+**Session ກ້ອງ (CameraSession, Phase 12/13)**
+`id`, `name`, `status` (`active`, `stopped`), `started_at`, `ended_at`, `connected`, `people[]`, `unknown_current`, `unknown_sightings`
+
+**Session ສະຫຼຸບ (CameraSessionSummary, Phase 13)**
+`id`, `name`, `status`, `started_at`, `ended_at`, `people_count`
+
+**ການຕັ້ງຄ່າກ້ອງ (CameraConfig, Phase 14)**
+`ip`, `user`, `password_set` (boolean) — password ບໍ່ເຄີຍຖືກສົ່ງກັບ
+
+**ບຸກຄົນໃນ session (SessionPerson)**
+`person_id` ຫຼື `null`, `name` (snapshot), `first_seen`, `last_seen`, `sightings`, `best_similarity`, `crop_url`
+
 ### 4.4 ໝາຍເຫດການເຮັດວຽກ
 - `POST /analyses` ເປັນແບບ atomic: ຫຼື ການວິເຄາະ, ໜ້າ ແລະ ໄຟລ໌ມີຢູ່ທັງໝົດ, ຫຼື ບໍ່ມີເລີຍ (NFR-010).
 - ຖ້າການກວດພົບໜ້າຫຼາຍກວ່າ `max_faces`, ຈະເກັບພຽງ `max_faces` ອັນທຳອິດ; `faces_skipped` ບັນທຶກຈຳນວນທີ່ເຫຼືອ ແລະ UI ຈະສະແດງການແຈ້ງ (E-02).
@@ -304,6 +382,17 @@ visage/
 - `POST /video-analyses` ເປັນ atomic ຄືກັນ; ບໍ່ມີແຖວຕໍ່ frame — ພຽງແຕ່ຜົນລວມຕໍ່ບຸກຄົນ (AD-14).
 - ວິດີໂອຖືກສຸ່ມ 1 fps ແລະ ສຽງຖືກລະເວັ້ນ; ໄຟລ໌ເດີມຖືກເກັບໄວ້ຫຼິ້ນ (E-21).
 - ການລຶບບຸກຄົນຈະຕັ້ງ `video_people.person_id` ເປັນ null; UI ສະແດງ "ບໍ່ຮູ້ຈັກ" (E-22).
+- ມີ session ກ້ອງໄດ້ພຽງໜຶ່ງ; ຄຳຮ້ອງທີ່ສອງໄດ້ 409 `SESSION_ACTIVE` (E-25). ການເລີ່ມ session ລົ້ມເຫຼວ (RTSP ບໍ່ຕອບ) ສົ່ງ 503 `CAMERA_UNAVAILABLE` ແລະ ບໍ່ສ້າງແຖວ (E-23).
+- ໃນ session, ການຈຳແນກແລ່ນທຸກໆ `VISAGE_CAMERA_DETECT_INTERVAL_SECONDS` (ຄ່າເລີ່ມຕົ້ນ 1 s) ເທິງ frame ຫຼ້າສຸດ; ຜົນຖືກ upsert ເປັນໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session (AD-18).
+- Unknown ບໍ່ຖືກບັນທຶກ ແລະ ບໍ່ມີຮູບໃບໜ້າຖືກເກັບ; ຕົວນັບ Unknown ສະແດງສົດຈາກຫນ່ວຍຄວາມຈຳເທົ່ານັ້ນ.
+- ການຢຸດ session ສົ່ງ ONVIF `Stop` ກ່ອນ, ຢຸດ thread, ປ່ອຍ `VideoCapture` ແລະ ບັນທຶກ `ended_at`; ຖ້າ server ລີສະຕາດ, session ທີ່ active ຖືກປິດຕອນເລີ່ມ (E-28).
+- ຊື່ session: ຫວ່າງ → `Session #<id>`; ຍາວ > 100 → 422 (E-31). ຊື່ຖືກສະແດງໃນໜ້າ, ປະຫວັດ ແລະ CSV.
+- ການສືບຕໍ່ (AD-19): ຖ້າມີ session active ອື່ນ → 409 (E-29); session ບໍ່ມີ → 404 (E-30); ຖ້າສຳເລັດ, `status='active'`, `ended_at=NULL`, ແຖວບຸກຄົນເດີມຄົງຢູ່.
+- CSV (AD-20): ຫົວຕາຕະລາງ `session_name, started_at, ended_at, person, first_seen, last_seen, sightings, best_similarity`; ໜຶ່ງແຖວຕໍ່ຄົນທີ່ຖືກຈຳແນກ; ບໍ່ມີ Unknown; ໃຊ້ຊື່ snapshot ແລະ ສົ່ງອອກໄດ້ເຖິງແມ່ນ session ຍັງ active (E-32, E-33).
+- ການຕັ້ງຄ່າກ້ອງ (AD-21): `GET/PUT /camera/config`; ແກ້ໄດ້ສະເພາະເມື່ອບໍ່ມີ session active (E-34); IP/user ຫວ່າງ → 422, password ຫວ່າງ = ຮັກສາເດີມ (E-35); manager ອ່ານຄ່າຈາກ DB ຕອນ start/continue; ຖ້າຍັງບໍ່ຕັ້ງຄ່າ → 503 (E-36). Password ບໍ່ຖືກສົ່ງກັບ ຫຼື log (NFR-015).
+- ຄີບອດ PTZ (AD-22): ລູກສອນ ← ↑ → ↓ ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; `keyup` ຫຼື `blur` ສົ່ງ `Stop`.
+- ການລຶບ session: ອະນຸຍາດສະເພາະ session ທີ່ຢຸດແລ້ວ (409 ຖ້າ active, 404 ຖ້າບໍ່ມີ); ແຖວ `session_people` ແລະ ຮູບຕັດ `sessions/{session_id}/` ຖືກລຶບ (E-39, E-40).
+- ຮູບຕັດ (AD-23): ໜຶ່ງໄຟລ໌ຕໍ່ຄົນຕໍ່ session; ຖ້າຄະແນນດີຂຶ້ນ ຂຽນໄຟລ໌ໃໝ່, ອັບເດດ `crop_path` ແລ້ວລຶບໄຟລ໌ເກົ່າຫຼັງ commit; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
 
 ---
 
@@ -318,6 +407,8 @@ erDiagram
     ANALYSES ||--o{ FACES : contains
     PERSONS ||--o{ VIDEO_PEOPLE : "labeled as (nullable)"
     VIDEO_ANALYSES ||--o{ VIDEO_PEOPLE : contains
+    PERSONS ||--o{ SESSION_PEOPLE : "labeled as (nullable)"
+    CAMERA_SESSIONS ||--o{ SESSION_PEOPLE : contains
     SETTINGS {
         text key PK
         text value
@@ -392,6 +483,24 @@ erDiagram
         int last_seen_ms
         text crop_path
         datetime created_at
+    }
+    CAMERA_SESSIONS {
+        int id PK
+        text name
+        datetime started_at
+        datetime ended_at
+        text status
+    }
+    SESSION_PEOPLE {
+        int id PK
+        int session_id FK
+        int person_id FK
+        text name
+        datetime first_seen
+        datetime last_seen
+        int sightings
+        real best_similarity
+        text crop_path
     }
 ```
 
@@ -472,12 +581,37 @@ erDiagram
 | crop_path | TEXT | NOT NULL — ຮູບຕັດທີ່ດີທີ່ສຸດ |
 | created_at | DATETIME | NOT NULL |
 
+**`camera_sessions` (Phase 12)**
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
+|---|---|---|
+| id | INTEGER | PK |
+| name | TEXT | NULL — ຊື່ session; NULL → ສະແດງ `Session #<id>` |
+| started_at | DATETIME | NOT NULL, ມີດັດຊະນີ |
+| ended_at | DATETIME | NULL |
+| status | TEXT | NOT NULL, CHECK ໃນ (`active`, `stopped`) |
+
+**`session_people` (Phase 12)**
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
+|---|---|---|
+| id | INTEGER | PK |
+| session_id | INTEGER | NOT NULL, FK → camera_sessions.id, **ON DELETE CASCADE**, ມີດັດຊະນີ |
+| person_id | INTEGER | NULL, FK → persons.id, **ON DELETE SET NULL**, ມີດັດຊະນີ |
+| name | TEXT | NULL — ຊື່ snapshot ຕອນເຫັນຄັ້ງທຳອິດ |
+| first_seen, last_seen | DATETIME | NOT NULL |
+| sightings | INTEGER | NOT NULL, ≥ 1 |
+| best_similarity | REAL | NULL |
+| crop_path | TEXT | NULL — ຮູບຕັດຄະແນນສູງສຸດ (AD-23) |
+| — | — | UNIQUE (`session_id`, `person_id`) |
+
 **`settings`**
 | ຄີ | ຄ່າເລີ່ມຕົ້ນ | ກົດ |
 |---|---|---|
 | `match_threshold` | 0.40 (ເລືອກໃນ T-061 ຈາກການກວາດຫາໃນ T-060) | 0.00–1.00 |
 | `max_upload_mb` | 10 | ອ່ານໄດ້ຢ່າງດຽວໃນ MVP |
 | `max_faces` | 50 | ອ່ານໄດ້ຢ່າງດຽວໃນ MVP |
+| `camera_ip` | `VISAGE_CAMERA_IP` | ຕັ້ງໃນ UI; ຄ່າເລີ່ມຕົ້ນຈາກ env |
+| `camera_user` | `VISAGE_CAMERA_USER` | ຕັ້ງໃນ UI; ຄ່າເລີ່ມຕົ້ນຈາກ env |
+| `camera_password` | `VISAGE_CAMERA_PASSWORD` | ຕັ້ງໃນ UI; **write-only**, ບໍ່ສົ່ງກັບ |
 
 ### 5.3 ການຈັດເກັບໄຟລ໌
 ອ້າງອີງຈາກໂຟນເດີ `backend/` (ໂຟນເດີທີ່ແລ່ນ; `VISAGE_STORAGE_DIR` ກໍອ້າງອີງຢູ່ນັ້ນ):
@@ -491,14 +625,18 @@ backend/storage/
   thumbs/v_{uuid}.jpg           # best crop per recognized person (Phase 11)
   thumbs/r_{uuid}.jpg           # reference thumbnail
   references/{person_id}/{uuid}.jpg
+  sessions/{session_id}/{uuid}.jpg  # best face crop per recognized person (Phase 17)
 ```
-ການລຶບແຖວ DB ຈະກະຕຸ້ນການລຶບໄຟລ໌ຂອງມັນ; `cleanup_orphans.py` ຈະຊອກຫາສິ່ງທີ່ຕົກຄ້າງ.
+ການລຶບແຖວ DB ຈະກະຕຸ້ນການລຶບໄຟລ໌ຂອງມັນ; `cleanup_orphans.py` ຈະຊອກຫາສິ່ງທີ່ຕົກຄ້າງ. Session ກ້ອງ (Phase 12) ບໍ່ຂຽນໄຟລ໌ໃໝ່ — ບໍ່ມີຮູບ ຫຼື crop ຖືກເກັບ.
 
 ### 5.4 ກົດລະບຽບຄວາມສົມບູນ
 - ບັງຄັບ foreign keys (`PRAGMA foreign_keys=ON`).
 - ເອັມເບດດິງຕ້ອງມີມິຕິທີ່ຄາດຫວັງ ແລະ `model_name` ດຽວກັນກັບ engine ທີ່ແລ່ນຢູ່; ດັດຊະນີຄັງຮູບຈະບໍ່ສົນໃຈ ຫຼື ທຳຄືນແຖວຈາກໂມເດລອື່ນ.
 - ລຶບບຸກຄົນ → ຮູບອ້າງອິງ cascade; ໜ້າຍັງຄົງແຖວໄວ້ດ້ວຍ `person_id = NULL`.
 - ລຶບບຸກຄົນ → `video_people.person_id` ກາຍເປັນ NULL (Phase 11, E-22); ການວິເຄາະວິດີໂອບໍ່ຖືກຄິດໄລ່ຄືນ (E-12).
+- ລຶບບຸກຄົນ → `session_people.person_id` ກາຍເປັນ NULL ແຕ່ `name` snapshot ຍັງຄົງ (Phase 12, E-26).
+- ມີ session ກ້ອງ active ໄດ້ພຽງໜຶ່ງ; ຕອນ startup, ແຖວ `active` ທີ່ຄ້າງຈາກການລີສະຕາດຖືກປິດ (`ended_at`, `stopped`).
+- `settings.camera_password` ບໍ່ຖືກສົ່ງກັບໃນ API response, ບໍ່ຖືກ log ແລະ ບໍ່ຢູ່ໃນ CSV (NFR-015).
 
 ---
 
@@ -520,6 +658,12 @@ backend/storage/
 | 9 | UI: ປະຫວັດ ແລະ ການຕັ້ງຄ່າ | US-011 … US-013 ຜ່ານດ້ວຍມື. |
 | 10 | ການປະເມີນ, ການເຮັດໃຫ້ແຂງແກ່ນ, ເອກະສານ | ລາຍງານຕົວຊີ້ວັດສຳເລັດ; ການກວດ NFR ສຳເລັດ; README ຄົບ. |
 | 11 | ການວິເຄາະວິດີໂອ (ຫຼັງ MVP) | ອັບໂຫຼດວິດີໂອ ≤ 30 s ແລ້ວໄດ້ສະຫຼຸບຕໍ່ບຸກຄົນ (T-070..T-074). |
+| 12 | session ກ້ອງສົດ (ຫຼັງ MVP) | ເລີ່ມ/ຢຸດ session, ວິດີໂອ MJPEG, pan/tilt ແລະ ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session (T-075..T-079). |
+| 13 | ຊື່/ປະຫວັດ/ສືບຕໍ່/CSV (ຫຼັງ MVP) | ຊື່ session, ປະຫວັດ, ສືບຕໍ່ session ເດີມ ແລະ ດາວໂຫຼດ CSV (T-080..T-083). |
+| 14 | ຕັ້ງຄ່າກ້ອງ/ຄີບອດ (ຫຼັງ MVP) | ຕັ້ງ IP/user/password ໃນໜ້າ, ທາງລັດຄີລູກສອນ PTZ (T-084..T-087). |
+| 15 | ລຶບ session (ຫຼັງ MVP) | ລຶບ session ທີ່ຢຸດແລ້ວພ້ອມແຖວຜູ້ທີ່ພົບ (T-088). |
+| 16 | ຍ້າຍການຕັ້ງຄ່າກ້ອງໄປການຕັ້ງຄ່າ (ຫຼັງ MVP) | ຟອມຢູ່ `SettingsView`; ໜ້າກ້ອງສະແດງສະຫຼຸບ + ລິ້ງ (T-089). |
+| 17 | ຮູບຕັດທີ່ດີທີ່ສຸດ (ຫຼັງ MVP) | ເກັບ/ແທນຮູບຕັດຕໍ່ຄົນຕໍ່ session ແລະ ສະແດງໃນ UI (T-090..T-092). |
 
 ---
 
@@ -533,4 +677,11 @@ backend/storage/
 | ຄວາມແມ່ນຍຳຫຼຸດລົງສຳລັບຄົນໜ້າຄ້າຍ, ໜ້າກາກ, ຂ້າງ | ປ້າຍຜິດ | ປັບຂີດຈຳກັດ; UI ແກ້ໄຂ; ບັນທຶກຂໍ້ຈຳກັດ (E-03, E-13). |
 | Uvicorn ຫຼາຍ worker ເຮັດໃຫ້ cache ຄັງຮູບໃນໜ່ວຍຄວາມຈຳເສຍ | ການຈັບຄູ່ລ້າສະໄໝ | ແລ່ນ worker ດຽວ; ຂຽນໄວ້ໃນເອກະສານ. |
 | ການຖອດລະຫັດວິດີໂອຊ້າ ຫຼື codec ບໍ່ຮອງຮັບ | ເກີນ NFR-013 ຫຼື ລົ້ມເຫຼວ | ຈຳກັດ 30 s ແລະ 1 fps; ປະຕິເສດ codec ທີ່ຖອດບໍ່ໄດ້ (E-19); ວັດແທກໃນ T-074. |
+| ກ້ອງບໍ່ຕອບ ຫຼື RTSP/ONVIF ປິດ | ເລີ່ມ session ບໍ່ໄດ້ | 503 `CAMERA_UNAVAILABLE`; ຄຳແນະນຳເປີດ RTSP/ONVIF ໃນ README; ທົດສອບກ້ອງຈິງແລ້ວ (RTSP ຕອບ, ONVIF PTZ ຕອບ). |
+| CPU ເກົ່າຮັບ 10 fps ບໍ່ໄດ້ພ້ອມ inference | ວິດີໂອກະຕຸກ ຫຼື ລາຍຊື່ຊ້າ | ໃຊ້ sub stream 896×512@10 fps; MJPEG ເປົ້າໝາຍ 8–10 fps; ຈຳແນກທຸກໆ 1 s (ວັດແທກ 126–153 ms/frame ເທິງ i5-2410M). |
+| ONVIF ບໍ່ມີ home/position feedback | ກ້ອງເຄື່ອນຄ້າງ ໄປຈາກຕຳແໜ່ງເດີມ | ປຸ່ມກົດຄ້າງ + `Stop` ທຸກຄັ້ງທີ່ປ່ອຍ ແລະ ຕອນຢຸດ session; UI ແຈ້ງໃຫ້ກັບໄປຕັ້ງດ້ວຍ app ຂອງກ້ອງ. |
+| ຂໍ້ມູນກ້ອງ ຫຼື ພາບສົດຮົ່ວອອກ | ຄວາມປອດໄພ/ຄວາມເປັນສ່ວນຕົວ | IP/user/password ຢູ່ `backend/.env` (git-ignored) ແລະ ບໍ່ສົ່ງຫາ frontend; backend ຜູກ localhost; ບໍ່ເກັບຮູບ ແລະ ບໍ່ສົ່ງອອກພາຍນອກ. |
+| CSV ມີຊື່ບຸກຄົນ (ຂໍ້ມູນສ່ວນຕົວ) | ການເຜີຍແຜ່ຂໍ້ມູນ | CSV ຖືກສ້າງ ແລະ ດາວໂຫຼດໃນເຄື່ອງເທົ່ານັ້ນ; UI ແຈ້ງໃຫ້ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່; ບໍ່ສົ່ງອອກພາຍນອກ. |
+| ລະຫັດຜ່ານກ້ອງຢູ່ໃນ SQLite ແບບ plaintext | ການຮົ່ວໄຫຼຖ້າໄຟລ໌ DB ຖືກຄັດລອກ | DB ຢູ່ localhost ແລະ git-ignored; API ບໍ່ສົ່ງກັບ/log; ໃຫ້ຜູ້ໃຊ້ປົກປ້ອງໄຟລ໌ `storage/visage.db` (NFR-015). |
+| ຮູບໃບໜ້າຂອງຄົນທີ່ຖືກຈຳແນກຖືກເກັບ | ຂໍ້ມູນສ່ວນຕົວໃນດິສ | ເກັບພາຍໃຕ້ `storage/sessions/` (git-ignored, localhost); ລຶບພ້ອມ session; ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. |
 | ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

@@ -15,6 +15,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   MULTIPLE_FACES: 'ຮູບມີຫຼາຍກວ່າໜຶ່ງໜ້າ.',
   IMAGE_TOO_LARGE_PIXELS: 'ຂະໜາດຮູບໃຫຍ່ເກີນໄປ.',
   MODEL_NOT_READY: 'ໂມເດລກຳລັງໂຫຼດ. ລອງໃໝ່ອີກຄັ້ງ.',
+  CAMERA_UNAVAILABLE: 'ບໍ່ສາມາດເຊື່ອມຕໍ່ກັບກ້ອງໄດ້.',
+  SESSION_ACTIVE: 'ມີ session ກ້ອງກຳລັງເຮັດວຽກຢູ່ແລ້ວ.',
   INTERNAL_ERROR: 'ເກີດຂໍ້ຜິດພາດຢູ່ເຊີບເວີ.',
   HTTP_ERROR: 'ຄຳຮ້ອງຂໍລົ້ມເຫຼວ.',
   NETWORK_ERROR: 'ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້.',

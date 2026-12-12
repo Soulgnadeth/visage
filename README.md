@@ -86,6 +86,36 @@ frame ກັບຄັງຮູບ, ແລ້ວສະຫຼຸບຕໍ່ບຸ
 **ສະຫຼຸບ** — ບໍ່ມີກອບເທິງວິດີໂອ ແລະ ບໍ່ມີວິດີໂອທີ່ຕິດປ້າຍ; ສຽງຖືກລະເວັ້ນ
 (ເກັບໄຟລ໌ເດີມໄວ້ຫຼິ້ນ). ຫຼັກຖານ: `eval/results/t074_video_check.txt`.
 
+## ກ້ອງ (ວິດີໂອສົດ)
+
+ໜ້າ **ກ້ອງ** (`/camera`) ເຊື່ອມຕໍ່ກັບ Reolink E1 Pro ຢູ່ LAN ດຽວກັນ ແລະ ສະແດງ
+ວິດີໂອສົດ (MJPEG, sub stream 896×512 @ 10 fps). ກົດ **ເລີ່ມ session** ເພື່ອ
+ເລີ່ມການຈຳແນກ: ລະບົບກວດຫາ ແລະ ຈັບຄູ່ທຸກໆ ~1 ວິນາທີ ແລ້ວອັບເດດລາຍຊື່ຜູ້ທີ່
+ພົບໃນ session (ຊື່, ຈຳນວນຄັ້ງທີ່ເຫັນ, ເວລາທຳອິດ/ລ່າສຸດ, ຄະແນນ). ແຕ່ລະຄົນຖືກ
+ບັນທຶກ **ໜຶ່ງແຖວຕໍ່ session** — ບໍ່ແມ່ນແຖວຕໍ່ frame. ຄົນນອກຄັງສະແດງເປັນ
+"ບໍ່ຮູ້ຈັກ" ແລະ **ບໍ່ຖືກບັນທຶກ**; **ບໍ່ມີຮູບໃບໜ້າໃດໆ ຖືກເກັບ**.
+
+ແຕ່ລະຄົນທີ່ຖືກຈຳແນກມີ **ຮູບຕັດຄະແນນສູງສຸດ** ໜຶ່ງຮູບຕໍ່ session (ແທນເມື່ອຄະແນນດີຂຶ້ນ;
+Unknown ບໍ່ເກັບ) ແລະ ສະແດງເປັນ thumbnail. ໃສ່ **ຊື່ session** ໄດ້ຕອນເລີ່ມ (ບໍ່ບັງຄັບ). ໜ້າສະແດງ **ປະຫວັດ session**;
+ກົດ "ສືບຕໍ່" ເທິງ session ທີ່ຢຸດແລ້ວ ເພື່ອເປີດ session ເດີມຄືນ (ບຸກຄົນເດີມຄົງ
+`first_seen` ແລະ `sightings`/`last_seen` ສືບຕໍ່), ລຶບ session ທີ່ຢຸດແລ້ວໄດ້
+(ຢືນຢັນກ່ອນ; ລຶບສະເພາະປະຫວັດ session, ບຸກຄົນໃນຄັງຮູບຍັງຄົງຢູ່), ແລະ ດາວໂຫຼດ **CSV** ຕໍ່ session
+(UTF-8 + BOM, ເປີດໃນ Excel ໄດ້; ບໍ່ມີ Unknown). CSV ມີຊື່ບຸກຄົນ ແລະ ຖືກ
+ດາວໂຫຼດໃນເຄື່ອງເທົ່ານັ້ນ.
+
+ລູກສອນ pan/tilt ເຮັດວຽກຜ່ານ ONVIF (ກົດຄ້າງ ຫຼື ຄີ ← ↑ → ↓ ຂະນະ session active;
+ປຸ່ມທີ່ກົງກັນຈະຖືກເນັ້ນ): ກົດຄ້າງເພື່ອເຄື່ອນ ແລະ ປ່ອຍເພື່ອຢຸດ;
+ການຢຸດ session ຈະສົ່ງ `Stop` ແລະ ປ່ອຍກ້ອງ. ເປີດ **RTSP** ແລະ **ONVIF** ໃນ app
+ຂອງ Reolink (Settings → Network → Advanced → Port Settings) ແລ້ວຕັ້ງ IP, ຜູ້ໃຊ້
+ແລະ ລະຫັດຜ່ານທີ່ໜ້າ **ການຕັ້ງຄ່າ** (`/settings#camera`); ໜ້າກ້ອງສະແດງ
+ສະຫຼຸບ + ລິ້ງໄປແກ້ໄຂ (ຫຼື ໃສ່ `VISAGE_CAMERA_*` ໃນ `backend/.env` ເປັນ
+ຄ່າເລີ່ມຕົ້ນ). ລະຫັດຜ່ານຖືກເກັບໃນ DB ແລະ ບໍ່ຖືກສົ່ງກັບ ຫຼື log. ໃນການກວດກັບກ້ອງຈິງ 90 ວິນາທີ: ຈຳແນກໄດ້
+1 ຄົນ (81 ຄັ້ງ, ຄະແນນ 0.68), MJPEG 10.2 fps, ຢຸດ session 188 ms; ພົບ "ບໍ່ຮູ້ຈັກ"
+13 ຄັ້ງ ແຕ່ບໍ່ຖືກບັນທຶກ ແລະ ບໍ່ມີໄຟລ໌ໃໝ່. ໃນການກວດຊື່/ສືບຕໍ່/CSV: ສ້າງ session
+ຊື່ "T-083 check", CSV 1 ແຖວ (BOM/header ຖືກຕ້ອງ), ຢຸດ 1.17 s, ສືບຕໍ່ໄດ້
+(sightings 1→2, `first_seen` ຄົງ), ຢຸດຄັ້ງທີສອງ 1.12 s. ຫຼັກຖານ:
+`eval/results/t079_camera_check.txt` ແລະ `eval/results/t083_camera_named_check.txt`.
+
 ## ການຕັ້ງຄ່າ
 
 ຕົວແປສະພາບແວດລ້ອມ (prefix `VISAGE_`, ໂຫຼດຈາກ `backend/.env`):
@@ -101,6 +131,19 @@ frame ກັບຄັງຮູບ, ແລ້ວສະຫຼຸບຕໍ່ບຸ
 | `VISAGE_VIDEO_SAMPLE_FPS` | `1` | ຈຳນວນ frame ທີ່ວິເຄາະຕໍ່ວິນາທີ |
 | `VISAGE_MODEL_NAME` | `buffalo_s` | ຊຸດໂມເດລ InsightFace |
 | `VISAGE_CORS_ORIGIN` | `http://localhost:5173` | origin ຂອງ frontend ທີ່ອະນຸຍາດ |
+| `VISAGE_CAMERA_IP` | – | IP ຂອງກ້ອງໃນ LAN |
+| `VISAGE_CAMERA_USER` | – | ຊື່ຜູ້ໃຊ້ກ້ອງ |
+| `VISAGE_CAMERA_PASSWORD` | – | ລະຫັດຜ່ານກ້ອງ (ຢູ່ `.env` ເທົ່ານັ້ນ) |
+| `VISAGE_CAMERA_RTSP_PORT` | `554` | ພອດ RTSP |
+| `VISAGE_CAMERA_RTSP_PATH` | `/h264Preview_01_sub` | ເສັ້ນທາງ sub stream |
+| `VISAGE_CAMERA_ONVIF_PORT` | `8000` | ພອດ ONVIF |
+| `VISAGE_CAMERA_DETECT_INTERVAL_SECONDS` | `1.0` | ໄລຍະຫ່າງລະຫວ່າງການຈຳແນກ |
+| `VISAGE_CAMERA_JPEG_WIDTH` | `640` | ຄວາມກວ້າງຂອງ frame MJPEG |
+| `VISAGE_CAMERA_PTZ_SPEED` | `0.6` | ຄວາມໄວ pan/tilt ເລີ່ມຕົ້ນ (0–1) |
+
+`VISAGE_CAMERA_IP/USER/PASSWORD` ເປັນພຽງຄ່າເລີ່ມຕົ້ນ; ສາມາດແກ້ໄດ້ຈາກໜ້າ
+"ກ້ອງ" (ເກັບໃນ DB ທ້ອງຖິ່ນ). ລະຫັດຜ່ານເປັນ **write-only** — API ຈະສົ່ງກັບພຽງ
+`password_set`, ບໍ່ເຄີຍສົ່ງລະຫັດຜ່ານຫຼື log ມັນ.
 
 ຂີດຈຳກັດການຈັບຄູ່ຖືກເກັບໃນຖານຂໍ້ມູນ (ຄ່າເລີ່ມຕົ້ນ **0.40**) ແລະ ແກ້ໄຂໄດ້
 ໃນໜ້າການຕັ້ງຄ່າ. ມັນໃຊ້ກັບການວິເຄາະໃໝ່ເທົ່ານັ້ນ; ການວິເຄາະທີ່ຜ່ານມາຍັງຄົງ
@@ -109,8 +152,8 @@ frame ກັບຄັງຮູບ, ແລ້ວສະຫຼຸບຕໍ່ບຸ
 ## ການທົດສອບ
 
 ```bash
-cd backend && pytest            # 161 backend tests (fake face engine)
-cd frontend && npm test         # 93 component/unit tests
+cd backend && pytest            # 188 backend tests (fake face engine)
+cd frontend && npm test         # 101 component/unit tests
 cd frontend && npx playwright install chromium firefox
 cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 ```
@@ -131,6 +174,18 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
 - `eval/results/t074_video_check.txt` — ວິດີໂອ 9 ວິນາທີ (3 ຕົວຕົນ): Obama
   ເຫັນ 3/9 frame (ຄະແນນ 0.5675), Biden 3/9 (0.4322), ຄົນບໍ່ລົງທະບຽນ 3/9 ເປັນ
   "ບໍ່ຮູ້ຈັກ"; ບໍ່ມີການຈັບຄູ່ຜິດກັບ Merkel; ການວິເຄາະ 1.7 ວິນາທີ.
+- `eval/results/t079_camera_check.txt` — session ກ້ອງຈິງ 90 ວິນາທີ: ຈຳແນກຄົນ
+  ໃນຄັງ 1 ຄົນ (81 ຄັ້ງ, ຄະແນນສູງສຸດ 0.676), "ບໍ່ຮູ້ຈັກ" 13 ຄັ້ງ ແຕ່ **0 ແຖວ**
+  ຖືກບັນທຶກ, MJPEG 10.2 fps, ຢຸດ session 188 ms, ບໍ່ມີໄຟລ໌ໃໝ່ (ບັນທຶກ ID ເທົ່ານັ້ນ).
+- `eval/results/t083_camera_named_check.txt` — session ຊື່ "T-083 check": ຈຳແນກ 1 ຄົນ,
+  CSV 1 ແຖວ (BOM/header ຖືກຕ້ອງ, ບໍ່ມີ Unknown), ຢຸດ 1.17 s, ສືບຕໍ່ session ໄດ້
+  (sightings 1→2, `first_seen` ຄົງ), ຢຸດຄັ້ງທີສອງ 1.12 s, ບໍ່ມີໄຟລ໌ໃໝ່.
+- `eval/results/t087_camera_config_check.txt` — ກວດ config ກັບ app/ກ້ອງຈິງ: GET ບໍ່ມີ
+  password, PUT write-only, start ດ້ວຍຄ່າທີ່ບັນທຶກ, 409 ຂະນະ active, ແກ້ໄດ້ຫຼັງ stop
+  — **7/7 PASS**. `eval/results/t087_keyboard_check.json` — ລູກສອນໃນ Chromium: ເນັ້ນປຸ່ມ
+  ແລະ ສົ່ງ start/stop ຢ່າງລະ 1 ຄັ້ງ — PASS.
+- `eval/results/t092_camera_crop_check.txt` — ຮູບຕັດກັບກ້ອງຈິງ: 1 ຮູບຕໍ່ຄົນ, JPEG 200,
+  ຄະແນນດີຂຶ້ນແລ້ວຮູບຖືກແທນ, ລຶບ session ລຶບໄຟລ໌ (media 404) — **7/7 PASS**.
 - `backend/scripts/evaluate.py` — ຄິດໄລ່ຄ່າ metric ຄືນ;
   `eval/README.md` ບັນທຶກແຫຼ່ງທີ່ມາ ແລະ ອາະສິດຂອງທຸກຮູບ.
 
@@ -161,6 +216,9 @@ cd frontend && npm run test:e2e # 42 UI checks in Chromium, Edge and Firefox
   ທີ່ຕິດປ້າຍ; ສຽງບໍ່ຖືກຈັດການ ແລະ ໄຟລ໌ເດີມຖືກເກັບໄວ້ຫຼິ້ນ (E-21).
 - **ວິດີໂອ ≤ 30 s ແລະ ≤ 100 MB** — ຄຳຮ້ອງຂໍເປັນ synchronous; ວິດີໂອຍາວກວ່າ
   ຫຼື ໃຫຍ່ກວ່າຖືກປະຕິເສດພ້ອມຂໍ້ຄວາມ (NFR-013).
+- **ກ້ອງ:** ໜຶ່ງ session ໃນເວລາດຽວ, LAN ດຽວ, sub stream 10 fps; ຕ້ອງເປີດ RTSP ແລະ
+  ONVIF ໃນກ້ອງ. ການຈຳແນກທຸກໆ ~1 s ອາດພາດການຜ່ານໄວໆ; ONVIF ບໍ່ມີ home/position
+  feedback ດັ່ງນັ້ນຖ້າກ້ອງຖືກເຄື່ອນຜິດ ຕ້ອງກັບໄປຕັ້ງດ້ວຍ app ຂອງ Reolink.
 - **Localhost, ຜູ້ໃຊ້ດຽວ, ບໍ່ມີການພິສູດຕົວຕົນ** — ຫ້າມເປີດເຊີບເວີອອກສູ່
   ເຄືອຂ່າຍ (NFR-006).
 - **ການພົດພາ:** Windows, macOS ແລະ Linux ທີ່ມີ Python 3.11+ ແລະ Node 20+;

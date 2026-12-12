@@ -15,7 +15,7 @@ ENV_FILE = BACKEND_DIR / ".env"
 
 
 class Settings(BaseSettings):
-    """The six `VISAGE_*` settings (see `backend/.env.example`)."""
+    """All `VISAGE_*` settings (see `backend/.env.example`)."""
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,
@@ -33,6 +33,15 @@ class Settings(BaseSettings):
     video_sample_fps: int = 1
     model_name: str = "buffalo_s"
     cors_origin: str = "http://localhost:5173"
+    camera_ip: str = ""
+    camera_user: str = ""
+    camera_password: str = ""
+    camera_rtsp_port: int = 554
+    camera_rtsp_path: str = "/h264Preview_01_sub"
+    camera_onvif_port: int = 8000
+    camera_detect_interval_seconds: float = 1.0
+    camera_jpeg_width: int = 640
+    camera_ptz_speed: float = 0.6
 
 
 settings = Settings()

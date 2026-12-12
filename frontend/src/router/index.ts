@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 import AboutView from '../views/AboutView.vue'
 import AnalysisDetailView from '../views/AnalysisDetailView.vue'
 import AnalyzeView from '../views/AnalyzeView.vue'
+import CameraView from '../views/CameraView.vue'
 import HomeView from '../views/HomeView.vue'
 import PersonDetailView from '../views/PersonDetailView.vue'
 import PersonsView from '../views/PersonsView.vue'
@@ -14,6 +15,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/about', name: 'about', component: AboutView },
   { path: '/analyze', name: 'analyze', component: AnalyzeView },
   { path: '/video', name: 'video', component: VideoView },
+  { path: '/camera', name: 'camera', component: CameraView },
   { path: '/people', name: 'people', component: PersonsView },
   {
     path: '/people/:id',

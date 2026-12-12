@@ -1,0 +1,21 @@
+T-092 — Best crop check
+Run: 2026-12-12 13:31:32 UTC
+Session id: 1
+Recognition window: 45 s
+Recognized ids: [10]
+Crops found: 1
+Crop files before delete: 1
+Score improved during observation: True
+Crop replaced on improvement: True
+Person-delete keeping the crop is covered by the API tests.
+
+Checks:
+  PASS  session started
+  PASS  person recognized (ids=[10])
+  PASS  crop URL present (crops=1)
+  PASS  crop media is a JPEG (status=200 type=image/jpeg)
+  PASS  one crop file per recognized person (files=1 people=1)
+  PASS  improved score replaced the crop (score improved)
+  PASS  session delete removes crop rows/files (delete=204 left=0 media_after=404)
+
+RESULT: PASS

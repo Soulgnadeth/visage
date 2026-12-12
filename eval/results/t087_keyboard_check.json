@@ -1,0 +1,8 @@
+{
+  "check": "T-087 keyboard PTZ in Chromium",
+  "active_down": true,
+  "active_up": true,
+  "ptz_start_requests": 1,
+  "ptz_stop_requests": 1,
+  "ok": true
+}

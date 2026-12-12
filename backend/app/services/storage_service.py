@@ -55,6 +55,13 @@ class StorageService:
     def save_video_crop(self, image: Image.Image) -> str:
         return self._save_jpeg(image, f"thumbs/v_{uuid.uuid4().hex}.jpg")
 
+    def save_session_crop(
+        self, image: Image.Image, session_id: int
+    ) -> str:
+        """Best face crop of a recognized person in a camera session."""
+        name = f"{uuid.uuid4().hex}.jpg"
+        return self._save_jpeg(image, f"sessions/{session_id}/{name}")
+
     def _save_bytes(self, data: bytes, relative_path: str) -> str:
         target = self._absolute(relative_path)
         target.parent.mkdir(parents=True, exist_ok=True)

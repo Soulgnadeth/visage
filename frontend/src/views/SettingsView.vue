@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import CameraConfigForm from '../components/CameraConfigForm.vue'
 import LoadingState from '../components/LoadingState.vue'
 import { useToast } from '../composables/useToast'
 import { useSettingsStore } from '../stores/settings'
@@ -116,10 +117,18 @@ onMounted(() => {
         <dd>{{ settings.max_faces }} (ຄົງທີ່ໃນເວີຊັນນີ້)</dd>
       </dl>
     </template>
+
+    <section id="camera" class="camera-section">
+      <CameraConfigForm />
+    </section>
   </section>
 </template>
 
 <style scoped>
+.camera-section {
+  margin-top: 1.5rem;
+}
+
 .card {
   display: grid;
   gap: 1rem;

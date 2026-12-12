@@ -59,6 +59,7 @@ const PATHS = [
   '/about',
   '/analyze',
   '/video',
+  '/camera',
   '/people',
   '/people/7',
   '/analyses/3',
@@ -80,6 +81,24 @@ describe('app layout', () => {
           }
           if (url.startsWith('/api/v1/video-analyses')) {
             return respond({ items: [], total: 0, page: 1, page_size: 10 })
+          }
+          if (url === '/api/v1/camera/config') {
+            return respond({
+              ip: '10.0.0.5',
+              user: 'admin',
+              password_set: true,
+            })
+          }
+          if (url === '/api/v1/camera/status') {
+            return respond(null)
+          }
+          if (url.startsWith('/api/v1/camera/sessions')) {
+            return respond({
+              items: [],
+              total: 0,
+              page: 1,
+              page_size: 50,
+            })
           }
           if (/^\/api\/v1\/analyses\/\d+$/.test(url)) {
             return respond(analysis)
@@ -110,7 +129,7 @@ describe('app layout', () => {
       await flushPromises()
 
       expect(wrapper.find('h1').exists()).toBe(true)
-      expect(wrapper.findAll('nav a')).toHaveLength(6)
+      expect(wrapper.findAll('nav a')).toHaveLength(7)
       expect(wrapper.text()).toContain('ເພື່ອການສຶກສາເທົ່ານັ້ນ.')
       expect(wrapper.text()).toContain('ບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ')
     })

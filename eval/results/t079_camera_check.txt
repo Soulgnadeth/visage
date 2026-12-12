@@ -1,0 +1,27 @@
+T-079 — Live camera session check
+Run: 2026-12-12 11:53:24 UTC
+Session id: 3
+Session start: 6031 ms
+Enrolled gallery people: 1 recognized in this run
+Recognition window: 90 s
+MJPEG frame rate: 10.2 fps (5 s)
+Unknown sightings (in memory only): 13
+Session stop: 188 ms
+New media files: 0
+
+Recognized people (ids only; names intentionally omitted):
+  id=10 sightings=81 first=2026-12-12T11:53:36.438174 last=2026-12-12T11:55:10.098972 best=0.6755585670471191
+
+Checks:
+  PASS  face model ready
+  PASS  at least one enrolled person recognized (ids=[10])
+  PASS  one row per person (no per-frame rows) (rows=1 people=1)
+  PASS  unknown faces not persisted (unknown_sightings=13 null_rows=0)
+  PASS  no images or media files saved (new_files=0)
+  PASS  MJPEG >= 8 fps (fps=10.2)
+  PASS  recognition at least every 2 s (id=10 sightings=81)
+  PASS  PTZ responds (elapsed_ms=2252)
+  PASS  stop releases the camera within 2 s (elapsed_ms=188)
+  PASS  session ended with ended_at
+
+RESULT: PASS

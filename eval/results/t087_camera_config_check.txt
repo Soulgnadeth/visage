@@ -1,0 +1,15 @@
+T-087 — Camera config check
+Run: 2026-12-12 12:54:44 UTC
+Camera configured: yes
+Password stored: yes (never printed or returned)
+
+Checks:
+  PASS  GET config is public (no password field)
+  PASS  password_set is true
+  PASS  PUT saved config works and stays write-only
+  PASS  session starts with the saved config
+  PASS  config is locked while a session is active
+  PASS  session stops
+  PASS  config is editable again after stop
+
+RESULT: PASS

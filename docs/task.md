@@ -295,6 +295,134 @@
 
 ---
 
+## ໄລຍະທີ 12 — ກ້ອງສົດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ກ້ອງ Reolink E1 Pro ຢູ່ LAN ດຽວກັນ; ວິດີໂອສົດສົ່ງຜ່ານ backend ເປັນ MJPEG; ການຈຳແນກແລ່ນເທິງ frame ຫຼ້າສຸດຕາມໄລຍະ (ຄ່າເລີ່ມຕົ້ນ 1 s); ບໍ່ເກັບຮູບໃບໜ້າ ແລະ Unknown ບໍ່ຖືກບັນທຶກ.
+
+- [x] **T-075** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບສຳລັບ session ກ້ອງສົດ: FR-022 (ເລີ່ມ/ຢຸດ + ວິດີໂອສົດ), FR-023 (ຈຳແນກຕາມໄລຍະ + ລາຍຊື່ສົດ), FR-024 (ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນ, Unknown ບໍ່ບັນທຶກ), FR-025 (pan/tilt ຜ່ານ ONVIF), NFR-014, A-12, E-23..E-28, US-015, §6.5; AD-16..AD-18; ອັບເດດ `architecture.md` §1.2.2, §2, §3, §4, §5, §6, §7.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງກັນ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-12): ກວດກ້ອງຈິງແລ້ວ — RTSP sub 896×512@10 fps, main 2880×1616@20 fps; ONVIF ມີ PTZ service, `ContinuousMove`/`Stop` ເຮັດວຽກ (ຢືນຢັນດ້ວຍຄວາມຕ່າງຂອງ frame), ບໍ່ມີ home/position; ຂໍ້ມູນກ້ອງຢູ່ `backend/.env`. `requirements.md` ແລະ `architecture.md` ອັບເດດ; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-076** ບໍລິການກ້ອງ: ເປີດ/ອ່ານ RTSP sub stream ດ້ວຍ OpenCV, buffer frame ສຳລັບ MJPEG, ເຊື່ອມຕໍ່ຄືນ, ONVIF PTZ (`ContinuousMove`/`Stop`, WS-Security ດ້ວຍ `httpx`/`hashlib`), ຕັ້ງຄ່າ `VISAGE_CAMERA_*` ໃນ config ແລະ `.env.example`; ທົດສອບດ້ວຍ fake capture/httpx.
+  ສຳເລັດເມື່ອ: ການເຊື່ອມຕໍ່, ການອ່ານ frame ແລະ PTZ ຖືກທົດສອບໂດຍບໍ່ຕ້ອງກ້ອງຈິງ.
+  ສຳເລັດ (2026-12-12): `services/camera_service.py` — `build_rtsp_url()` (percent-encode ຄວາມລັບ), `encode_jpeg()` (ຫຍໍ້ຄວາມກວ້າງ), `CameraStream` (thread ດຽວ, RGB + JPEG, ເຊື່ອມຕໍ່ຄືນແບບ backoff, `stop()` ປ່ອຍ capture), `OnvifPtzClient` (WS-Security UsernameToken, ຄົ້ນຫາ service ຜ່ານ `GetServices`, profile ຜ່ານ `GetProfiles`, `ContinuousMove`/`Stop`, ປ້ອນ profile/URL ເພື່ອທົດສອບ); `CameraUnavailableError` (503) ໃນ errors; config ແລະ `.env.example` ມີ 9 ຕົວແປ `VISAGE_CAMERA_*`. 16 ການທົດສອບໃໝ່ (URL, JPEG, buffer/reconnect, ONVIF discovery, ທິດທາງ, stop, ຂໍ້ຜິດພາດ) + ອັບເດດ test config; ທັງໝົດ **177 ຜ່ານ**, ruff ສະອາດ. ທົດສອບກ້ອງຈິງ (ບໍ່ເຄື່ອນ PTZ): stream 896×512, JPEG ~43 KB, profile `000`, ພົບ media/ptz service ຜ່ານ ONVIF.
+- [x] **T-077** ຕາຕະລາງ `camera_sessions`/`session_people`, worker ຂອງ session ແລະ API: `POST /camera/sessions`, `POST /{id}/stop`, `GET /{id}`, `GET /camera/status`, `GET /camera/stream`, `POST /camera/ptz`; upsert ໜຶ່ງແຖວຕໍ່ຄົນ, Unknown ບໍ່ບັນທຶກ, ປິດ session ຄ້າງຕອນ startup.
+  ສຳເລັດເມື່ອ: ການທົດສອບ API ດ້ວຍ engine/ກ້ອງປອມຜ່ານ; ບໍ່ມີຮູບ ຫຼື ແຖວ Unknown.
+  ສຳເລັດ (2026-12-12): `models/camera.py` (`CameraSession`, `SessionPerson` ພ້ອມ FK cascade/SET NULL, UNIQUE ຕໍ່ session+person); `schemas/camera.py`; `services/camera_session_service.py` (`CameraSessionManager`: ໜຶ່ງ session, ລໍ frame ສູງສຸດ 10 s, worker thread ຕາມ `VISAGE_CAMERA_DETECT_INTERVAL_SECONDS`, ໃຊ້ `GalleryIndex` + threshold ດຽວກັນ, upsert ໜຶ່ງແຖວຕໍ່ຄົນ, Unknown ນັບໃນໜ່ວຍຄວາມຈຳເທົ່ານັ້ນ, stop ສົ່ງ ONVIF `Stop` ແລະ ປ່ອຍກ້ອງ, `shutdown()`, `close_stale_sessions()`); `api/v1/camera.py` (6 endpoints) ແລະ deps/router; `main.py` ສ້າງ manager ໃນ lifespan, ປິດ session ຄ້າງຕອນ startup ແລະ shutdown ຕອນອອກ; `SessionActiveError` (409). 11 ການທົດສອບ API ໃໝ່ (recognition ໜຶ່ງແຖວ, Unknown ບໍ່ບັນທຶກ, 409, 503 ບໍ່ມີ config/frame, MJPEG, PTZ, 404, ລຶບບຸກຄົນ, stale cleanup); **188 ການທົດສອບຜ່ານ**, ruff ສະອາດ. Smoke ກ້ອງຈິງຜ່ານ API: start 201 (~6.8 s), stream MJPEG frame ~42.5 KB, stop 200 (`ended_at`), status null. ບໍ່ມີການເກັບຮູບ ຫຼື ແຖວ Unknown.
+- [x] **T-078** ໜ້າ UI ກ້ອງ: `CameraView` + api/types, route `/camera` ແລະ nav "ກ້ອງ"; ເລີ່ມ/ຢຸດ, `<img>` MJPEG, ລູກສອນ pan/tilt ແບບກົດຄ້າງ, ລາຍຊື່ບຸກຄົນ + Unknown ອັບເດດທຸກໆ 2 s, ກັບມາຕິດ session ຕອນໂຫຼດໜ້າ.
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `types/camera.ts` (barrel), `api/camera.ts`; `views/CameraView.vue` — ປຸ່ມເລີ່ມ/ຢຸດ, ສະຖານະເຊື່ອມຕໍ່, `<img>` MJPEG, ລູກສອນ pan/tilt ແບບກົດຄ້າງ (pointer + ຄີບອດ), ລາຍຊື່ບຸກຄົນ (ຊື່, ຈຳນວນຄັ້ງ, ຄະແນນ, ເວລາ), ຕົວນັບ Unknown, polling 2 s, ກັບມາຕິດ session ເມື່ອໂຫຼດໜ້າ; route `/camera` ແລະ nav "ກ້ອງ"; `http.ts` ເພີ່ມຂໍ້ຄວາມ `CAMERA_UNAVAILABLE`/`SESSION_ACTIVE`. 5 ການທົດສອບໃໝ່ (`CameraView.spec.ts`); App spec ອັບເດດ (7 nav links, `/camera`). **101 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-079** ກວດກັບກ້ອງຈິງ ແລະ ບັນທຶກຫຼັກຖານ: `backend/scripts/t079_camera_check.py` (session ສັ້ນ, ຄົນທີ່ລົງທະບຽນຜ່ານກ້ອງ, ກວດ first/last seen, ການບໍ່ບັນທຶກ Unknown, PTZ ແລະ ການຢຸດ) → `eval/results/t079_camera_check.txt`; ອັບເດດ README ແລະ ທົບທວນໄລຍະທີ 12.
+  ສຳເລັດເມື່ອ: NFR-014 ຜ່ານ ແລະ ການທົບທວນໄລຍະທີ 12 PASS.
+  ສຳເລັດ (2026-12-12): session ຈິງ 90 s ກັບກ້ອງ (ຄົນທີ່ລົງທະບຽນຢູ່ໃນສາຍຕາ): ຈຳແນກ **1 ຄົນ (id 10)** 81 ຄັ້ງ (first 11:53:36 → last 11:55:10), ຄະແນນສູງສຸດ **0.676**; Unknown 13 ຄັ້ງ ແຕ່ **0 ແຖວ NULL** ໃນ DB; ບໍ່ມີໄຟລ໌ມີເດຍໃໝ່; MJPEG **10.2 fps**; stop **188 ms**; PTZ 204. ທັງ 10 ການກວດ **PASS** → `eval/results/t079_camera_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, ບໍ່ມີຊື່ ຫຼື ຮູບ). README ເພີ່ມພາກກ້ອງ, ຕົວແປ, ການປະເມີນ ແລະ ຂໍ້ຈຳກັດ; ຕົວແປ `VISAGE_CAMERA_PTZ_SPEED` ຖືກໃຊ້ໂດຍ `PtzIn` ແລ້ວ. ການທົບທວນໄລຍະທີ 12: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 12 (2026-12-12): PASS.** T-075..T-079 ສຳເລັດ: ໜ້າກ້ອງ, ວິດີໂອສົດ MJPEG, ການຈຳແນກຕາມໄລຍະ, ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session, Unknown ແລະ ຮູບໃບໜ້າບໍ່ຖືກເກັບ, PTZ ແລະ ການຢຸດ. ກວດຄືນ: 188 ການທົດສອບ backend + ruff, 101 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **10/10 PASS** (NFR-014: 10.2 fps, ຢຸດ 188 ms, ຈຳແນກ ~1 s). ຂໍ້ຈຳກັດ: ໜຶ່ງ session ໃນເວລາດຽວ, LAN ດຽວ, sub stream 10 fps; ONVIF ບໍ່ມີ home/position feedback. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 12:** ກົດເລີ່ມ session ແລ້ວເຫັນວິດີໂອສົດ ແລະ ລາຍຊື່ຜູ້ທີ່ພົບ (ໜຶ່ງແຖວຕໍ່ຄົນ), ຄວບຄຸມ pan/tilt ໄດ້, ແລະ ຢຸດ session ໄດ້; Unknown ບໍ່ຖືກບັນທຶກ ແລະ ບໍ່ມີຮູບໃບໜ້າຖືກເກັບ.
+
+---
+
+---
+
+## ໄລຍະທີ 13 — ຊື່ session, ປະຫວັດ, ສືບຕໍ່ ແລະ CSV (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ການສືບຕໍ່ **ເປີດ session ເດີມຄືນ** (id/ຊື່ເດີມ) ແລະ ແຖວບຸກຄົນເດີມຄົງຢູ່; CSV ສ້າງຝັ່ງ backend ແລະ ບໍ່ມີ Unknown.
+
+- [x] **T-080** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-026..FR-029, A-13, E-29..E-33, US-016, §6.6; AD-19/AD-20, ຄໍລັມ `camera_sessions.name`, API #26–#28, ຮູບຮ່າງ, ໝາຍເຫດ ແລະ ຄວາມສ່ຽງ; ອັບເດດ `architecture.md` §1.3, §2, §4, §5, §6, §7.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງກັນ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-12): `requirements.md` ເພີ່ມ §2.7 (FR-026 ຊື່, FR-027 ປະຫວັດ, FR-028 ສືບຕໍ່ session ເດີມ, FR-029 CSV), A-13, E-29..E-33, US-016 ແລະ §6.6; `architecture.md` ເພີ່ມ AD-19 (ເປີດ session ເດີມຄືນ) ແລະ AD-20 (CSV ຝັ່ງ backend, UTF-8 + BOM), ຄໍລັມ `name` ໃນ `camera_sessions`, API #26 `GET /camera/sessions`, #27 `POST /{id}/continue`, #28 `GET /{id}/export.csv`, ຮູບຮ່າງ `CameraSessionSummary`, ໝາຍເຫດ ແລະ ຄວາມສ່ຽງຂອງ CSV; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-081** ຖານຂໍ້ມູນ ແລະ API: ເພີ່ມ `camera_sessions.name` (ALTER dev DB ໃນບ່ອນ), ຊື່ຕອນເລີ່ມ, ປະຫວັດແບ່ງໜ້າ, `POST /camera/sessions/{id}/continue`, `GET /camera/sessions/{id}/export.csv` ແລະ ການສືບຕໍ່ໃນ manager; ທົດສອບ API.
+  ສຳເລັດເມື່ອ: ການທົດສອບດ້ວຍ engine/ກ້ອງປອມຜ່ານ; CSV ຖືກຕ້ອງ ແລະ ບໍ່ມີ Unknown.
+  ສຳເລັດ (2026-12-12): `camera_sessions.name` (nullable) ແລະ migration ແບບ idempotent ໃນ `init_db` ສຳລັບ DB ເກົ່າ (`ALTER TABLE`; ກວດແລ້ວ column ມີ ແລະ ແຖວເກົ່າເປັນ NULL → `Session #<id>`); `start(..., name)` ຕັດຊ່ອງວ່າງ ແລະ ຕັ້ງຊື່ອັດຕະໂນມັດ, `SessionCreateIn` (≤100 → 422); `CameraSessionManager.continue_session()` ເປີດ session ເດີມຄືນ (id/ຊື່ເດີມ, `ended_at=NULL`, ແຖວເດີມຄົງຢູ່) ແລະ 409 ຖ້າມີ session active; `history()` + `GET /camera/sessions` (ແບ່ງໜ້າ, people_count); `export_csv()` + `GET /camera/sessions/{id}/export.csv` (UTF-8 + BOM, ຫົວຕາຕະລາງອັງກິດ, ບໍ່ມີ Unknown); `CameraSessionOut.name` ແລະ `CameraSessionSummary`. 7 ການທົດສອບໃໝ່ + 1 migration test; **195 ການທົດສອບ backend ຜ່ານ**, ruff ສະອາດ. ບໍ່ທົດສອບກ້ອງຈິງ (T-083).
+- [x] **T-082** ໜ້າ UI: ຊ່ອງຊື່ຕອນເລີ່ມ, ປະຫວັດ session, ປຸ່ມສືບຕໍ່ ແລະ ລິ້ງດາວໂຫຼດ CSV; ທົດສອບ, lint ແລະ build.
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `types/camera.ts` ເພີ່ມ `name` ແລະ `CameraSessionSummary`; `api/camera.ts` ຮັບຊື່ຕອນເລີ່ມ, `listCameraSessions()`, `continueCameraSession()`, `cameraExportUrl()`; `CameraView.vue` ມີຊ່ອງຊື່ (≤100, placeholder), ປະຫວັດ session (ຊື່, ສະຖານະ, ເວລາ, ຈຳນວນຄົນ), ເປີດລາຍລະອຽດ, ປຸ່ມ "ສືບຕໍ່" ສຳລັບ session ທີ່ຢຸດ, ລິ້ງ CSV (live + ປະຫວັດ), ແລະ ໂຫຼດປະຫວັດຄືນຫຼັງເລີ່ມ/ຢຸດ/ສືບຕໍ່. 4 ການທົດສອບໃໝ່ (ຊື່, ປະຫວັດ + CSV, ສືບຕໍ່, ລາຍລະອຽດ) ແລະ ອັບເດດ mock; **105 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-083** ກວດກັບກ້ອງຈິງ (ຊື່, ສືບຕໍ່, CSV) ແລະ ທົບທວນໄລຍະທີ 13.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t083_camera_named_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t083_camera_named_check.py` ລັນ session ຊື່ "T-083 check" ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), CSV 1 ແຖວ (BOM/header ຖືກຕ້ອງ, ບໍ່ມີ Unknown), ຢຸດ 1172 ms, ສືບຕໍ່ session ເດີມໄດ້ (sightings 1→2, `first_seen` ຄົງ), ຢຸດຄັ້ງທີສອງ 1118 ms, ປະຫວັດມີ 5 session, ບໍ່ມີໄຟລ໌ໃໝ່; ທັງ 9 ການກວດ **PASS** → `eval/results/t083_camera_named_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, CSV ບໍ່ຖືກຂຽນລົງດິສ). README ເພີ່ມລາຍລະອຽດຊື່/ປະຫວັດ/ສືບຕໍ່/CSV ແລະ ຫຼັກຖານ. ການທົບທວນໄລຍະທີ 13: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 13 (2026-12-12): PASS.** T-080..T-083 ສຳເລັດ: ຊື່ session, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສົ່ງອອກ CSV. ກວດຄືນ: 195 ການທົດສອບ backend + ruff, 105 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **9/9 PASS**. ຂໍ້ຈຳກັດ: CSV ມີຊື່ບຸກຄົນ (ຂໍ້ມູນສ່ວນຕົວ) ແລະ ຖືກດາວໂຫຼດພາຍໃນເຄື່ອງເທົ່ານັ້ນ; ບໍ່ມີການແກ້ໄຂຊື່ຫຼັງສ້າງ ຫຼື ລຶບ session. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 13:** session ມີຊື່, ເບິ່ງປະຫວັດ, ສືບຕໍ່ session ເດີມ ແລະ ດາວໂຫຼດ CSV ໄດ້.
+
+---
+
+---
+
+## ໄລຍະທີ 14 — ຕັ້ງຄ່າກ້ອງ ແລະ ຄີບອດ PTZ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ການຕັ້ງຄ່າກ້ອງ (IP/user/password) ເກັບໃນ DB; password write-only. ລູກສອນ ← ↑ → ↓ ເຮັດວຽກຂະນະ session active ແລະ ເນັ້ນປຸ່ມ.
+
+- [x] **T-084** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-030 (ຕັ້ງຄ່າກ້ອງໃນ UI, password write-only), FR-031 (ຄີບອດ PTZ + ເນັ້ນປຸ່ມ), NFR-015, A-14, E-34..E-38, US-017, §6.7; AD-21/AD-22, ກະແຈ `camera_ip/user/password` ໃນ `settings`, API #29–#30, ຮູບຮ່າງ, ໝາຍເຫດ ແລະ ຄວາມສ່ຽງ; ອັບເດດ `architecture.md` §1.3, §2, §3, §4, §5, §6, §7.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງກັນ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-12): `requirements.md` ເພີ່ມ §2.8 (FR-030/FR-031), NFR-015, A-14, E-34..E-38, US-017 ແລະ §6.7; `architecture.md` ເພີ່ມ AD-21 (ການຕັ້ງຄ່າໃນ `settings`, `.env` ເປັນຄ່າເລີ່ມຕົ້ນ, password write-only) ແລະ AD-22 (ຄີບອດ), API #29–#30, `CameraConfig` shape, `CameraConfigService`, ກະແຈ `camera_*` ໃນ §5.2, ໝາຍເຫດ NFR-015 ແລະ ຄວາມສ່ຽງ; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-085** Backend: `camera_ip/user/password` ໃນ `settings` (seed ຈາກ env, password write-only), `GET/PUT /camera/config` (409 ຖ້າ active, 422 ຖ້າ IP/user ຫວ່າງ), manager ອ່ານຄ່າຈາກ DB ແລະ 503 ຖ້າຍັງບໍ່ຕັ້ງຄ່າ; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ ແລະ password ບໍ່ຖືກສົ່ງກັບ/log.
+  ສຳເລັດ (2026-12-12): `services/camera_config_service.py` (ອ່ານ/ຂຽນ `camera_ip/user/password` ໃນ `settings`, ຄ່າເລີ່ມຕົ້ນຈາກ env, `public_config()` ບໍ່ມີ password); `init_db` seed ກະແຈທັງສາມ (insert-only; ກວດແລ້ວໃນ dev DB); `GET /camera/config` ແລະ `PUT /camera/config` (409 ຖ້າ session active, 422 ຖ້າ IP/user ຫວ່າງ, password ຫວ່າງ = ຮັກສາເດີມ); manager ອ່ານຄ່າຈາກ DB ຕອນ start/continue ແລະ 503 ຖ້າຍັງບໍ່ຕັ້ງຄ່າ. 5 ການທົດສອບໃໝ່ + ອັບເດດ init_db tests; **200 ການທົດສອບ backend ຜ່ານ**, ruff ສະອາດ. Password ບໍ່ປາກົດໃນ response/CSV/log.
+- [x] **T-086** UI: ຟອມຕັ້ງຄ່າກ້ອງ (IP/user/password, ສະຖານະ password_set), ທາງລັດລູກສອນ ← ↑ → ↓ ພ້ອມເນັ້ນປຸ່ມ; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `types/camera.ts` ເພີ່ມ `CameraConfig`/`CameraConfigInput`; `api/camera.ts` ເພີ່ມ `getCameraConfig()`/`saveCameraConfig()`; `CameraView.vue` ມີຟອມ "ການຕັ້ງຄ່າກ້ອງ" (IP, ຊື່ຜູ້ໃຊ້, ລະຫັດຜ່ານ, ສະຖານະ password_set, ບັນທຶກ) ເມື່ອບໍ່ມີ session, ປິດປຸ່ມເລີ່ມຖ້າຍັງບໍ່ມີ IP/user; ລູກສອນ ← ↑ → ↓ ເທິງ `window` ຂະນະ session active (ຂ້າມ input/textarea, ctrl/meta/alt), ປຸ່ມທີ່ກົງກັນເນັ້ນດ້ວຍ `.active` ຮ່ວມກັບ pointer, `keyup`/`blur` ສົ່ງ `Stop`. 4 ການທົດສອບໃໝ່ (config load/save, ຄີ + highlight, ຂ້າມຂະນະພິມ, ປິດ start); **109 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-087** ກວດກັບກ້ອງຈິງ (ຕັ້ງຄ່າ, ຄີບອດ) ແລະ ທົບທວນໄລຍະທີ 14.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t087_camera_config_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t087_camera_config_check.py` ກັບ app/ກ້ອງຈິງ: GET config ສາທາລະນະ (ບໍ່ມີ password), `password_set`, PUT ແບບ write-only, session start ດ້ວຍ config ທີ່ບັນທຶກ (201, 5.7 s), 409 ຂະນະ active, ຢຸດ ແລະ PUT ໄດ້ອີກ — **7/7 PASS**. ພົບວ່າ password ໃນ DB ບໍ່ກົງກັບ `backend/.env` ແລະ ເຮັດໃຫ້ RTSP ຄ້າງ; ຫຼັງ sync ຈາກ `.env` ຜ່ານ. ກວດ keyboard ໃນ Chromium (mock API): ລູກສອນ ArrowRight ເນັ້ນປຸ່ມ ແລະ ສົ່ງ start/stop ຢ່າງລະ 1 ຄັ້ງ — PASS (`eval/results/t087_keyboard_check.json`). ການທົບທວນໄລຍະທີ 14: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 14 (2026-12-12): PASS.** T-084..T-087 ສຳເລັດ: ຕັ້ງຄ່າກ້ອງໃນ UI (DB, password write-only), ການອ່ານ config ຈາກ DB ຕອນ start/continue ແລະ ທາງລັດຄີບອດ PTZ ພ້ອມເນັ້ນປຸ່ມ. ກວດຄືນ: 200 ການທົດສອບ backend + ruff, 109 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **7/7** ແລະ keyboard Chromium PASS. ບົດຮຽນ: `init_db` seed ຄ່າຄັ້ງດຽວ; ຖ້າ `.env` ປ່ຽນຫຼັງ seed, DB ຍັງໃຊ້ຄ່າເກົ່າ — ແກ້ຜ່ານໜ້າ "ກ້ອງ" ຫຼື sync ຄືນ. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 14:** ຕັ້ງ IP/user/password ຈາກໜ້າໄດ້ (password write-only), ເລີ່ມ session ດ້ວຍຄ່າທີ່ບັນທຶກ, ແລະ ຄວບຄຸມ PTZ ດ້ວຍລູກສອນພ້ອມເນັ້ນປຸ່ມ.
+
+---
+
+---
+
+## ໄລຍະທີ 15 — ລຶບ session (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ລຶບໄດ້ສະເພາະ session ທີ່ຢຸດແລ້ວ; ບໍ່ມີໄຟລ໌ມີເດຍ.
+
+- [x] **T-088** ລຶບ session: `DELETE /camera/sessions/{id}` (204; 404 ຖ້າບໍ່ມີ; 409 ຖ້າ active), ລຶບແຖວ `session_people` ຕາມ cascade, ບໍ່ມີໄຟລ໌; ປຸ່ມ "ລຶບ" ໃນປະຫວັດ/ລາຍລະອຽດພ້ອມ `ConfirmDialog`; ທົດສອບ backend ແລະ frontend.
+  ສຳເລັດເມື່ອ: ການທົດສອບ, lint ແລະ build ຜ່ານ; ບຸກຄົນໃນຄັງຮູບບໍ່ຖືກລຶບ.
+  ສຳເລັດ (2026-12-12): `CameraSessionManager.delete()` (active → 409, ບໍ່ມີ → 404, ລຶບແຖວ + cascade, ບໍ່ມີໄຟລ໌), `DELETE /camera/sessions/{id}` (204); UI ປຸ່ມ "ລຶບ" ເທິງ session ທີ່ຢຸດ (ປະຫວັດ + ລາຍລະອຽດ) ພ້ອມ `ConfirmDialog`, ອັບເດດລາຍການຫຼັງລຶບ. 3 ການທົດສອບ API (ລຶບ + ແຖວຜູ້ທີ່ພົບ, active 409, 404) ແລະ 3 ການທົດສອບ view (ຢືນຢັນ, ຍົກເລີກ, active ບໍ່ມີປຸ່ມ); **203 backend + 112 frontend ຜ່ານ**, ruff/lint/build ສະອາດ. ການທົບທວນໄລຍະທີ 15: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 15 (2026-12-12): PASS.** T-088 ສຳເລັດ: ລຶບ session ທີ່ຢຸດແລ້ວພ້ອມແຖວຜູ້ທີ່ພົບ, ບຸກຄົນໃນຄັງຮູບຍັງຄົງຢູ່, ບໍ່ມີໄຟລ໌. ກວດຄືນ: 203 backend + ruff, 112 frontend + lint/build. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 15:** ລຶບ session ທີ່ຢຸດແລ້ວຈາກປະຫວັດໄດ້ ພ້ອມການຢືນຢັນ.
+
+---
+
+---
+
+## ໄລຍະທີ 16 — ຍ້າຍການຕັ້ງຄ່າກ້ອງໄປໜ້າການຕັ້ງຄ່າ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ການຕັ້ງຄ່າກ້ອງເປັນການຕັ້ງຄ່າລະບົບ; ໜ້າກ້ອງສະແດງສະຫຼຸບ + ລິ້ງ.
+
+- [x] **T-089** ຍ້າຍຟອມ IP/user/password ໄປ `SettingsView` ເປັນ component `CameraConfigForm` (anchor `#camera`); ໜ້າກ້ອງເຫຼືອສະຫຼຸບການຕັ້ງຄ່າ + ລິ້ງ "ແກ້ໄຂ", ປິດ start ຖ້າຍັງບໍ່ຕັ້ງຄ່າ; ອັບເດດ tests.
+  ສຳເລັດເມື່ອ: ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): ສ້າງ `components/CameraConfigForm.vue` (load/save, `password_set`, ສະແດງ 409 ຖ້າ session active) ແລະ ໃຊ້ໃນ `SettingsView` ພາຍໃຕ້ `<section id="camera">`; `CameraView` ລຶບຟອມ, ສະແດງ "ກ້ອງ: ip · user · ມີ/ບໍ່ມີລະຫັດຜ່ານ" ຫຼື "ຍັງບໍ່ໄດ້ຕັ້ງຄ່າກ້ອງ" ພ້ອມລິ້ງ `/settings#camera`; start ຍັງປິດຈົນຕັ້ງຄ່າ. ຍ້າຍ tests ໄປ `CameraConfigForm.spec.ts` (2), ເພີ່ມ test ໃນ `SettingsView.spec.ts`, ອັບເດດ CameraView mocks; **114 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ. ການທົບທວນໄລຍະທີ 16: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 16 (2026-12-12): PASS.** T-089 ສຳເລັດ: ຟອມການຕັ້ງຄ່າກ້ອງຢູ່ໜ້າການຕັ້ງຄ່າ, ໜ້າກ້ອງສະແດງສະຫຼຸບ + ລິ້ງ. ກວດຄືນ: 114 frontend + lint/build; backend ບໍ່ປ່ຽນ (203). ຍັງບໍ່ໄດ້ commit.
+
+---
+
+---
+
+## ໄລຍະທີ 17 — ຮູບຕັດທີ່ດີທີ່ສຸດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ໜຶ່ງຮູບຕັດຕໍ່ຄົນທີ່ຖືກຈຳແນກ, ແທນເມື່ອຄະແນນດີຂຶ້ນ; Unknown ບໍ່ເກັບ.
+
+- [x] **T-090** Backend ຮູບຕັດ: ຄໍລັມ `session_people.crop_path` + migration, `StorageService.save_session_crop()` (`sessions/{session_id}/`), worker ເກັບ/ແທນຮູບຄະແນນສູງສຸດ (ລຶບໄຟລ໌ເກົ່າຫຼັງ commit, cleanup ເມື່ອ rollback), API `crop_url`, ລຶບ session ລຶບຮູບ; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; ຮູບໜຶ່ງຕໍ່ຄົນ, Unknown ບໍ່ມີ, ລຶບ session ລຶບໄຟລ໌.
+  ສຳເລັດ (2026-12-12): `session_people.crop_path` (nullable) + idempotent `ALTER TABLE` ໃນ `init_db`; `save_session_crop()` ຂຽນ `sessions/{session_id}/{uuid}.jpg`; `_upsert` ເກັບຮູບຕອນເຫັນຄັ້ງທຳອິດ ແລະ ແທນເມື່ອ similarity ສູງຂຶ້ນ (ໄຟລ໌ເກົ່າຖືກລຶບຫຼັງ commit; ໄຟລ໌ໃໝ່ຖືກລຶບຖ້າ rollback); API ສົ່ງ `crop_url`; ລຶບ session ລຶບຮູບຕັດ, ລຶບບຸກຄົນບໍ່ລຶບ. 1 ການທົດສອບ API ໃໝ່ (crop ດຽວ, media 200, ລຶບ session → 404); **204 backend ຜ່ານ**, ruff ສະອາດ. UI ເປັນ T-091.
+- [x] **T-091** UI ຮູບຕັດ: ສະແດງ thumbnail ໃນລາຍຊື່ live ແລະ ລາຍລະອຽດປະຫວັດ; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ຮູບສະແດງກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `CameraPerson.crop_url`; ລາຍຊື່ live ແລະ ລາຍລະອຽດປະຫວັດສະແດງ thumbnail 3.5rem (`img.crop`, `object-fit: cover`); tests ກວດ `src`; **114 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-092** ກວດກັບກ້ອງຈິງ (ຮູບຕັດ) ແລະ ທົບທວນໄລຍະທີ 17.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t092_camera_crop_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t092_camera_crop_check.py` ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), ມີ `crop_url` ແລະ media JPEG 200, ໄຟລ໌ຮູບຕັດ 1 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວຮູບຖືກແທນຈິງ**, ລຶບ session → ໄຟລ໌ 0 ແລະ media 404; **7/7 PASS** → `eval/results/t092_camera_crop_check.txt`. ການທົບທວນໄລຍະທີ 17: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 17 (2026-12-12): PASS.** T-090..T-092 ສຳເລັດ: ເກັບຮູບຕັດຄະແນນສູງສຸດຕໍ່ຄົນຕໍ່ session, ແທນເມື່ອດີຂຶ້ນ, ສະແດງ thumbnail, ບໍ່ເກັບ Unknown, ລຶບພ້ອມ session ແລະ ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. ກວດຄືນ: 204 backend + ruff, 114 frontend + lint/build; ກວດກ້ອງຈິງ 7/7. ຂໍ້ຈຳກັດ: ຮູບໃບໜ້າຖືກເກັບໃນ `storage/sessions/` (git-ignored, localhost); ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. ຍັງບໍ່ໄດ້ commit.
+
+**ທາງອອກໄລຍະທີ 17:** ແຕ່ລະຄົນທີ່ຖືກຈຳແນກມີຮູບຕັດຄະແນນສູງສຸດໜຶ່ງຮູບ ແລະ ສະແດງໃນ UI.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -314,6 +442,11 @@
 | FR-017 | T-034, T-057 |
 | FR-018 | T-038, T-058 |
 | FR-019, FR-020, FR-021 | T-071, T-072, T-073, T-074 |
+| FR-022, FR-023, FR-024, FR-025 | T-076, T-077, T-078 |
+| FR-026, FR-027, FR-028, FR-029 | T-081, T-082 |
+| FR-030, FR-031 | T-085, T-086 |
+| FR-032 | T-088 |
+| FR-033 | T-090, T-091 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |
@@ -325,3 +458,5 @@
 | NFR-010 | T-017, T-032, T-064 |
 | NFR-011, NFR-012 | T-011, T-029, T-035, T-072 |
 | NFR-013 | T-071, T-074 |
+| NFR-014 | T-076, T-077, T-079 |
+| NFR-015 | T-085, T-087 |

@@ -98,6 +98,18 @@ class ModelNotReadyError(ApiError):
     default_message = "ໂມເດລໜ້າຍັງບໍ່ພ້ອມ."
 
 
+class CameraUnavailableError(ApiError):
+    status_code = 503
+    code = "CAMERA_UNAVAILABLE"
+    default_message = "ບໍ່ສາມາດເຊື່ອມຕໍ່ກັບກ້ອງໄດ້."
+
+
+class SessionActiveError(ApiError):
+    status_code = 409
+    code = "SESSION_ACTIVE"
+    default_message = "ມີ session ກ້ອງກຳລັງເຮັດວຽກຢູ່ແລ້ວ."
+
+
 # Starlette status -> code for HTTPException raised by the framework itself
 # (e.g. unknown route, wrong method). Documented codes win; others fall back.
 _STATUS_CODES = {

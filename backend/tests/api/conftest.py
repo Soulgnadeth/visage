@@ -15,14 +15,16 @@ from tests.fake_engine import FakeFaceEngine
 
 
 @contextmanager
-def _api_context(tmp_path, engine_factory):
+def _api_context(tmp_path, engine_factory, camera_manager=None):
     engine = make_engine(tmp_path / f"api-{uuid.uuid4().hex}.db")
     Base.metadata.create_all(engine)
     session_factory = sessionmaker(
         bind=engine, autoflush=False, expire_on_commit=False
     )
     app = create_app(
-        engine_factory=engine_factory, storage_dir=tmp_path / "storage"
+        engine_factory=engine_factory,
+        storage_dir=tmp_path / "storage",
+        camera_manager=camera_manager,
     )
 
     def override_get_db():
@@ -42,8 +44,8 @@ def _api_context(tmp_path, engine_factory):
 
 @pytest.fixture
 def api_factory(tmp_path):
-    def build(engine_factory):
-        return _api_context(tmp_path, engine_factory)
+    def build(engine_factory, camera_manager=None):
+        return _api_context(tmp_path, engine_factory, camera_manager)
 
     return build
 
