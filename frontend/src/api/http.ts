@@ -17,6 +17,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   MODEL_NOT_READY: 'ໂມເດລກຳລັງໂຫຼດ. ລອງໃໝ່ອີກຄັ້ງ.',
   CAMERA_UNAVAILABLE: 'ບໍ່ສາມາດເຊື່ອມຕໍ່ກັບກ້ອງໄດ້.',
   SESSION_ACTIVE: 'ມີ session ກ້ອງກຳລັງເຮັດວຽກຢູ່ແລ້ວ.',
+  DUPLICATE_CATEGORY: 'ມີໝວດຊື່ນີ້ແລ້ວ.',
+  CATEGORY_IN_USE: 'ໝວດນີ້ຍັງມີຄົນໃຊ້ຢູ່; ຍ້າຍຄົນອອກກ່ອນ.',
   INTERNAL_ERROR: 'ເກີດຂໍ້ຜິດພາດຢູ່ເຊີບເວີ.',
   HTTP_ERROR: 'ຄຳຮ້ອງຂໍລົ້ມເຫຼວ.',
   NETWORK_ERROR: 'ບໍ່ສາມາດເຊື່ອມຕໍ່ເຊີບເວີໄດ້.',

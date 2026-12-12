@@ -12,18 +12,14 @@ import {
   getPerson,
 } from '../api/persons'
 import { useToast } from '../composables/useToast'
+import { useCategoriesStore } from '../stores/categories'
 import type {
-  Category,
   PersonDetail,
   Reference,
   ReferencesUploadResult,
 } from '../types'
 
-const CATEGORY_LABELS: Record<Category, string> = {
-  artist: 'ສິລະປິນ',
-  football_player: 'ນັກກິລາບານເຕະ',
-  other: 'ອື່ນໆ',
-}
+const categoriesStore = useCategoriesStore()
 
 const route = useRoute()
 const router = useRouter()
@@ -115,7 +111,10 @@ async function confirmDeleteReference(): Promise<void> {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  void categoriesStore.load()
+  load()
+})
 </script>
 
 <template>
@@ -129,7 +128,7 @@ onMounted(load)
         <div>
           <h1>{{ person.name }}</h1>
           <p class="meta">
-            {{ CATEGORY_LABELS[person.category] }} ·
+            {{ categoriesStore.nameOf(person.category) }} ·
             {{ person.reference_count }} ຮູບອ້າງອິງ
           </p>
         </div>

@@ -5,6 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PersonSummary } from '../types'
 import PersonsView from './PersonsView.vue'
 
+const CATEGORIES = {
+  items: [
+    { id: 1, key: 'artist', name: 'ສິລະປິນ', person_count: 0 },
+    {
+      id: 2,
+      key: 'football_player',
+      name: 'ນັກກິລາບານເຕະ',
+      person_count: 0,
+    },
+    { id: 3, key: 'other', name: 'ອື່ນໆ', person_count: 0 },
+  ],
+}
+
 const person: PersonSummary = {
   id: 1,
   name: 'Ada Lovelace',
@@ -48,7 +61,11 @@ describe('PersonsView', () => {
   it('shows thumbnail, name, category and photo count', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => respond(pageBody([person]))),
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/v1/categories'
+          ? respond(CATEGORIES)
+          : respond(pageBody([person])),
+      ),
     )
 
     const wrapper = await mountView()
@@ -73,7 +90,11 @@ describe('PersonsView', () => {
   })
 
   it('sends the search term and category to the API', async () => {
-    const fetchMock = vi.fn(async () => respond(pageBody([])))
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input) === '/api/v1/categories'
+        ? respond(CATEGORIES)
+        : respond(pageBody([])),
+    )
     vi.stubGlobal('fetch', fetchMock)
     const wrapper = await mountView()
 

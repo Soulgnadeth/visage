@@ -473,6 +473,29 @@
 
 ---
 
+---
+
+## ໄລຍະທີ 21 — ໝວດທີ່ຈັດການໄດ້ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ໝວດມີ `key` ຄົງທີ່ ແລະ `name` ສະແດງທີ່ແກ້ໄດ້; ລຶບໄດ້ສະເພາະໝວດທີ່ບໍ່ມີຄົນໃຊ້.
+
+- [x] **T-098** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-035 (CRUD ໝວດ + ບລັອກການລຶບຖ້າໃຊ້ຢູ່), FR-036 (ບຸກຄົນໃຊ້ໝວດທີ່ມີຢູ່), A-16, E-42..E-46, US-020, §6.11; AD-25, ຕາຕະລາງ `categories`, ການປ່ຽນ `persons.category` (key), API #32–#35, ຮູບຮ່າງ, ໝາຍເຫດ, ຄວາມສ່ຽງ, Phase 21.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-12): `requirements.md` ເພີ່ມ §2.11 (FR-035/FR-036), A-16, E-42..E-46, US-020 ແລະ §6.11; `architecture.md` ເພີ່ມ AD-25, ຕາຕະລາງ `categories` (`key`/`name`), API #32–#35, ຮູບຮ່າງ `Category`, `CategoryService`/`CategoryManager`, ໝາຍເຫດ ແລະ ຄວາມສ່ຽງ migration; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-099** Backend: model `Category`, seed 3 ໝວດ, migration rebuild `persons` (ເອົາ CHECK), service ກວດ key, API `GET/POST/PATCH/DELETE /categories` (409 `DUPLICATE_CATEGORY`/`CATEGORY_IN_USE`, 422 ຖ້າ key ບໍ່ມີ); ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບ ແລະ migration ຜ່ານ; ຂໍ້ມູນເດີມຄົງຢູ່.
+  ສຳເລັດ (2026-12-12): `models/category.py` (`key`/`name` NOCASE unique), `category_service` (seed 3 ໝວດ, list + person_count, ສ້າງ key `cat_*`, rename, ລຶບແບບບລັອກຖ້າໃຊ້ຢູ່, `ensure_category`), `errors` (`DUPLICATE_CATEGORY`, `CATEGORY_IN_USE`), API `/categories` #32–#35, ບຸກຄົນ/analysis ກວດ key; `init_db` rebuild `persons` ໂດຍບໍ່ມີ CHECK (FK off/on + `foreign_key_check`) ແລະ seed ໝວດ; conftest seed ໝວດ. ກວດ dev DB: 6 ບຸກຄົນຄົງຢູ່, ບໍ່ມີ CHECK, 3 ໝວດ, FK ສະອາດ. 7 ການທົດສອບໃໝ່ + migration test; **213 backend ຜ່ານ**, ruff ສະອາດ. UI ເປັນ T-100.
+- [x] **T-100** UI: `CategoryManager` ໃນໜ້າການຕັ້ງຄ່າ; ຟອມບຸກຄົນ/AssignDialog/ຕົວກອງໂຫຼດໝວດຈາກ API; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-12): `types/category.ts` + `api/categories.ts` + `stores/categories.ts` (cache + `nameOf`); `CategoryManager.vue` (ລາຍການ + ຈຳນວນຄົນ, ເພີ່ມ, ປ່ຽນຊື່ໃນແຖວ, ລຶບພ້ອມ `ConfirmDialog` ແລະ ຂໍ້ຄວາມ 409) ໃນ `SettingsView`; `PersonForm`, `AssignFaceDialog`, `PersonsView` ແລະ `PersonDetailView` ໂຫຼດໝວດຈາກ API ແລະ ສະແດງຊື່ສະແດງ (ບໍ່ມີ label ຄົງທີ່); ຂໍ້ຄວາມ `DUPLICATE_CATEGORY`/`CATEGORY_IN_USE`. 3 ການທົດສອບໃໝ່ + ອັບເດດ mocks; **118 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-101** ກວດກັບຂໍ້ມູນຈິງ/ກ້ອງຈິງ (ໝວດ) ແລະ ທົບທວນໄລຍະທີ 21.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t101_category_check.txt` ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t101_category_check.py` ກັບຂໍ້ມູນ dev ຈິງ: 3 ໝວດ seed ຢູ່, ສ້າງໝວດ (`cat_7c84ba2a`), ບຸກຄົນໃຊ້ key ໃໝ່, rename ປ່ຽນພຽງຊື່ສະແດງ, ລຶບຂະນະໃຊ້ຢູ່ໄດ້ 409 `CATEGORY_IN_USE` (person_count 1), ລຶບບຸກຄົນ ແລ້ວລຶບໝວດໄດ້, ຂໍ້ມູນຊົ່ວຄາວຖືກລຶບ (ບຸກຄົນ 6 → 6); **7/7 PASS** → `eval/results/t101_category_check.txt`. ການທົບທວນໄລຍະທີ 21: **PASS**.
+
+**ການທົບທວນໄລຍະທີ 21 (2026-12-12): PASS.** T-098..T-101 ສຳເລັດ: ໝວດຢູ່ໃນຕາຕະລາງ `categories` (`key` ຄົງທີ່, `name` ແກ້ໄດ້), CRUD ຜ່ານ API, ບຸກຄົນໃຊ້ key ທີ່ມີຢູ່, ລຶບຖືກບລັອກຂະນະມີຄົນໃຊ້, ແລະ UI ໂຫຼດໝວດຈາກ API ໃນທຸກຟອມ/ຕົວກອງ. ກວດຄືນ: 213 ການທົດສອບ backend + ruff, 118 ການທົດສອບ frontend + lint/build; ກວດຂໍ້ມູນຈິງ **7/7 PASS**. ຂໍ້ຈຳກັດ: ການລຶບໝວດທີ່ມີຄົນໃຊ້ຖືກປະຕິເສດ (ຕ້ອງຍ້າຍຄົນອອກກ່ອນ); ບໍ່ມີການລຶບແບບ cascade. ຍັງບໍ່ໄດ້ commit.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -498,6 +521,7 @@
 | FR-032 | T-088 |
 | FR-033 | T-090, T-091 |
 | FR-034 | T-094, T-095 |
+| FR-035, FR-036 | T-099, T-100, T-101 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |

@@ -15,7 +15,6 @@ from app.core.errors import BadRequestError
 from app.schemas.common import Page
 from app.schemas.person import (
     AcceptedReferenceOut,
-    Category,
     PersonCreate,
     PersonDetail,
     PersonOut,
@@ -66,7 +65,7 @@ def list_persons(
     db: DbSession,
     storage: StorageDep,
     query: str | None = None,
-    category: Category | None = None,
+    category: str | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Page[PersonOut]:

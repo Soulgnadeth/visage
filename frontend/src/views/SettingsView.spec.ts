@@ -33,6 +33,18 @@ function stubApi() {
         password_set: true,
       })
     }
+    if (url === '/api/v1/categories') {
+      return respond({
+        items: [
+          {
+            id: 1,
+            key: 'artist',
+            name: 'ສິລະປິນ',
+            person_count: 0,
+          },
+        ],
+      })
+    }
     return respond(null, 404)
   })
   vi.stubGlobal('fetch', fetchMock)

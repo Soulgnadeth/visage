@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { ApiError } from '../api/http'
 import { createPerson, updatePerson } from '../api/persons'
+import { useCategoriesStore } from '../stores/categories'
 import type { Category, PersonDetail, PersonSummary } from '../types'
 
 const props = withDefaults(
@@ -14,15 +15,33 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
+const categoriesStore = useCategoriesStore()
 const name = ref(props.person?.name ?? '')
-const category = ref<Category>(props.person?.category ?? 'artist')
+const category = ref<Category>(props.person?.category ?? '')
 const notes = ref(props.person?.notes ?? '')
 const error = ref<string | null>(null)
 const saving = ref(false)
 
+watch(
+  () => categoriesStore.categories,
+  (categories) => {
+    if (!category.value && categories.length > 0) {
+      category.value = categories[0].key
+    }
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  void categoriesStore.load()
+})
+
 function validate(): string | null {
   if (!name.value.trim()) {
     return 'ຕ້ອງໃສ່ຊື່.'
+  }
+  if (!category.value) {
+    return 'ເລືອກໝວດ.'
   }
   return null
 }
@@ -78,10 +97,17 @@ async function submit(): Promise<void> {
     <label>
       <span>ໝວດ</span>
       <select v-model="category" name="category">
-        <option value="artist">ສິລະປິນ</option>
-        <option value="football_player">ນັກກິລາບານເຕະ</option>
-        <option value="other">ອື່ນໆ</option>
+        <option
+          v-for="item in categoriesStore.categories"
+          :key="item.id"
+          :value="item.key"
+        >
+          {{ item.name }}
+        </option>
       </select>
+      <small v-if="categoriesStore.categories.length === 0">
+        ຍັງບໍ່ມີໝວດ — ເພີ່ມໄດ້ທີ່ໜ້າການຕັ້ງຄ່າ.
+      </small>
     </label>
 
     <label>
@@ -95,7 +121,11 @@ async function submit(): Promise<void> {
       <button type="button" class="secondary" @click="emit('cancel')">
         ຍົກເລີກ
       </button>
-      <button type="submit" class="primary" :disabled="saving">
+      <button
+        type="submit"
+        class="primary"
+        :disabled="saving || categoriesStore.categories.length === 0"
+      >
         {{ saving ? 'ກຳລັງບັນທຶກ…' : 'ບັນທຶກ' }}
       </button>
     </div>

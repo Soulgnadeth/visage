@@ -2,7 +2,7 @@
 
 | ລາຍການ | ຄ່າ |
 |---|---|
-| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-034, NFR-001 … NFR-015) |
+| ອີງໃສ່ | `requirements.md` v0.1 (FR-001 … FR-036, NFR-001 … NFR-015) |
 | ເທັກໂນໂລຊີ | Vue 3 + Vite + TypeScript, FastAPI, SQLite |
 | ສະບັບ / ວັນທີ | ສະບັບຮ່າງ 0.1 / 2026-12-09 |
 
@@ -138,6 +138,7 @@ sequenceDiagram
 | AD-22 | ທາງລັດຄີບອດ PTZ: `keydown`/`keyup` ຂອງ ArrowUp/Down/Left/Right ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; ປຸ່ມທີ່ກົງກັນເນັ້ນດ້ວຍ state `pressed`. | ຄວບຄຸມໄວຂຶ້ນໂດຍບໍ່ຕ້ອງກົດປຸ່ມ; ໃຊ້ state ດຽວກັນກັບ pointer ເພື່ອໃຫ້ການເນັ້ນສອດຄ່ອງ. |
 | AD-23 | ເກັບ **ໜຶ່ງຮູບຕັດ** ຕໍ່ຄົນທີ່ຖືກຈຳແນກຕໍ່ session ທີ່ຄະແນນສູງສຸດ; ແທນເມື່ອຄະແນນດີຂຶ້ນ (ລຶບໄຟລ໌ເກົ່າ), ເກັບໃນ `sessions/{session_id}/`; Unknown ບໍ່ເກັບ; ລຶບພ້ອມ session, ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. | ຜູ້ໃຊ້ຕ້ອງການກວດສອບຜົນ; ຈຳກັດໜຶ່ງໄຟລ໌ຕໍ່ຄົນເພື່ອຄວບຄຸມຂະໜາດ ແລະ ຄວາມເປັນສ່ວນຕົວ. |
 | AD-24 | ຄຽງກັບຮູບຕັດ, ເກັບ **frame ເຕັມ** ຂອງກ້ອງໃນເວລາຄະແນນສູງສຸດ (`frame_path`); ທັງສອງໄຟລ໌ແທນພ້ອມກັນ ແລະ ລຶບພ້ອມ session. | ຜູ້ໃຊ້ຕ້ອງການເຫັນສະພາບລອບຂອງ frame; ຍອມຮັບວ່າອາດມີຄົນອື່ນຢູ່ພາບຫຼັງ (A-15). |
+| AD-25 | ໝວດຢູ່ໃນຕາຕະລາງ `categories` (`key` ຄົງທີ່, `name` ສະແດງແກ້ໄດ້); `persons.category` ເກັບ `key` (ບໍ່ມີ CHECK ຫຼັງ migration) ແລະ service ກວດວ່າ key ມີຢູ່. ປ່ຽນຊື່ພຽງ `name`; ລຶບໄດ້ສະເພາະໝວດທີ່ບໍ່ມີຄົນໃຊ້. | ຮັກສາ key ເດີມ (`artist`, `football_player`, `other`) ໃຫ້ຂໍ້ມູນ/API ບໍ່ປ່ຽນ; ຜູ້ໃຊ້ແກ້ຊື່ສະແດງໄດ້ໂດຍບໍ່ຕ້ອງອັບເດດບຸກຄົນ. |
 
 ### 1.4 ລາຍການເທັກໂນໂລຊີ
 
@@ -163,7 +164,8 @@ sequenceDiagram
 | `AssignFaceDialog` | ເລືອກບຸກຄົນທີ່ມີຢູ່ ຫຼື ສ້າງໃໝ່; ຊ່ອງ "Add as reference"; "Mark Unknown". | 013, 014 |
 | `PersonsView` | ລາຍຊື່/ຄົ້ນຫາ/ກັ່ນຕອງບຸກຄົນ; ປຸ່ມສ້າງ. | 008, 010 |
 | `PersonDetailView` | ແກ້ໄຂບຸກຄົນ, ສະແດງ/ເພີ່ມ/ລຶບຮູບອ້າງອິງ, ລຶບບຸກຄົນ. | 009, 011, 012 |
-| `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌. | 008, 009 |
+| `PersonForm`, `ReferenceUploader` | ແບບຟອມທີ່ມີການກວດສອບ ແລະ ສະແດງຜົນຕໍ່ໄຟລ໌; ໝວດໂຫຼດຈາກ API. | 008, 009, 036 |
+| `CategoryManager` | ຈັດການໝວດໃນໜ້າການຕັ້ງຄ່າ: ລາຍການ + ຈຳນວນຄົນ, ເພີ່ມ, ປ່ຽນຊື່, ລຶບ (ບລັອກຖ້າໃຊ້ຢູ່). | 035 |
 | `AnalysisDetailView` | ໜ້າລາຍລະອຽດສຳລັບ deep link: overlay ດຽວກັນ ແລະ ການລຶບ. | 016, 017 |
 | `VideoView` | ອັບໂຫຼດວິດີໂອ, ສະຖານະກຳລັງໂຫຼດ, ເຄື່ອງຫຼິ້ນ + ລາຍຊື່ບຸກຄົນ/Unknown ພ້ອມໄລຍະເວລາ. | 019–021 |
 | `CameraView` | ເລີ່ມ/ຢຸດ session ພ້ອມຊື່, ສະຫຼຸບການຕັ້ງຄ່າກ້ອງ + ລິ້ງໄປແກ້ໄຂ, ວິດີໂອສົດ MJPEG, ລູກສອນ pan/tilt + ຄີບອດ, ລາຍຊື່ບຸກຄົນ (ອັບເດດທຸກໆ 2 s, thumbnail ເປີດຮູບເຕັມໃນແທັບໃໝ່), ປະຫວັດ session, ການສືບຕໍ່, ລຶບ ແລະ ດາວໂຫຼດ CSV. | 022–033 |
@@ -184,7 +186,8 @@ sequenceDiagram
 | **CameraService** | ເປີດ RTSP, ອ່ານ frame, ສ້າງ JPEG ສຳລັບ MJPEG, ເຊື່ອມຕໍ່ຄືນ, ແລະ ສົ່ງ ONVIF `ContinuousMove`/`Stop`. |
 | **CameraSessionService** | ຄຸ້ມຄອງ thread ຂອງ session, ການຈຳແນກຕາມໄລຍະ, upsert `session_people`, ຮູບຕັດທີ່ດີທີ່ສຸດ (AD-23), ສະຖານະ live, ການຢຸດ/ປ່ອຍກ້ອງ, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສ້າງ CSV; ອ່ານການຕັ້ງຄ່າກ້ອງຈາກ DB. |
 | **CameraConfigService** | ອ່ານ/ຂຽນ `camera_ip`, `camera_user`, `camera_password` ໃນ `settings`; ລະຫັດຜ່ານ write-only. |
-| **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ"; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
+| **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ" ແລະ ໝວດທີ່ມີຢູ່; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
+| **CategoryService** | CRUD ໝວດ: ລາຍການ + ຈຳນວນຄົນ, ສ້າງ key ໃໝ່, ປ່ຽນຊື່ສະແດງ, ລຶບແບບບລັອກຖ້າມີຄົນໃຊ້. |
 | **FaceEngine** (interface) + `InsightFaceEngine` | ໂຫຼດໂມເດລຄັ້ງດຽວຕອນເລີ່ມ; `detect_and_embed(image)` ສົ່ງກອບ, ຄະແນນ, ເອັມເບດດິງ. |
 | **GalleryIndex** | ຖືເມທຣິກເອັມເບດດິງ ແລະ array ຂອງ ID ບຸກຄົນ; `match()` ດ້ວຍຂີດຈຳກັດ ແລະ ໂລຈິກໜຶ່ງຕໍ່ໜຶ່ງ; `invalidate()` ເມື່ອຄັງຮູບປ່ຽນ. |
 | **StorageService** | ບັນທຶກ/ລຶບໄຟລ໌ຮູບ ແລະ ຮູບຫຍໍ້ດ້ວຍຊື່ UUID; ສ້າງ URL; ລຶບທີ່ຕົກຄ້າງເມື່ອ rollback. |
@@ -230,12 +233,14 @@ visage/
 │   │   │   ├── face.py
 │   │   │   ├── video.py              # video_analyses + video_people (Phase 11)
 │   │   │   ├── camera.py             # camera_sessions + session_people (Phase 12)
+│   │   │   ├── category.py           # categories (Phase 21)
 │   │   │   └── setting.py
 │   │   ├── schemas/
 │   │   │   ├── person.py
 │   │   │   ├── analysis.py
 │   │   │   ├── video.py
 │   │   │   ├── camera.py
+│   │   │   ├── category.py
 │   │   │   ├── setting.py
 │   │   │   └── common.py         # error shape, pagination
 │   │   ├── api/
@@ -247,6 +252,7 @@ visage/
 │   │   │       ├── analyses.py
 │   │   │       ├── videos.py
 │   │   │       ├── camera.py
+│   │   │       ├── categories.py
 │   │   │       └── settings.py
 │   │   ├── services/
 │   │   │   ├── face_engine.py        # interface + InsightFaceEngine
@@ -257,6 +263,7 @@ visage/
 │   │   │   ├── camera_session_service.py  # session thread, recognition cadence, DB upsert
 │   │   │   ├── camera_config_service.py   # camera_ip/user/password in settings (Phase 14)
 │   │   │   ├── person_service.py
+│   │   │   ├── category_service.py
 │   │   │   ├── storage_service.py
 │   │   │   └── settings_service.py
 │   │   └── utils/
@@ -285,7 +292,7 @@ visage/
 │       ├── api/                      # http client, persons, analyses, videos, camera, settings
 │       ├── stores/                   # persons, analyses, videos, settings
 │       ├── views/                    # Home, About, Analyze, Video, Camera, AnalysisDetail, Persons, PersonDetail, Settings
-│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, CameraConfigForm, ...
+│       ├── components/               # ImageUploader, FaceOverlay, FaceList, AssignFaceDialog, CameraConfigForm, CategoryManager, ...
 │       ├── composables/              # useImageScale, useToast
 │       ├── types/                    # API types
 │       └── assets/
@@ -340,6 +347,10 @@ visage/
 | 29 | `GET /camera/config` | ອ່ານການຕັ້ງຄ່າກ້ອງ (ບໍ່ມີ password). | – | `ip`, `user`, `password_set` | 030 |
 | 30 | `PUT /camera/config` | ບັນທຶກການຕັ້ງຄ່າກ້ອງ (password ຫວ່າງ = ຮັກສາເດີມ). | `ip`, `user`, `password?` | ການຕັ້ງຄ່າ (ບໍ່ມີ password) | 030 |
 | 31 | `DELETE /camera/sessions/{id}` | ລຶບ session ທີ່ຢຸດແລ້ວ ແລະ ແຖວຜູ້ທີ່ພົບ. | – | 204 | 032 |
+| 32 | `GET /categories` | ລາຍການໝວດ + ຈຳນວນຄົນ. | – | `items[]` (`id`, `key`, `name`, `person_count`) | 035 |
+| 33 | `POST /categories` | ເພີ່ມໝວດ. | `name` | 201 ໝວດ | 035 |
+| 34 | `PATCH /categories/{id}` | ປ່ຽນຊື່ສະແດງ. | `name` | ໝວດ | 035 |
+| 35 | `DELETE /categories/{id}` | ລຶບໝວດທີ່ບໍ່ມີຄົນໃຊ້. | – | 204 (409 ຖ້າໃຊ້ຢູ່) | 035 |
 | – | `GET /media/{path}` | ໄຟລ໌ຮູບສະຖິຕິ (ບໍ່ຢູ່ພາຍໃຕ້ `/api`). | – | ໄບຕ໌ຂອງຮູບ | 004, 010 |
 
 ### 4.3 ຮູບຮ່າງການຕອບສະໜອງຫຼັກ (ລາຍການຟິລດ໌)
@@ -371,6 +382,9 @@ visage/
 **ການຕັ້ງຄ່າກ້ອງ (CameraConfig, Phase 14)**
 `ip`, `user`, `password_set` (boolean) — password ບໍ່ເຄີຍຖືກສົ່ງກັບ
 
+**ໝວດ (Category, Phase 21)**
+`id`, `key` (ຄົງທີ່, ເຊັ່ນ `artist` ຫຼື `cat_ab12cd34`), `name` (ສະແດງ, ແກ້ໄດ້), `person_count`
+
 **ບຸກຄົນໃນ session (SessionPerson)**
 `person_id` ຫຼື `null`, `name` (snapshot), `first_seen`, `last_seen`, `sightings`, `best_similarity`, `crop_url`, `frame_url`
 
@@ -393,6 +407,7 @@ visage/
 - ການຕັ້ງຄ່າກ້ອງ (AD-21): `GET/PUT /camera/config`; ແກ້ໄດ້ສະເພາະເມື່ອບໍ່ມີ session active (E-34); IP/user ຫວ່າງ → 422, password ຫວ່າງ = ຮັກສາເດີມ (E-35); manager ອ່ານຄ່າຈາກ DB ຕອນ start/continue; ຖ້າຍັງບໍ່ຕັ້ງຄ່າ → 503 (E-36). Password ບໍ່ຖືກສົ່ງກັບ ຫຼື log (NFR-015).
 - ຄີບອດ PTZ (AD-22): ລູກສອນ ← ↑ → ↓ ເທິງ `window` ຂະນະ session active; ບໍ່ຮັບເມື່ອ focus ຢູ່ input/textarea; `keyup` ຫຼື `blur` ສົ່ງ `Stop`.
 - MJPEG URL ມີ nonce (`&v=<n>`) ແລະ `<img :key="streamUrl">` ເພື່ອບັງຄັບ request ໃໝ່ຫຼັງ stop/continue (session id ອາດຄືເກົ່າ, T-097).
+- ໝວດ (AD-25): `persons.category` ເກັບ `key`; ການສ້າງ/ແກ້ໄຂບຸກຄົນກວດ key ກັບ `categories` (422 ຖ້າບໍ່ມີ); ປ່ຽນຊື່ສະແດງພຽງ `categories.name`; ລຶບໄດ້ສະເພາະ `person_count = 0` (409 `CATEGORY_IN_USE`); ຊື່ຊ້ຳ → 409 `DUPLICATE_CATEGORY`.
 - ການລຶບ session: ອະນຸຍາດສະເພາະ session ທີ່ຢຸດແລ້ວ (409 ຖ້າ active, 404 ຖ້າບໍ່ມີ); ແຖວ `session_people` ແລະ ຮູບຕັດ `sessions/{session_id}/` ຖືກລຶບ (E-39, E-40).
 - ຮູບຕັດ ແລະ frame (AD-23/AD-24): ໜຶ່ງໄຟລ໌ແຕ່ລະຊະນິດຕໍ່ຄົນຕໍ່ session; ຖ້າຄະແນນດີຂຶ້ນ ຂຽນໄຟລ໌ໃໝ່ທັງສອງ, ອັບເດດ `crop_path`/`frame_path` ແລ້ວລຶບໄຟລ໌ເກົ່າຫຼັງ commit; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
 
@@ -414,6 +429,12 @@ erDiagram
     SETTINGS {
         text key PK
         text value
+    }
+    CATEGORIES {
+        int id PK
+        text key UK
+        text name UK
+        datetime created_at
     }
     PERSONS {
         int id PK
@@ -509,12 +530,20 @@ erDiagram
 
 ### 5.2 ລາຍລະອຽດຕາຕະລາງ
 
+**`categories` (Phase 21)**
+| ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
+|---|---|---|
+| id | INTEGER | PK |
+| key | TEXT | NOT NULL, UNIQUE, ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ (`COLLATE NOCASE`) |
+| name | TEXT | NOT NULL, UNIQUE, ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ (`COLLATE NOCASE`) |
+| created_at | DATETIME | NOT NULL |
+
 **`persons`**
 | ຖັນ | ປະເພດ | ຂໍ້ຈຳກັດ |
 |---|---|---|
 | id | INTEGER | PK |
 | name | TEXT | NOT NULL, UNIQUE, ບໍ່ສົນຕົວພິມໃຫຍ່-ນ້ອຍ (`COLLATE NOCASE`) |
-| category | TEXT | NOT NULL, CHECK ໃນ (`artist`, `football_player`, `other`) |
+| category | TEXT | NOT NULL — `key` ຂອງໝວດ (service ກວດ; ບໍ່ມີ CHECK ຫຼັງ migration) |
 | notes | TEXT | NULL |
 | created_at, updated_at | DATETIME | NOT NULL |
 
@@ -671,6 +700,8 @@ backend/storage/
 | 17 | ຮູບຕັດທີ່ດີທີ່ສຸດ (ຫຼັງ MVP) | ເກັບ/ແທນຮູບຕັດຕໍ່ຄົນຕໍ່ session ແລະ ສະແດງໃນ UI (T-090..T-092). |
 | 18 | ເປີດຮູບເຕັມໃນແທັບໃໝ່ (ຫຼັງ MVP) | Crop thumbnail ເປັນລິ້ງ (T-093). |
 | 19 | frame ເຕັມຄູ່ກັບຮູບຕັດ (ຫຼັງ MVP) | ເກັບ frame ເຕັມຄະແນນສູງສຸດ; ລິ້ງເປີດ frame (T-094..T-096). |
+| 20 | ແກ້ສະຕຣີມຫຼັງສືບຕໍ່ (ຫຼັງ MVP) | nonce ໃນ MJPEG URL (T-097). |
+| 21 | ໝວດທີ່ຈັດການໄດ້ (ຫຼັງ MVP) | ຕາຕະລາງ `categories`, CRUD, ບຸກຄົນໃຊ້ key ທີ່ມີຢູ່ (T-098..T-101). |
 
 ---
 
@@ -692,4 +723,5 @@ backend/storage/
 | ລະຫັດຜ່ານກ້ອງຢູ່ໃນ SQLite ແບບ plaintext | ການຮົ່ວໄຫຼຖ້າໄຟລ໌ DB ຖືກຄັດລອກ | DB ຢູ່ localhost ແລະ git-ignored; API ບໍ່ສົ່ງກັບ/log; ໃຫ້ຜູ້ໃຊ້ປົກປ້ອງໄຟລ໌ `storage/visage.db` (NFR-015). |
 | ຮູບໃບໜ້າຂອງຄົນທີ່ຖືກຈຳແນກຖືກເກັບ | ຂໍ້ມູນສ່ວນຕົວໃນດິສ | ເກັບພາຍໃຕ້ `storage/sessions/` (git-ignored, localhost); ລຶບພ້ອມ session; ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. |
 | Frame ເຕັມອາດມີຄົນອື່ນ/Unknown ຢູ່ພາບຫຼັງ | ຂໍ້ມູນສ່ວນຕົວເພີ່ມເຕີມ | ຜູ້ໃຊ້ຍອມຮັບ (A-15); ເກັບ localhost, git-ignored; ລຶບພ້ອມ session; ບໍ່ມີການສົ່ງອອກ. |
+| ການ rebuild `persons` ເພື່ອເອົາ CHECK ອອກ | ຂໍ້ມູນເສຍຖ້າ migration ຜິດ | ສຳເນົາແຖວທັງໝົດ, ປິດ foreign keys ຊົ່ວຄາວ, `foreign_key_check` ຫຼັງ rebuild; ທົດສອບກັບ DB ທີ່ມີຂໍ້ມູນ. |
 | ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

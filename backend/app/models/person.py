@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, String
+from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, utcnow
@@ -11,17 +11,9 @@ from app.db.base import Base, utcnow
 if TYPE_CHECKING:
     from app.models.reference_image import ReferenceImage
 
-CATEGORIES = ("artist", "football_player", "other")
-
 
 class Person(Base):
     __tablename__ = "persons"
-    __table_args__ = (
-        CheckConstraint(
-            "category IN ('artist', 'football_player', 'other')",
-            name="ck_persons_category",
-        ),
-    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(

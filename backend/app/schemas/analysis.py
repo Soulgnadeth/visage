@@ -5,8 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.person import Category
-
 LabelStatus = Literal[
     "auto_matched", "auto_unknown", "manual_assigned", "manual_unknown"
 ]
@@ -16,7 +14,7 @@ class NewPersonIn(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
-    category: Category
+    category: str = Field(min_length=1, max_length=100)
 
 
 class FaceLabelUpdate(BaseModel):

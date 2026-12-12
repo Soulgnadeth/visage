@@ -2,6 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import CameraConfigForm from '../components/CameraConfigForm.vue'
+import CategoryManager from '../components/CategoryManager.vue'
 import LoadingState from '../components/LoadingState.vue'
 import { useToast } from '../composables/useToast'
 import { useSettingsStore } from '../stores/settings'
@@ -121,6 +122,8 @@ onMounted(() => {
     <section id="camera" class="camera-section">
       <CameraConfigForm />
     </section>
+
+    <CategoryManager />
   </section>
 </template>
 

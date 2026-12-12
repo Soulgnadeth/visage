@@ -5,6 +5,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PersonDetail } from '../types'
 import PersonDetailView from './PersonDetailView.vue'
 
+const CATEGORIES = {
+  items: [
+    { id: 1, key: 'artist', name: 'ສິລະປິນ', person_count: 0 },
+    {
+      id: 2,
+      key: 'football_player',
+      name: 'ນັກກິລາບານເຕະ',
+      person_count: 0,
+    },
+    { id: 3, key: 'other', name: 'ອື່ນໆ', person_count: 0 },
+  ],
+}
+
 const person: PersonDetail = {
   id: 7,
   name: 'Ada Lovelace',
@@ -74,7 +87,11 @@ describe('PersonDetailView', () => {
   it('shows the name, category, notes and reference thumbnails', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => respond(person)),
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input) === '/api/v1/categories'
+          ? respond(CATEGORIES)
+          : respond(person),
+      ),
     )
 
     const { wrapper } = await mountView()

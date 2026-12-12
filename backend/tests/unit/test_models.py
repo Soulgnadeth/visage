@@ -108,11 +108,13 @@ def test_person_names_are_case_insensitively_unique(db):
     db.rollback()
 
 
-def test_invalid_category_is_rejected(db):
-    db.add(Person(name="Singer", category="singer"))
-    with pytest.raises(IntegrityError):
-        db.commit()
-    db.rollback()
+def test_category_is_free_text_at_the_database_level(db):
+    """Phase 21: the DB no longer restricts categories (the service does)."""
+    person = Person(name="Singer", category="singer")
+    db.add(person)
+    db.commit()
+
+    assert db.get(Person, person.id).category == "singer"
 
 
 def test_invalid_label_status_is_rejected(db):

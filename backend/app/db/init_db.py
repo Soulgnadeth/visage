@@ -1,4 +1,6 @@
-"""Create tables and seed default settings at startup (T-013, T-015)."""
+"""Create tables, seed defaults and run small schema upgrades (T-013)."""
+
+import contextlib
 
 from sqlalchemy import inspect, select, text
 from sqlalchemy.engine import Engine
@@ -9,6 +11,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.session import engine
 from app.models import Setting
+from app.services.category_service import seed_default_categories
 
 DEFAULT_MATCH_THRESHOLD = "0.40"
 
@@ -72,9 +75,75 @@ def _add_missing_camera_columns(bind: Engine) -> None:
                 connection.execute(text(statement))
 
 
+def _rebuild_persons_without_category_check(bind: Engine) -> None:
+    """Remove the old fixed-category CHECK from `persons` (Phase 21)."""
+    if bind.dialect.name != "sqlite":
+        return
+    with bind.connect() as connection:
+        sql = connection.execute(
+            text(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type='table' AND name='persons'"
+            )
+        ).scalar()
+    if not sql or "ck_persons_category" not in sql:
+        return
+
+    raw = bind.raw_connection()
+    previous_isolation = raw.isolation_level
+    raw.isolation_level = None
+    cursor = raw.cursor()
+    try:
+        cursor.execute("PRAGMA foreign_keys=OFF")
+        cursor.execute("BEGIN")
+        cursor.execute(
+            """
+            CREATE TABLE persons_new (
+                id INTEGER NOT NULL,
+                name VARCHAR COLLATE NOCASE NOT NULL,
+                category VARCHAR NOT NULL,
+                notes VARCHAR,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                PRIMARY KEY (id),
+                UNIQUE (name)
+            )
+            """
+        )
+        cursor.execute(
+            "INSERT INTO persons_new "
+            "(id, name, category, notes, created_at, updated_at) "
+            "SELECT id, name, category, notes, created_at, updated_at "
+            "FROM persons"
+        )
+        cursor.execute("DROP TABLE persons")
+        cursor.execute(
+            "ALTER TABLE persons_new RENAME TO persons"
+        )
+        violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(
+                f"persons rebuild broke foreign keys: {violations}"
+            )
+        cursor.execute("COMMIT")
+        cursor.execute("PRAGMA foreign_keys=ON")
+    except Exception:
+        with contextlib.suppress(Exception):
+            cursor.execute("ROLLBACK")
+        with contextlib.suppress(Exception):
+            cursor.execute("PRAGMA foreign_keys=ON")
+        raise
+    finally:
+        raw.isolation_level = previous_isolation
+        cursor.close()
+        raw.close()
+
+
 def init_db(bind: Engine | None = None) -> None:
-    """Create any missing tables and seed default settings."""
+    """Create any missing tables and seed defaults."""
     bind = bind or engine
     Base.metadata.create_all(bind=bind)
+    _rebuild_persons_without_category_check(bind)
+    seed_default_categories(bind)
     _add_missing_camera_columns(bind)
     _seed_settings(bind)

@@ -5,22 +5,18 @@ import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
 import PersonForm from '../components/PersonForm.vue'
 import { useToast } from '../composables/useToast'
+import { useCategoriesStore } from '../stores/categories'
 import { usePersonsStore } from '../stores/persons'
-import type { Category, PersonSummary } from '../types'
+import type { PersonSummary } from '../types'
 
 const PAGE_SIZE = 20
 
-const CATEGORY_LABELS: Record<Category, string> = {
-  artist: 'ສິລະປິນ',
-  football_player: 'ນັກກິລາບານເຕະ',
-  other: 'ອື່ນໆ',
-}
-
 const personsStore = usePersonsStore()
+const categoriesStore = useCategoriesStore()
 const { persons, total, loading, error } = storeToRefs(personsStore)
 
 const query = ref('')
-const category = ref<Category | ''>('')
+const category = ref('')
 const page = ref(1)
 const showForm = ref(false)
 const { success } = useToast()
@@ -56,7 +52,10 @@ function onSaved(person: PersonSummary): void {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  void categoriesStore.load()
+  load()
+})
 </script>
 
 <template>
@@ -87,9 +86,13 @@ onMounted(load)
         @change="search"
       >
         <option value="">ທຸກໝວດ</option>
-        <option value="artist">ສິລະປິນ</option>
-        <option value="football_player">ນັກກິລາບານເຕະ</option>
-        <option value="other">ອື່ນໆ</option>
+        <option
+          v-for="item in categoriesStore.categories"
+          :key="item.id"
+          :value="item.key"
+        >
+          {{ item.name }}
+        </option>
       </select>
       <button type="submit">ຄົ້ນຫາ</button>
     </form>
@@ -115,7 +118,7 @@ onMounted(load)
           </span>
           <span class="name">{{ person.name }}</span>
           <span class="meta">
-            {{ CATEGORY_LABELS[person.category] }} ·
+            {{ categoriesStore.nameOf(person.category) }} ·
             {{ photoCount(person.reference_count) }}
           </span>
         </RouterLink>

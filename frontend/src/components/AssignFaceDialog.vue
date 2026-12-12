@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { labelFace } from '../api/analyses'
 import { ApiError } from '../api/http'
 import { listPersons } from '../api/persons'
+import { useCategoriesStore } from '../stores/categories'
 import type {
   Category,
   Face,
@@ -10,12 +11,6 @@ import type {
   PersonSummary,
 } from '../types'
 import LoadingState from './LoadingState.vue'
-
-const CATEGORY_LABELS: Record<Category, string> = {
-  artist: 'ສິລະປິນ',
-  football_player: 'ນັກກິລາບານເຕະ',
-  other: 'ອື່ນໆ',
-}
 
 const props = defineProps<{ analysisId: number; face: Face }>()
 
@@ -31,10 +26,21 @@ const searching = ref(false)
 const searchError = ref<string | null>(null)
 const selectedPersonId = ref<number | null>(null)
 const newName = ref('')
-const newCategory = ref<Category>('artist')
+const newCategory = ref<Category>('')
 const addAsReference = ref(true)
 const saving = ref(false)
 const error = ref<string | null>(null)
+const categoriesStore = useCategoriesStore()
+
+watch(
+  () => categoriesStore.categories,
+  (categories) => {
+    if (!newCategory.value && categories.length > 0) {
+      newCategory.value = categories[0].key
+    }
+  },
+  { immediate: true },
+)
 
 async function search(): Promise<void> {
   searching.value = true
@@ -97,7 +103,10 @@ async function markUnknown(): Promise<void> {
   await send({})
 }
 
-onMounted(search)
+onMounted(() => {
+  void search()
+  void categoriesStore.load()
+})
 </script>
 
 <template>
@@ -148,7 +157,9 @@ onMounted(search)
               @click="selectedPersonId = person.id"
             >
               <span>{{ person.name }}</span>
-              <span class="category">{{ CATEGORY_LABELS[person.category] }}</span>
+              <span class="category">{{
+                categoriesStore.nameOf(person.category)
+              }}</span>
             </button>
           </li>
         </ul>
@@ -162,9 +173,13 @@ onMounted(search)
         <label class="field">
           <span>ໝວດ</span>
           <select v-model="newCategory">
-            <option value="artist">ສິລະປິນ</option>
-            <option value="football_player">ນັກກິລາບານເຕະ</option>
-            <option value="other">ອື່ນໆ</option>
+            <option
+              v-for="item in categoriesStore.categories"
+              :key="item.id"
+              :value="item.key"
+            >
+              {{ item.name }}
+            </option>
           </select>
         </label>
       </template>

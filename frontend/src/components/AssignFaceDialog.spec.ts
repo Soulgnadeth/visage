@@ -1,7 +1,21 @@
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Face, PersonSummary } from '../types'
 import AssignFaceDialog from './AssignFaceDialog.vue'
+
+const CATEGORIES = {
+  items: [
+    { id: 1, key: 'artist', name: 'ສິລະປິນ', person_count: 0 },
+    {
+      id: 2,
+      key: 'football_player',
+      name: 'ນັກກິລາບານເຕະ',
+      person_count: 0,
+    },
+    { id: 3, key: 'other', name: 'ອື່ນໆ', person_count: 0 },
+  ],
+}
 
 const unknownFace: Face = {
   id: 1,
@@ -38,6 +52,9 @@ function respond(body: unknown, status = 200): Response {
 function stubApi(put: Response, persons: PersonSummary[] = [ada]) {
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
     const url = String(path)
+    if (url === '/api/v1/categories') {
+      return respond(CATEGORIES)
+    }
     if (url.startsWith('/api/v1/persons')) {
       return respond({ items: persons, total: persons.length, page: 1, page_size: 20 })
     }
@@ -53,6 +70,7 @@ function stubApi(put: Response, persons: PersonSummary[] = [ada]) {
 async function mountDialog() {
   const wrapper = mount(AssignFaceDialog, {
     props: { analysisId: 3, face: unknownFace },
+    global: { plugins: [createPinia()] },
   })
   await flushPromises()
   return wrapper
@@ -161,6 +179,10 @@ describe('AssignFaceDialog', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('ເລືອກບຸກຄົນ.')
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(
+      fetchMock.mock.calls.filter(([url]) =>
+        String(url).startsWith('/api/v1/persons'),
+      ),
+    ).toHaveLength(1)
   })
 })

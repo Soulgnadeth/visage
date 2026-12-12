@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings as app_settings
 from app.db.init_db import init_db
 from app.db.session import make_engine
-from app.models import Setting
+from app.models import Category, Person, ReferenceImage, Setting
 
 
 def read_settings(bind) -> dict[str, str]:
@@ -46,6 +46,79 @@ def test_init_db_keeps_existing_values_and_adds_nothing_twice(tmp_path):
             assert session.get(Setting, "match_threshold").value == "0.60"
             count = session.scalar(select(func.count()).select_from(Setting))
             assert count == 6
+    finally:
+        engine.dispose()
+
+
+def test_init_db_removes_the_old_category_check(tmp_path):
+    engine = make_engine(tmp_path / "old-category.db")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE TABLE persons ("
+                    "id INTEGER NOT NULL PRIMARY KEY, "
+                    "name VARCHAR COLLATE NOCASE NOT NULL UNIQUE, "
+                    "category VARCHAR NOT NULL, "
+                    "notes VARCHAR, "
+                    "created_at DATETIME NOT NULL, "
+                    "updated_at DATETIME NOT NULL, "
+                    "CONSTRAINT ck_persons_category "
+                    "CHECK (category IN "
+                    "('artist', 'football_player', 'other')))"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO persons "
+                    "(id, name, category, notes, created_at, updated_at) "
+                    "VALUES (1, 'Ada', 'artist', NULL, "
+                    "'2026-12-12', '2026-12-12')"
+                )
+            )
+            connection.execute(
+                text(
+                    "CREATE TABLE reference_images ("
+                    "id INTEGER NOT NULL PRIMARY KEY, "
+                    "person_id INTEGER NOT NULL "
+                    "REFERENCES persons(id) ON DELETE CASCADE, "
+                    "file_path VARCHAR NOT NULL, "
+                    "thumb_path VARCHAR NOT NULL, "
+                    "embedding BLOB NOT NULL, "
+                    "det_score REAL NOT NULL, "
+                    "model_name VARCHAR NOT NULL, "
+                    "created_at DATETIME NOT NULL)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO reference_images VALUES "
+                    "(1, 1, 'f.jpg', 't.jpg', X'00', 0.9, "
+                    "'fake', '2026-12-12')"
+                )
+            )
+
+        init_db(bind=engine)
+
+        with Session(engine) as session:
+            assert session.get(Person, 1).category == "artist"
+            assert session.get(ReferenceImage, 1).person_id == 1
+            assert set(session.scalars(select(Category.key))) == {
+                "artist",
+                "football_player",
+                "other",
+            }
+        with engine.connect() as connection:
+            sql = connection.execute(
+                text(
+                    "SELECT sql FROM sqlite_master "
+                    "WHERE type='table' AND name='persons'"
+                )
+            ).scalar()
+            assert "ck_persons_category" not in sql
+            assert connection.execute(
+                text("PRAGMA foreign_key_check")
+            ).fetchall() == []
     finally:
         engine.dispose()
 

@@ -11,6 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 from app.db.session import get_db, make_engine
 from app.main import create_app
+from app.services.category_service import seed_default_categories
 from tests.fake_engine import FakeFaceEngine
 
 
@@ -18,6 +19,7 @@ from tests.fake_engine import FakeFaceEngine
 def _api_context(tmp_path, engine_factory, camera_manager=None):
     engine = make_engine(tmp_path / f"api-{uuid.uuid4().hex}.db")
     Base.metadata.create_all(engine)
+    seed_default_categories(engine)
     session_factory = sessionmaker(
         bind=engine, autoflush=False, expire_on_commit=False
     )

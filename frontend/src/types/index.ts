@@ -1,5 +1,6 @@
 export * from './analysis'
 export * from './camera'
+export * from './category'
 export * from './common'
 export * from './error'
 export * from './person'

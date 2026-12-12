@@ -1,0 +1,15 @@
+T-101 — Category maintenance check
+Run: 2026-12-12 14:42:08 UTC
+Existing persons: 6
+Categories after cleanup: 3
+
+Checks:
+  PASS  seeded categories present (keys=['artist', 'football_player', 'other'])
+  PASS  create category (key=cat_7c84ba2a)
+  PASS  person uses the new category key
+  PASS  rename changes display name only
+  PASS  delete in use is blocked
+  PASS  delete person and category
+  PASS  temporary data removed (persons 6 -> 6)
+
+RESULT: PASS

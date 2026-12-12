@@ -1,18 +1,15 @@
 """Person request/response schemas (T-022, T-023)."""
 
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
-Category = Literal["artist", "football_player", "other"]
 
 
 class PersonCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=100)
-    category: Category
+    category: str = Field(min_length=1, max_length=100)
     notes: str | None = None
 
 
@@ -22,7 +19,9 @@ class PersonUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
     name: str | None = Field(default=None, min_length=1, max_length=100)
-    category: Category | None = None
+    category: str | None = Field(
+        default=None, min_length=1, max_length=100
+    )
     notes: str | None = None
 
 
@@ -31,7 +30,7 @@ class PersonOut(BaseModel):
 
     id: int
     name: str
-    category: Category
+    category: str
     reference_count: int = 0
     thumb_url: str | None = None
     created_at: datetime

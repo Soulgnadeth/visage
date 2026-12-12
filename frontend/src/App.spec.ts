@@ -89,6 +89,18 @@ describe('app layout', () => {
               password_set: true,
             })
           }
+          if (url === '/api/v1/categories') {
+            return respond({
+              items: [
+                {
+                  id: 1,
+                  key: 'artist',
+                  name: 'ສິລະປິນ',
+                  person_count: 0,
+                },
+              ],
+            })
+          }
           if (url === '/api/v1/camera/status') {
             return respond(null)
           }

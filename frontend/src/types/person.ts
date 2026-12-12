@@ -1,4 +1,5 @@
-export type Category = 'artist' | 'football_player' | 'other'
+// Category keys are user-maintained; the display name comes from the API.
+export type Category = string
 
 export interface Reference {
   id: number

@@ -21,7 +21,7 @@ from app.core.errors import (
 )
 from app.models import Analysis, Face, Person, ReferenceImage, Setting
 from app.schemas.analysis import FaceLabelUpdate
-from app.services import person_service
+from app.services import category_service, person_service
 from app.services.face_engine import FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import StorageService
@@ -185,6 +185,9 @@ def label_face(
         )
 
     if update.new_person is not None:
+        category_service.ensure_category(
+            db, update.new_person.category
+        )
         person = Person(
             name=update.new_person.name,
             category=update.new_person.category,

@@ -15,6 +15,7 @@ from app.core.errors import (
 )
 from app.models import Person, ReferenceImage
 from app.schemas.person import PersonCreate, PersonUpdate
+from app.services import category_service
 from app.services.face_engine import FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import StorageService
@@ -44,6 +45,7 @@ class PersonSummaryRow:
 
 def create_person(db: Session, data: PersonCreate) -> Person:
     """Create a Person; a duplicate name (case-insensitive) is a 409 (E-05)."""
+    category_service.ensure_category(db, data.category)
     person = Person(name=data.name, category=data.category, notes=data.notes)
     db.add(person)
     try:
@@ -102,6 +104,7 @@ def update_person(
     if changes.get("name") is not None:
         person.name = changes["name"]
     if changes.get("category") is not None:
+        category_service.ensure_category(db, changes["category"])
         person.category = changes["category"]
     if "notes" in changes:
         person.notes = changes["notes"]

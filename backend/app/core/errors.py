@@ -110,6 +110,18 @@ class SessionActiveError(ApiError):
     default_message = "ມີ session ກ້ອງກຳລັງເຮັດວຽກຢູ່ແລ້ວ."
 
 
+class DuplicateCategoryError(ApiError):
+    status_code = 409
+    code = "DUPLICATE_CATEGORY"
+    default_message = "ມີໝວດຊື່ນີ້ແລ້ວ."
+
+
+class CategoryInUseError(ApiError):
+    status_code = 409
+    code = "CATEGORY_IN_USE"
+    default_message = "ໝວດນີ້ຍັງມີຄົນໃຊ້ຢູ່."
+
+
 # Starlette status -> code for HTTPException raised by the framework itself
 # (e.g. unknown route, wrong method). Documented codes win; others fall back.
 _STATUS_CODES = {
