@@ -100,7 +100,7 @@
   ສຳເລັດ (2026-12-10): `DELETE /api/v1/persons/{id}/references/{ref_id}` ແລະ `DELETE /api/v1/persons/{id}` (204); `person_service.delete_reference/delete_person` ລຶບແຖວ, ແລ້ວລຶບໄຟລ໌ຮູບ + ຮູບຫຍໍ້, ແລ້ວເຮັດຄັງຮູບໃໝ່; ການລຶບບຸກຄົນອາໄສ FK cascade ແລະ ປະໃຫ້ໜ້າມີ `person_id = NULL` (E-11). 5 ການທົດສອບໃນ `tests/api/test_person_delete.py` ຜ່ານ; ruff ສະອາດ.
 - [x] **T-027** ການທົດສອບ API ສຳລັບທັງໝົດຂ້າງເທິງໂດຍໃຊ້ເຄື່ອງຈັກປອມ.
   ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ.
-  ສຳເລັດ (2026-12-10): ສະຖານະການ end-to-end ດ້ວຍເຄື່ອງຈັກປອມໃນ `tests/api/test_gallery_flow.py` (ສ້າງ → ຄົ້ນຫາ/ຕົວກອງ → ອັບໂຫຼດຮູບອ້າງອິງແບບປະສົມ → ລາຍລະອຽດ/ຮູບຫຍໍ້ → ຈຳແນກ → ແກ້ໄຂ → ລຶບຮູບອ້າງອິງ/ບຸກຄົນ). ຊຸດໄລຍະທີ 3: 29 ການທົດສອບ API, ທັງໝົດ 97, ຜ່ານທັງໝົດ; ruff ສະອາດ.
+  ສຳເລັດ (2026-12-10): ສະຖານະການ end-to-end ດ້ວຍເຄື່ອງຈັກປອມໃນ `tests/api/test_gallery_flow.py` (ສ້າງ → ຄົ້ນຫາ/ຕົວກອງ → ອັບໂຫຼດຮູບອ້າງອິງແບບປະສົມ → ລາຍລະອຽດ/ຮູບຫຍໍ້ → ຮັບຮູ້ → ແກ້ໄຂ → ລຶບຮູບອ້າງອິງ/ບຸກຄົນ). ຊຸດໄລຍະທີ 3: 29 ການທົດສອບ API, ທັງໝົດ 97, ຜ່ານທັງໝົດ; ruff ສະອາດ.
 
 **ທາງອອກໄລຍະທີ 3:** FR-008 … FR-012 ຖືກກວດສອບຜ່ານການທົດສອບ API. ກວດສອບແລ້ວ (2026-12-10).
 
@@ -141,14 +141,14 @@
   ສຳເລັດເມື່ອ: ທັງສາມເສັ້ນທາງເຮັດວຽກ ແລະ ຄົງຢູ່.
   ສຳເລັດ (2026-12-10): `PUT /api/v1/analyses/{id}/faces/{face_id}/label` (person ທີ່ມີຢູ່ → `manual_assigned`; `new_person` ຖືກສ້າງໃນທຸລະກຳດຽວ, ຊື່ຊ້ຳ → 409; ບໍ່ມີທັງສອງ → `manual_unknown`; ມີທັງສອງ → 422; ໜ້າຕ້ອງເປັນຂອງການວິເຄາະນັ້ນ). `add_as_reference` (ຄ່າເລີ່ມຕົ້ນ true) ຕັດຮູບທີ່ບັນທຶກໄວ້ ແລະ ລົງທະບຽນ embedding ທີ່ເກັບໄວ້ຂອງໜ້າເປັນຮູບອ້າງອິງ, ແລ້ວເຮັດຄັງຮູບໃໝ່ (Architecture §4.4); T-037 ກວມການກວດສອບດ້ວຍໂມເດລຈິງ. `schemas/analysis.py` `FaceLabelUpdate`/`NewPersonIn`; 10 ການທົດສອບໃນ `tests/api/test_face_labels.py`; ທັງໝົດ 131 ຜ່ານ; ruff ສະອາດ.
 - [x] **T-037** "ເພີ່ມເປັນຮູບອ້າງອິງ": ຕັດໜ້າ, ບັນທຶກໄຟລ໌ ແລະ ຮູບຫຍໍ້, ຄັດລອກ embedding ທີ່ເກັບໄວ້ເປັນຮູບອ້າງອິງໃໝ່, ເຮັດຄັງຮູບໃໝ່. [FR-013]
-  ສຳເລັດເມື່ອ: ຈຳນວນຮູບອ້າງອິງ +1; ຮູບໃໝ່ຂອງບຸກຄົນນັ້ນຖືກຈຳແນກໄດ້ພາຍຫຼັງ (ການກວດດ້ວຍໂມເດລຈິງ).
-  ສຳເລັດ (2026-12-10): ພຶດຕິກຳຖືກຈັດຕັ້ງໃນ T-036; ການກວດສອບດ້ວຍໂມເດລຈິງໃນ `backend/scripts/t037_add_reference.py` → `eval/results/t037_add_reference.txt`: ໜ້າໃນຄັງຮູບຫວ່າງເປັນ Unknown → ຕິດປ້າຍດ້ວຍ `add_as_reference` → reference_count 1 → ຮູບ Obama ທີສອງຖືກຈຳແນກທີ່ 0.7346 (≥ 0.45). 131 ການທົດສອບຜ່ານ; ruff ສະອາດ.
+  ສຳເລັດເມື່ອ: ຈຳນວນຮູບອ້າງອິງ +1; ຮູບໃໝ່ຂອງບຸກຄົນນັ້ນຖືກຮັບຮູ້ໄດ້ພາຍຫຼັງ (ການກວດດ້ວຍໂມເດລຈິງ).
+  ສຳເລັດ (2026-12-10): ພຶດຕິກຳຖືກຈັດຕັ້ງໃນ T-036; ການກວດສອບດ້ວຍໂມເດລຈິງໃນ `backend/scripts/t037_add_reference.py` → `eval/results/t037_add_reference.txt`: ໜ້າໃນຄັງຮູບຫວ່າງເປັນ Unknown → ຕິດປ້າຍດ້ວຍ `add_as_reference` → reference_count 1 → ຮູບ Obama ທີສອງຖືກຮັບຮູ້ທີ່ 0.7346 (≥ 0.45). 131 ການທົດສອບຜ່ານ; ruff ສະອາດ.
 - [x] **T-038** `GET /settings`, `PUT /settings` ດ້ວຍການກວດ 0–1; ໃຊ້ກັບການວິເຄາະໃໝ່ເທົ່ານັ້ນ. [FR-018, E-12]
   ສຳເລັດເມື່ອ: 1.5 → 422; ການວິເຄາະເກົ່າຍັງຄົງ `threshold_used` ຂອງຕົນ.
   ສຳເລັດ (2026-12-10): `GET /api/v1/settings` (`match_threshold`, `max_upload_mb`, `max_faces` ພ້ອມຄ່າສຳຮອງຈາກ config/0.45) ແລະ `PUT /api/v1/settings` (`match_threshold` 0–1, ຖ້າບໍ່ດັ່ງນັ້ນ 422); `services/settings_service.py` ບັນທຶກຂີດຈຳກັດ, `analyze()` ອ່ານຕໍ່ request ດັ່ງນັ້ນມີພຽງການວິເຄາະໃໝ່ທີ່ປ່ຽນ (E-12). 5 ການທົດສອບໃນ `tests/api/test_settings.py`; ທັງໝົດ 136 ຜ່ານ; ruff ສະອາດ.
 - [x] **T-039** ການທົດສອບ API ສຳລັບ T-036 … T-038.
   ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ.
-  ສຳເລັດ (2026-12-10): `tests/api/test_tagging_settings_flow.py` — ການປ່ຽນຂີດຈຳກັດກະທົບສະເພາະການວິເຄາະໃໝ່ (E-12), ບຸກຄົນໃໝ່ + ຮູບອ້າງອິງຖືກຈຳແນກໃນການວິເຄາະຕໍ່ໄປ, ການແກ້ໄຂແບບຄູ່ມືໄປຫາບຸກຄົນອື່ນໂດຍບໍ່ມີຮູບອ້າງອິງ. 3 ການທົດສອບໃໝ່; ທັງໝົດ 139 ຜ່ານ; ruff ສະອາດ.
+  ສຳເລັດ (2026-12-10): `tests/api/test_tagging_settings_flow.py` — ການປ່ຽນຂີດຈຳກັດກະທົບສະເພາະການວິເຄາະໃໝ່ (E-12), ບຸກຄົນໃໝ່ + ຮູບອ້າງອິງຖືກຮັບຮູ້ໃນການວິເຄາະຕໍ່ໄປ, ການແກ້ໄຂແບບຄູ່ມືໄປຫາບຸກຄົນອື່ນໂດຍບໍ່ມີຮູບອ້າງອິງ. 3 ການທົດສອບໃໝ່; ທັງໝົດ 139 ຜ່ານ; ruff ສະອາດ.
 
 **ທາງອອກໄລຍະທີ 5:** FR-013, FR-014, FR-018 ຖືກກວດສອບ. **Backend MVP ສຳເລັດ.** ກວດສອບແລ້ວ (2026-12-10) ຜ່ານຊຸດ API ດ້ວຍເຄື່ອງຈັກປອມ ບວກກັບການລັນ T-037 ດ້ວຍໂມເດລຈິງ.
 
@@ -169,7 +169,7 @@
   ສຳເລັດ (2026-12-10): `components/ConfirmDialog.vue`, `LoadingState.vue`, `EmptyState.vue`, `ToastHost.vue` + `composables/useToast.ts`; `ToastHost` ຕິດໃນ layout ຂອງແອັບ; ໜ້າ History ແລະ People ສະແດງສະຖານະ loading/empty ຈາກ store ຂອງຕົນ; ConfirmDialog ມີການທົດສອບຄອມໂປເນັນ ແລະ ຖືກເຊື່ອມໃນໜ້າທີ່ມີການລຶບ (T-049). 5 ການທົດສອບໃໝ່ (ທັງໝົດ 17 frontend); lint/build ຜ່ານ.
 - [x] **T-044** ເພີ່ມປະກາດດ້ານຈັນຍາບັນໃນ footer ຫຼື ໜ້າ Settings. [NFR-005]
   ສຳເລັດເມື່ອ: ປະກາດເຫັນໄດ້ໃນທຸກໜ້າ ຫຼື ໃນ Settings.
-  ສຳເລັດ (2026-12-10): footer ໃນ layout ຂອງແອັບພ້ອມປະກາດ NFR-005 (ການໃຊ້ທາງວິຊາການ, ຈຳແນກສະເພາະຄັງຮູບທີ່ລົງທະບຽນ, ຮູບອ້າງອິງທີ່ຖືກກົດໝາຍ/ມີຄວາມຍິນຍອມ, ບໍ່ມີຖານຂໍ້ມູນຄົນດັງ ຫຼື ການຂູດຂໍ້ມູນ, ປະມວນຜົນໃນເຄື່ອງທ້ອງຖິ່ນ); ການທົດສອບ route ຢືນຢັນທຸກໜ້າ. 17 ການທົດສອບ frontend; lint/build ຜ່ານ.
+  ສຳເລັດ (2026-12-10): footer ໃນ layout ຂອງແອັບພ້ອມປະກາດ NFR-005 (ການໃຊ້ທາງວິຊາການ, ຮັບຮູ້ສະເພາະຄັງຮູບທີ່ລົງທະບຽນ, ຮູບອ້າງອິງທີ່ຖືກກົດໝາຍ/ມີຄວາມຍິນຍອມ, ບໍ່ມີຖານຂໍ້ມູນຄົນດັງ ຫຼື ການຂູດຂໍ້ມູນ, ປະມວນຜົນໃນເຄື່ອງທ້ອງຖິ່ນ); ການທົດສອບ route ຢືນຢັນທຸກໜ້າ. 17 ການທົດສອບ frontend; lint/build ຜ່ານ.
 
 **ທາງອອກໄລຍະທີ 6:** SPA ເລີ່ມທຽບກັບ API, route ສະແດງ, client ແລະ store ພ້ອມ. ກວດສອບແລ້ວ (2026-12-10).
 
@@ -297,9 +297,9 @@
 
 ## ໄລຍະທີ 12 — ກ້ອງສົດ (ຫຼັງ MVP)
 
-**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ກ້ອງ Reolink E1 Pro ຢູ່ LAN ດຽວກັນ; ວິດີໂອສົດສົ່ງຜ່ານ backend ເປັນ MJPEG; ການຈຳແນກແລ່ນເທິງ frame ຫຼ້າສຸດຕາມໄລຍະ (ຄ່າເລີ່ມຕົ້ນ 1 s); ບໍ່ເກັບຮູບໃບໜ້າ ແລະ Unknown ບໍ່ຖືກບັນທຶກ.
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ກ້ອງ Reolink E1 Pro ຢູ່ LAN ດຽວກັນ; ວິດີໂອສົດສົ່ງຜ່ານ backend ເປັນ MJPEG; ການຮັບຮູ້ແລ່ນເທິງ frame ຫຼ້າສຸດຕາມໄລຍະ (ຄ່າເລີ່ມຕົ້ນ 1 s); ບໍ່ເກັບຮູບໃບໜ້າ ແລະ Unknown ບໍ່ຖືກບັນທຶກ.
 
-- [x] **T-075** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບສຳລັບ session ກ້ອງສົດ: FR-022 (ເລີ່ມ/ຢຸດ + ວິດີໂອສົດ), FR-023 (ຈຳແນກຕາມໄລຍະ + ລາຍຊື່ສົດ), FR-024 (ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນ, Unknown ບໍ່ບັນທຶກ), FR-025 (pan/tilt ຜ່ານ ONVIF), NFR-014, A-12, E-23..E-28, US-015, §6.5; AD-16..AD-18; ອັບເດດ `architecture.md` §1.2.2, §2, §3, §4, §5, §6, §7.
+- [x] **T-075** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບສຳລັບ session ກ້ອງສົດ: FR-022 (ເລີ່ມ/ຢຸດ + ວິດີໂອສົດ), FR-023 (ຮັບຮູ້ຕາມໄລຍະ + ລາຍຊື່ສົດ), FR-024 (ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນ, Unknown ບໍ່ບັນທຶກ), FR-025 (pan/tilt ຜ່ານ ONVIF), NFR-014, A-12, E-23..E-28, US-015, §6.5; AD-16..AD-18; ອັບເດດ `architecture.md` §1.2.2, §2, §3, §4, §5, §6, §7.
   ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງກັນ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
   ສຳເລັດ (2026-12-12): ກວດກ້ອງຈິງແລ້ວ — RTSP sub 896×512@10 fps, main 2880×1616@20 fps; ONVIF ມີ PTZ service, `ContinuousMove`/`Stop` ເຮັດວຽກ (ຢືນຢັນດ້ວຍຄວາມຕ່າງຂອງ frame), ບໍ່ມີ home/position; ຂໍ້ມູນກ້ອງຢູ່ `backend/.env`. `requirements.md` ແລະ `architecture.md` ອັບເດດ; ບໍ່ມີການປ່ຽນໂຄດ.
 - [x] **T-076** ບໍລິການກ້ອງ: ເປີດ/ອ່ານ RTSP sub stream ດ້ວຍ OpenCV, buffer frame ສຳລັບ MJPEG, ເຊື່ອມຕໍ່ຄືນ, ONVIF PTZ (`ContinuousMove`/`Stop`, WS-Security ດ້ວຍ `httpx`/`hashlib`), ຕັ້ງຄ່າ `VISAGE_CAMERA_*` ໃນ config ແລະ `.env.example`; ທົດສອບດ້ວຍ fake capture/httpx.
@@ -313,9 +313,9 @@
   ສຳເລັດ (2026-12-12): `types/camera.ts` (barrel), `api/camera.ts`; `views/CameraView.vue` — ປຸ່ມເລີ່ມ/ຢຸດ, ສະຖານະເຊື່ອມຕໍ່, `<img>` MJPEG, ລູກສອນ pan/tilt ແບບກົດຄ້າງ (pointer + ຄີບອດ), ລາຍຊື່ບຸກຄົນ (ຊື່, ຈຳນວນຄັ້ງ, ຄະແນນ, ເວລາ), ຕົວນັບ Unknown, polling 2 s, ກັບມາຕິດ session ເມື່ອໂຫຼດໜ້າ; route `/camera` ແລະ nav "ກ້ອງ"; `http.ts` ເພີ່ມຂໍ້ຄວາມ `CAMERA_UNAVAILABLE`/`SESSION_ACTIVE`. 5 ການທົດສອບໃໝ່ (`CameraView.spec.ts`); App spec ອັບເດດ (7 nav links, `/camera`). **101 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
 - [x] **T-079** ກວດກັບກ້ອງຈິງ ແລະ ບັນທຶກຫຼັກຖານ: `backend/scripts/t079_camera_check.py` (session ສັ້ນ, ຄົນທີ່ລົງທະບຽນຜ່ານກ້ອງ, ກວດ first/last seen, ການບໍ່ບັນທຶກ Unknown, PTZ ແລະ ການຢຸດ) → `eval/results/t079_camera_check.txt`; ອັບເດດ README ແລະ ທົບທວນໄລຍະທີ 12.
   ສຳເລັດເມື່ອ: NFR-014 ຜ່ານ ແລະ ການທົບທວນໄລຍະທີ 12 PASS.
-  ສຳເລັດ (2026-12-12): session ຈິງ 90 s ກັບກ້ອງ (ຄົນທີ່ລົງທະບຽນຢູ່ໃນສາຍຕາ): ຈຳແນກ **1 ຄົນ (id 10)** 81 ຄັ້ງ (first 11:53:36 → last 11:55:10), ຄະແນນສູງສຸດ **0.676**; Unknown 13 ຄັ້ງ ແຕ່ **0 ແຖວ NULL** ໃນ DB; ບໍ່ມີໄຟລ໌ມີເດຍໃໝ່; MJPEG **10.2 fps**; stop **188 ms**; PTZ 204. ທັງ 10 ການກວດ **PASS** → `eval/results/t079_camera_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, ບໍ່ມີຊື່ ຫຼື ຮູບ). README ເພີ່ມພາກກ້ອງ, ຕົວແປ, ການປະເມີນ ແລະ ຂໍ້ຈຳກັດ; ຕົວແປ `VISAGE_CAMERA_PTZ_SPEED` ຖືກໃຊ້ໂດຍ `PtzIn` ແລ້ວ. ການທົບທວນໄລຍະທີ 12: **PASS**.
+  ສຳເລັດ (2026-12-12): session ຈິງ 90 s ກັບກ້ອງ (ຄົນທີ່ລົງທະບຽນຢູ່ໃນສາຍຕາ): ຮັບຮູ້ **1 ຄົນ (id 10)** 81 ຄັ້ງ (first 11:53:36 → last 11:55:10), ຄະແນນສູງສຸດ **0.676**; Unknown 13 ຄັ້ງ ແຕ່ **0 ແຖວ NULL** ໃນ DB; ບໍ່ມີໄຟລ໌ມີເດຍໃໝ່; MJPEG **10.2 fps**; stop **188 ms**; PTZ 204. ທັງ 10 ການກວດ **PASS** → `eval/results/t079_camera_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, ບໍ່ມີຊື່ ຫຼື ຮູບ). README ເພີ່ມພາກກ້ອງ, ຕົວແປ, ການປະເມີນ ແລະ ຂໍ້ຈຳກັດ; ຕົວແປ `VISAGE_CAMERA_PTZ_SPEED` ຖືກໃຊ້ໂດຍ `PtzIn` ແລ້ວ. ການທົບທວນໄລຍະທີ 12: **PASS**.
 
-**ການທົບທວນໄລຍະທີ 12 (2026-12-12): PASS.** T-075..T-079 ສຳເລັດ: ໜ້າກ້ອງ, ວິດີໂອສົດ MJPEG, ການຈຳແນກຕາມໄລຍະ, ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session, Unknown ແລະ ຮູບໃບໜ້າບໍ່ຖືກເກັບ, PTZ ແລະ ການຢຸດ. ກວດຄືນ: 188 ການທົດສອບ backend + ruff, 101 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **10/10 PASS** (NFR-014: 10.2 fps, ຢຸດ 188 ms, ຈຳແນກ ~1 s). ຂໍ້ຈຳກັດ: ໜຶ່ງ session ໃນເວລາດຽວ, LAN ດຽວ, sub stream 10 fps; ONVIF ບໍ່ມີ home/position feedback. ຍັງບໍ່ໄດ້ commit.
+**ການທົບທວນໄລຍະທີ 12 (2026-12-12): PASS.** T-075..T-079 ສຳເລັດ: ໜ້າກ້ອງ, ວິດີໂອສົດ MJPEG, ການຮັບຮູ້ຕາມໄລຍະ, ບັນທຶກໜຶ່ງແຖວຕໍ່ຄົນຕໍ່ session, Unknown ແລະ ຮູບໃບໜ້າບໍ່ຖືກເກັບ, PTZ ແລະ ການຢຸດ. ກວດຄືນ: 188 ການທົດສອບ backend + ruff, 101 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **10/10 PASS** (NFR-014: 10.2 fps, ຢຸດ 188 ms, ຮັບຮູ້ ~1 s). ຂໍ້ຈຳກັດ: ໜຶ່ງ session ໃນເວລາດຽວ, LAN ດຽວ, sub stream 10 fps; ONVIF ບໍ່ມີ home/position feedback. ຍັງບໍ່ໄດ້ commit.
 
 **ທາງອອກໄລຍະທີ 12:** ກົດເລີ່ມ session ແລ້ວເຫັນວິດີໂອສົດ ແລະ ລາຍຊື່ຜູ້ທີ່ພົບ (ໜຶ່ງແຖວຕໍ່ຄົນ), ຄວບຄຸມ pan/tilt ໄດ້, ແລະ ຢຸດ session ໄດ້; Unknown ບໍ່ຖືກບັນທຶກ ແລະ ບໍ່ມີຮູບໃບໜ້າຖືກເກັບ.
 
@@ -338,7 +338,7 @@
   ສຳເລັດ (2026-12-12): `types/camera.ts` ເພີ່ມ `name` ແລະ `CameraSessionSummary`; `api/camera.ts` ຮັບຊື່ຕອນເລີ່ມ, `listCameraSessions()`, `continueCameraSession()`, `cameraExportUrl()`; `CameraView.vue` ມີຊ່ອງຊື່ (≤100, placeholder), ປະຫວັດ session (ຊື່, ສະຖານະ, ເວລາ, ຈຳນວນຄົນ), ເປີດລາຍລະອຽດ, ປຸ່ມ "ສືບຕໍ່" ສຳລັບ session ທີ່ຢຸດ, ລິ້ງ CSV (live + ປະຫວັດ), ແລະ ໂຫຼດປະຫວັດຄືນຫຼັງເລີ່ມ/ຢຸດ/ສືບຕໍ່. 4 ການທົດສອບໃໝ່ (ຊື່, ປະຫວັດ + CSV, ສືບຕໍ່, ລາຍລະອຽດ) ແລະ ອັບເດດ mock; **105 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
 - [x] **T-083** ກວດກັບກ້ອງຈິງ (ຊື່, ສືບຕໍ່, CSV) ແລະ ທົບທວນໄລຍະທີ 13.
   ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t083_camera_named_check.txt` ແລະ ການທົບທວນ PASS.
-  ສຳເລັດ (2026-12-12): `backend/scripts/t083_camera_named_check.py` ລັນ session ຊື່ "T-083 check" ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), CSV 1 ແຖວ (BOM/header ຖືກຕ້ອງ, ບໍ່ມີ Unknown), ຢຸດ 1172 ms, ສືບຕໍ່ session ເດີມໄດ້ (sightings 1→2, `first_seen` ຄົງ), ຢຸດຄັ້ງທີສອງ 1118 ms, ປະຫວັດມີ 5 session, ບໍ່ມີໄຟລ໌ໃໝ່; ທັງ 9 ການກວດ **PASS** → `eval/results/t083_camera_named_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, CSV ບໍ່ຖືກຂຽນລົງດິສ). README ເພີ່ມລາຍລະອຽດຊື່/ປະຫວັດ/ສືບຕໍ່/CSV ແລະ ຫຼັກຖານ. ການທົບທວນໄລຍະທີ 13: **PASS**.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t083_camera_named_check.py` ລັນ session ຊື່ "T-083 check" ກັບກ້ອງຈິງ: ຮັບຮູ້ 1 ຄົນ (id 10), CSV 1 ແຖວ (BOM/header ຖືກຕ້ອງ, ບໍ່ມີ Unknown), ຢຸດ 1172 ms, ສືບຕໍ່ session ເດີມໄດ້ (sightings 1→2, `first_seen` ຄົງ), ຢຸດຄັ້ງທີສອງ 1118 ms, ປະຫວັດມີ 5 session, ບໍ່ມີໄຟລ໌ໃໝ່; ທັງ 9 ການກວດ **PASS** → `eval/results/t083_camera_named_check.txt` (ບັນທຶກ ID ເທົ່ານັ້ນ, CSV ບໍ່ຖືກຂຽນລົງດິສ). README ເພີ່ມລາຍລະອຽດຊື່/ປະຫວັດ/ສືບຕໍ່/CSV ແລະ ຫຼັກຖານ. ການທົບທວນໄລຍະທີ 13: **PASS**.
 
 **ການທົບທວນໄລຍະທີ 13 (2026-12-12): PASS.** T-080..T-083 ສຳເລັດ: ຊື່ session, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສົ່ງອອກ CSV. ກວດຄືນ: 195 ການທົດສອບ backend + ruff, 105 ການທົດສອບ frontend + lint/build; ກວດກ້ອງຈິງ **9/9 PASS**. ຂໍ້ຈຳກັດ: CSV ມີຊື່ບຸກຄົນ (ຂໍ້ມູນສ່ວນຕົວ) ແລະ ຖືກດາວໂຫຼດພາຍໃນເຄື່ອງເທົ່ານັ້ນ; ບໍ່ມີການແກ້ໄຂຊື່ຫຼັງສ້າງ ຫຼື ລຶບ session. ຍັງບໍ່ໄດ້ commit.
 
@@ -405,7 +405,7 @@
 
 ## ໄລຍະທີ 17 — ຮູບຕັດທີ່ດີທີ່ສຸດ (ຫຼັງ MVP)
 
-**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ໜຶ່ງຮູບຕັດຕໍ່ຄົນທີ່ຖືກຈຳແນກ, ແທນເມື່ອຄະແນນດີຂຶ້ນ; Unknown ບໍ່ເກັບ.
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-12 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ໜຶ່ງຮູບຕັດຕໍ່ຄົນທີ່ຖືກຮັບຮູ້, ແທນເມື່ອຄະແນນດີຂຶ້ນ; Unknown ບໍ່ເກັບ.
 
 - [x] **T-090** Backend ຮູບຕັດ: ຄໍລັມ `session_people.crop_path` + migration, `StorageService.save_session_crop()` (`sessions/{session_id}/`), worker ເກັບ/ແທນຮູບຄະແນນສູງສຸດ (ລຶບໄຟລ໌ເກົ່າຫຼັງ commit, cleanup ເມື່ອ rollback), API `crop_url`, ລຶບ session ລຶບຮູບ; ທົດສອບ.
   ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; ຮູບໜຶ່ງຕໍ່ຄົນ, Unknown ບໍ່ມີ, ລຶບ session ລຶບໄຟລ໌.
@@ -415,11 +415,11 @@
   ສຳເລັດ (2026-12-12): `CameraPerson.crop_url`; ລາຍຊື່ live ແລະ ລາຍລະອຽດປະຫວັດສະແດງ thumbnail 3.5rem (`img.crop`, `object-fit: cover`); tests ກວດ `src`; **114 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
 - [x] **T-092** ກວດກັບກ້ອງຈິງ (ຮູບຕັດ) ແລະ ທົບທວນໄລຍະທີ 17.
   ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t092_camera_crop_check.txt` ແລະ ການທົບທວນ PASS.
-  ສຳເລັດ (2026-12-12): `backend/scripts/t092_camera_crop_check.py` ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), ມີ `crop_url` ແລະ media JPEG 200, ໄຟລ໌ຮູບຕັດ 1 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວຮູບຖືກແທນຈິງ**, ລຶບ session → ໄຟລ໌ 0 ແລະ media 404; **7/7 PASS** → `eval/results/t092_camera_crop_check.txt`. ການທົບທວນໄລຍະທີ 17: **PASS**.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t092_camera_crop_check.py` ກັບກ້ອງຈິງ: ຮັບຮູ້ 1 ຄົນ (id 10), ມີ `crop_url` ແລະ media JPEG 200, ໄຟລ໌ຮູບຕັດ 1 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວຮູບຖືກແທນຈິງ**, ລຶບ session → ໄຟລ໌ 0 ແລະ media 404; **7/7 PASS** → `eval/results/t092_camera_crop_check.txt`. ການທົບທວນໄລຍະທີ 17: **PASS**.
 
 **ການທົບທວນໄລຍະທີ 17 (2026-12-12): PASS.** T-090..T-092 ສຳເລັດ: ເກັບຮູບຕັດຄະແນນສູງສຸດຕໍ່ຄົນຕໍ່ session, ແທນເມື່ອດີຂຶ້ນ, ສະແດງ thumbnail, ບໍ່ເກັບ Unknown, ລຶບພ້ອມ session ແລະ ຄົງຢູ່ເມື່ອລຶບບຸກຄົນ. ກວດຄືນ: 204 backend + ruff, 114 frontend + lint/build; ກວດກ້ອງຈິງ 7/7. ຂໍ້ຈຳກັດ: ຮູບໃບໜ້າຖືກເກັບໃນ `storage/sessions/` (git-ignored, localhost); ຜູ້ໃຊ້ຮັບຜິດຊອບການເຜີຍແຜ່. ຍັງບໍ່ໄດ້ commit.
 
-**ທາງອອກໄລຍະທີ 17:** ແຕ່ລະຄົນທີ່ຖືກຈຳແນກມີຮູບຕັດຄະແນນສູງສຸດໜຶ່ງຮູບ ແລະ ສະແດງໃນ UI.
+**ທາງອອກໄລຍະທີ 17:** ແຕ່ລະຄົນທີ່ຖືກຮັບຮູ້ມີຮູບຕັດຄະແນນສູງສຸດໜຶ່ງຮູບ ແລະ ສະແດງໃນ UI.
 
 ---
 
@@ -451,7 +451,7 @@
   ສຳເລັດ (2026-12-12): `CameraPerson.frame_url`; ລິ້ງ thumbnail ໃຊ້ `frame_url ?? crop_url` (thumbnail ຍັງເປັນຮູບຕັດ), aria-label ປ່ຽນເປັນ "ເປີດ frame ເຕັມ"; tests ກວດ href ຊີ້ frame. **114 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
 - [x] **T-096** ກວດກັບກ້ອງຈິງ (crop + frame) ແລະ ທົບທວນໄລຍະທີ 19.
   ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t096_camera_frame_check.txt` ແລະ ການທົບທວນ PASS.
-  ສຳເລັດ (2026-12-12): `backend/scripts/t096_camera_frame_check.py` ກັບກ້ອງຈິງ: ຈຳແນກ 1 ຄົນ (id 10), crop (191×268) ແລະ frame (896×512) ເປັນ JPEG 200, 2 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວທັງ crop ແລະ frame ຖືກແທນຈິງ**, ລຶບ session → 0 ໄຟລ໌ ແລະ media 404 ທັງສອງ; **8/8 PASS** → `eval/results/t096_camera_frame_check.txt`. ການທົບທວນໄລຍະທີ 19: **PASS**.
+  ສຳເລັດ (2026-12-12): `backend/scripts/t096_camera_frame_check.py` ກັບກ້ອງຈິງ: ຮັບຮູ້ 1 ຄົນ (id 10), crop (191×268) ແລະ frame (896×512) ເປັນ JPEG 200, 2 ໄຟລ໌ຕໍ່ຄົນ, **ຄະແນນດີຂຶ້ນແລ້ວທັງ crop ແລະ frame ຖືກແທນຈິງ**, ລຶບ session → 0 ໄຟລ໌ ແລະ media 404 ທັງສອງ; **8/8 PASS** → `eval/results/t096_camera_frame_check.txt`. ການທົບທວນໄລຍະທີ 19: **PASS**.
 
 **ການທົບທວນໄລຍະທີ 19 (2026-12-12): PASS.** T-094..T-096 ສຳເລັດ: ເກັບ frame ເຕັມຄູ່ກັບຮູບຕັດ, ແທນພ້ອມກັນເມື່ອຄະແນນດີຂຶ້ນ, ລິ້ງ thumbnail ເປີດ frame, ລຶບພ້ອມ session. ກວດຄືນ: 204 backend + ruff, 114 frontend + lint/build; ກວດກ້ອງຈິງ 8/8. ຍັງບໍ່ໄດ້ commit.
 
@@ -524,17 +524,17 @@
 - [x] **T-106** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-039/FR-040, NFR-016, A-18, E-50..E-54, US-022, §2.13, §6.13; AD-27, §1.2.3, `source` ໃນ API #20 ແລະ `camera_sessions`, ຮູບຮ່າງ, ຄວາມສ່ຽງ ແລະ Phase 23.
   ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
   ສຳເລັດ (2026-12-14): `requirements.md` ເພີ່ມ §2.13 (FR-039/FR-040), NFR-016, A-18, E-50..E-54, US-022 ແລະ §6.13; `architecture.md` ເພີ່ມ AD-27, §1.2.3, `source?` ໃນ `POST /camera/sessions`, `source` ໃນ `CameraSession`/`CameraSessionSummary`/`camera_sessions`, PTZ 400 ສຳລັບ webcam, ໝາຍເຫດ, ຄວາມສ່ຽງ ແລະ Phase 23; ບໍ່ມີການປ່ຽນໂຄດ.
-- [x] **T-107** Backend: ຮັບ `source?` ໃນ `POST /camera/sessions` (ຄ່າອື່ນ → 422), ເພີ່ມຖັນ `source` ແບບ idempotent (DEFAULT `reolink`), ເປີດ webcam ດ້ວຍ OpenCV (`VISAGE_WEBCAM_INDEX`, ລອງ `CAP_DSHOW` ກ່ອນເທິງ Windows), ໃຊ້ worker/MJPEG/ການຈຳແນກ/ຮູບຕັດ+frame ດຽວກັນ, ບໍ່ອ່ານການຕັ້ງຄ່າ Reolink ສຳລັບ webcam, ສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ, PTZ → 400 ສຳລັບ webcam, `source` ໃນຜົນ/ປະຫວັດ; ທົດສອບ.
+- [x] **T-107** Backend: ຮັບ `source?` ໃນ `POST /camera/sessions` (ຄ່າອື່ນ → 422), ເພີ່ມຖັນ `source` ແບບ idempotent (DEFAULT `reolink`), ເປີດ webcam ດ້ວຍ OpenCV (`VISAGE_WEBCAM_INDEX`, ລອງ `CAP_DSHOW` ກ່ອນເທິງ Windows), ໃຊ້ worker/MJPEG/ການຮັບຮູ້/ຮູບຕັດ+frame ດຽວກັນ, ບໍ່ອ່ານການຕັ້ງຄ່າ Reolink ສຳລັບ webcam, ສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ, PTZ → 400 ສຳລັບ webcam, `source` ໃນຜົນ/ປະຫວັດ; ທົດສອບ.
   ສຳເລັດເມື່ອ: ການທົດສອບ (fake capture) ຜ່ານ; migration ບໍ່ເຮັດໃຫ້ຂໍ້ມູນເດີມປ່ຽນ.
   ສຳເລັດ (2026-12-14): `config.webcam_index` + `VISAGE_WEBCAM_INDEX` (`.env.example`); `models/camera.py` ເພີ່ມ `source` + CHECK; `init_db` ເພີ່ມຖັນ `source` idempotent (DEFAULT `'reolink'`; dev DB ມີແລ້ວ ແຖວເດີມ 2 ແຖວ = `reolink`); `schemas/camera.py` ເພີ່ມ `source` (`Literal["reolink","webcam"]`); `camera_service` ຮັບ source `int` ແລະ `_open_webcam_capture` (Windows: `CAP_DSHOW` → `CAP_ANY` → default); `CameraSessionManager` ເລີ່ມ/ສືບຕໍ່ຕາມ `source` ໂດຍບໍ່ອ່ານ config Reolink ສຳລັບ webcam, PTZ → 400, `source` ໃນຜົນ/ປະຫວັດ. ທົດສອບໃໝ່: config, unit capture/fallback, migration, API webcam/no-config/no-PTZ/continue, invalid source, no frames → 503. **230 backend ຜ່ານ**, ruff ສະອາດ.
 - [x] **T-108** UI: ໂຕເລືອກແຫຼ່ງ (Reolink / ກ້ອງຄອມພິວເຕີ) ໃນ `CameraView`; ສະແດງສະຫຼຸບການຕັ້ງຄ່າ ແລະ ປຸ່ມ/ຄີບອດ PTZ ສະເພາະ Reolink; ບໍ່ບັງຄັບຕັ້ງຄ່າເມື່ອເລືອກ webcam; ສະແດງ `source` ໃນປະຫວັດ/ລາຍລະອຽດ; ທົດສອບ/lint/build.
   ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
   ສຳເລັດ (2026-12-14): `types/camera.ts` ເພີ່ມ `CameraSource` ແລະ `source`; `api/camera.ts` ສົ່ງ `source` (ຄ່າເລີ້ມຕົ້ນ `reolink`); `CameraView.vue` ເພີ່ມ select ແຫຼ່ງກ້ອງ, ສະແດງສະຫຼຸບ/config error ສະເພາະ Reolink, ເລີ່ມໄດ້ໂດຍບໍ່ຕ້ອງຕັ້ງຄ່າເມື່ອເລືອກ webcam, ເຊື່ອງປຸ່ມ/ຄຳແນະນຳ PTZ ແລະ ປິດຄີລູກສອນໃນ session webcam, ສະແດງແຫຼ່ງໃນຄວບຄຸມ session, ປະຫວັດ ແລະ ລາຍລະອຽດ. 2 ການທົດສອບໃໝ່ + ອັບເດດ expectations; **127 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
 - [x] **T-109** ກວດກັບ webcam ຈິງ (ແລະ engine ຈິງ) ແລະ ທົບທວນໄລຍະທີ 23.
-  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t109_webcam_check.txt` (ເລີ່ມ/ຢຸດ/ປ່ອຍອຸປະກອນ, MJPEG, ການຈຳແນກ, ບໍ່ມີ PTZ) ແລະ ການທົບທວນ PASS.
-  ສຳເລັດ (2026-12-14): `backend/scripts/t109_webcam_check.py` ກັບ webcam "Integrated Webcam" ຈິງ ແລະ engine `buffalo_s`: ຈັບ frame 640×480 ມີ 1 ໃບໜ້າ, ລົງທະບຽນຄົນຊົ່ວຄາວ + ໝວດຊົ່ວຄາວ, session `webcam` ຈຳແນກໄດ້ (0.8756), MJPEG, crop + frame 200, PTZ 400, ປະຫວັດມີ `source=webcam`, ຢຸດ 0.39 s ແລະ ເປີດ webcam ຄືນໄດ້, ສືບຕໍ່ໄດ້, ລຶບ session ລຶບໄຟລ໌ (404) ແລະ ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **12/12 PASS** → `eval/results/t109_webcam_check.txt`. README ອັບເດດ (ແຫຼ່ງກ້ອງ, `VISAGE_WEBCAM_INDEX`, ຈຳນວນ test 230/127, ຫຼັກຖານ t109).
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t109_webcam_check.txt` (ເລີ່ມ/ຢຸດ/ປ່ອຍອຸປະກອນ, MJPEG, ການຮັບຮູ້, ບໍ່ມີ PTZ) ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-14): `backend/scripts/t109_webcam_check.py` ກັບ webcam "Integrated Webcam" ຈິງ ແລະ engine `buffalo_s`: ຈັບ frame 640×480 ມີ 1 ໃບໜ້າ, ລົງທະບຽນຄົນຊົ່ວຄາວ + ໝວດຊົ່ວຄາວ, session `webcam` ຮັບຮູ້ໄດ້ (0.8756), MJPEG, crop + frame 200, PTZ 400, ປະຫວັດມີ `source=webcam`, ຢຸດ 0.39 s ແລະ ເປີດ webcam ຄືນໄດ້, ສືບຕໍ່ໄດ້, ລຶບ session ລຶບໄຟລ໌ (404) ແລະ ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **12/12 PASS** → `eval/results/t109_webcam_check.txt`. README ອັບເດດ (ແຫຼ່ງກ້ອງ, `VISAGE_WEBCAM_INDEX`, ຈຳນວນ test 230/127, ຫຼັກຖານ t109).
 
-**ການທົບທວນໄລຍະທີ 23 (2026-12-14): PASS.** T-106..T-109 ສຳເລັດ: ໜ້າ "ກ້ອງ" ດຽວກັນມີໂຕເລືອກແຫຼ່ງ Reolink / ກ້ອງຄອມພິວເຕີ; webcam ເປີດດ້ວຍ OpenCV ຝັ່ງ backend ໂດຍບໍ່ຕ້ອງການຕັ້ງຄ່າ Reolink ແລະ ບໍ່ມີ PTZ; `source` ຖືກບັນທຶກໃນ session, ສະແດງໃນໜ້າ/ປະຫວັດ ແລະ ການສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ. ກວດຄືນ: 230 ການທົດສອບ backend + ruff, 127 ການທົດສອບ frontend + lint/build; ກວດ webcam ຈິງ **12/12 PASS**. ຂໍ້ຈຳກັດ: webcam ດຽວຕາມ `VISAGE_WEBCAM_INDEX` (ບໍ່ມີໂຕເລືອກຫຼາຍກ້ອງໃນ UI), ບໍ່ມີການບັນທຶກສຽງ; ການກວດຈຳແນກໃຊ້ຄົນຊົ່ວຄາວທີ່ລົງທະບຽນຈາກ frame webcam ດຽວກັນ. ຍັງບໍ່ໄດ້ commit.
+**ການທົບທວນໄລຍະທີ 23 (2026-12-14): PASS.** T-106..T-109 ສຳເລັດ: ໜ້າ "ກ້ອງ" ດຽວກັນມີໂຕເລືອກແຫຼ່ງ Reolink / ກ້ອງຄອມພິວເຕີ; webcam ເປີດດ້ວຍ OpenCV ຝັ່ງ backend ໂດຍບໍ່ຕ້ອງການຕັ້ງຄ່າ Reolink ແລະ ບໍ່ມີ PTZ; `source` ຖືກບັນທຶກໃນ session, ສະແດງໃນໜ້າ/ປະຫວັດ ແລະ ການສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ. ກວດຄືນ: 230 ການທົດສອບ backend + ruff, 127 ການທົດສອບ frontend + lint/build; ກວດ webcam ຈິງ **12/12 PASS**. ຂໍ້ຈຳກັດ: webcam ດຽວຕາມ `VISAGE_WEBCAM_INDEX` (ບໍ່ມີໂຕເລືອກຫຼາຍກ້ອງໃນ UI), ບໍ່ມີການບັນທຶກສຽງ; ການກວດຮັບຮູ້ໃຊ້ຄົນຊົ່ວຄາວທີ່ລົງທະບຽນຈາກ frame webcam ດຽວກັນ. ຍັງບໍ່ໄດ້ commit.
 
 ---
 
@@ -548,7 +548,7 @@
 - [x] **T-111** Backend (ວິດີໂອ): model `VideoFrame`/`VideoBox`, ເພີ່ມ `video_analyses.width/height` ແບບ idempotent, ເກັບກອບທຸກ frame ທີ່ສຸ່ມ (ປັບເປັນພິກເຊວວິດີໂອຕົ້ນສະບັບ, ຕັດ `max_faces`) ໃນທຸລະກຳດຽວ, ສົ່ງ `width`/`height`/`frames[]` ໃນ response, cascade ລຶບພ້ອມການວິເຄາະ, ລຶບບຸກຄົນ → SET NULL; ທົດສອບ.
   ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; ຂໍ້ມູນເກົ່າສະແດງ `frames: []`; ບໍ່ມີໄຟລ໌ໃໝ່.
   ສຳເລັດ (2026-12-14): `models/video.py` ເພີ່ມ `VideoFrame` (`video_frames`, UNIQUE `video_analysis_id+time_ms`) ແລະ `VideoBox` (`video_boxes`, FK CASCADE/SET NULL), `VideoAnalysis.width/height`; `models/__init__.py` export; `init_db` ເພີ່ມ `width`/`height` ແບບ idempotent (dev DB ມີແລ້ວ, 5 ການວິເຄາະເກົ່າ width/height = NULL); `video_analysis_service` ເກັບ frame ທຸກອັນ (ລວມອັນທີ່ບໍ່ມີກອບ) ແລະ ກອບປັບເປັນພິກເຊວວິດີໂອຕົ້ນສະບັບ (`_original_box`), ໃນທຸລະກຳດຽວ, ບໍ່ມີໄຟລ໌ໃໝ່; `schemas/video.py` + `api/v1/videos.py` ສົ່ງ `width`/`height`/`frames[] {time_ms, boxes[] {x,y,w,h,person_id,similarity}}`. ທົດສອບໃໝ່: ກອບ/ຄະແນນ/ພິກເຊວ, ບໍ່ມີໜ້າ → boxes ຫວ່າງ, ປັບຂະໜາດ 2000×500 → (750,0,500,500), ລຶບບຸກຄົນ → person_id NULL, ລຶບວິດີໂອ → cascade frames/boxes, ແຖວເກົ່າ → `frames: []`, migration columns. **232 backend ຜ່ານ**, ruff ສະອາດ.
-- [x] **T-112** Backend (ກ້ອງ): `CameraStream.set_overlays()` + ແຕ້ມກອບ/ປ້າຍ (ຊື່ + ຄະແນນ / `ບໍ່ຮູ້ຈັກ`) ໃສ່ສຳເນົາ frame ກ່ອນ encode JPEG MJPEG, ຟອນ Noto Serif Lao ມີ fallback OpenCV, worker ສົ່ງ overlay ທຸກຮອບ (ທັງຮູ້ຈັກ ແລະ Unknown), ລ້າງເມື່ອຂາດສະຕຣີມ/ຂະໜາດບໍ່ກົງ; ບໍ່ປ່ຽນ frame RGB ສຳລັບການຈຳແນກ; ທົດສອບ.
+- [x] **T-112** Backend (ກ້ອງ): `CameraStream.set_overlays()` + ແຕ້ມກອບ/ປ້າຍ (ຊື່ + ຄະແນນ / `ບໍ່ຮູ້ຈັກ`) ໃສ່ສຳເນົາ frame ກ່ອນ encode JPEG MJPEG, ຟອນ Noto Serif Lao ມີ fallback OpenCV, worker ສົ່ງ overlay ທຸກຮອບ (ທັງຮູ້ຈັກ ແລະ Unknown), ລ້າງເມື່ອຂາດສະຕຣີມ/ຂະໜາດບໍ່ກົງ; ບໍ່ປ່ຽນ frame RGB ສຳລັບການຮັບຮູ້; ທົດສອບ.
   ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; Unknown ຍັງບໍ່ຖືກບັນທຶກ; MJPEG ຍັງ ≥ 8 fps ໃນການກວດຈິງ.
   ສຳເລັດ (2026-12-14): `camera_service.py` ເພີ່ມ `OverlayBox`, `draw_overlays()` (Pillow ແຕ້ມກອບ/ປ້າຍສີຂຽວ-ແດງ; ຄົ້ນຫາ TTF ລາວໃນ `frontend/public/fonts/` ແລະ ລະບົບ Windows: Phetsarath OT/Noto Serif Lao/LaoUI; fallback OpenCV `putText`), `CameraStream.set_overlays()/clear_overlays()`, ແຕ້ມໃສ່ສຳເນົາ JPEG ເທົ່ານັ້ນ (frame RGB ບໍ່ປ່ຽນ, ຂະໜາດ frame ບໍ່ກົງ = ບໍ່ແຕ້ມ), ລ້າງເມື່ອຂາດສະຕຣີມ/ຢຸດ. `camera_session_service.py` ສ້າງ overlay ທຸກໃບໜ້າ (ຊື່ · XX% ຫຼື `ບໍ່ຮູ້ຈັກ`) ແລະ ສົ່ງໃຫ້ stream; Unknown ບໍ່ຖືກບັນທຶກ. ທົດສອບໃໝ່: ການແຕ້ມກອບ/ສີ/ບໍ່ປ່ຽນ frame ເດີມ, fallback ບໍ່ມີຟອນ, JPEG ມີ overlay ແຕ່ RGB ບໍ່, ຂະໜາດບໍ່ກົງ, API ປ້າຍຄົນຮູ້ຈັກ/Unknown. **236 backend ຜ່ານ**, ruff ສະອາດ. ອັບເດດ A-19/AD-29 ໃຫ້ກົງກັບການຄົ້ນຫາຟອນ TTF.
 - [x] **T-113** UI (ວິດີໂອ): SVG overlay ເທິງ `<video>` ດ້ວຍ `viewBox` ຂອງວິດີໂອ, ຊອກ frame ທີ່ສຸ່ມຫຼ້າສຸດຕາມ `currentTime`, ອັບເດດເມື່ອ `timeupdate`/`seeked`, ປ້າຍຊື່/ຄະແນນ/Unknown, ບໍ່ສະແດງກອບສຳລັບການວິເຄາະເກົ່າທີ່ບໍ່ມີ `frames`; ປະເພດ/API ອັບເດດ; ທົດສອບ/lint/build.
@@ -558,13 +558,13 @@
   ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t114_boxes_check.txt` (ກອບວິດີໂອກັບ engine ຈິງ, ກອບກ້ອງກັບ webcam/Reolink ຈິງ, fps ≥ 8, MJPEG ມີກອບ, ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ) ແລະ ການທົບທວນ PASS.
   ສຳເລັດ (2026-12-14): `backend/scripts/t114_boxes_check.py` ກັບ engine `buffalo_s`, ວິດີໂອ demo (`demo_mbappe_6s.webm`, 1600×900) ແລະ webcam ຈິງ: 7 frame / 16 ກອບ / 5 ກອບຈັບຄູ່ (max 0.9976), ກອບຢູ່ໃນຂອບເຂດພິກເຊວວິດີໂອ, ລຶບບຸກຄົນ → person_id NULL, ລຶບວິດີໂອ → cascade frame/box ແລະ ໄຟລ໌ 404; webcam ຈັບຄູ່ 0.8757, MJPEG ມີກອບຂຽວໃນ JPEG (1781 pixels), 9.0 fps ລວມ overlay, ຢຸດ 0.34 s ແລະ ເປີດ webcam ຄືນໄດ້, ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **19/19 PASS** → `eval/results/t114_boxes_check.txt`. ກວດ dev DB: ບໍ່ມີ frame/box/session/ບຸກຄົນ/ໝວດຊົ່ວຄາວຄ້າງ. README ອັບເດດ (ກອບໃນວິດີໂອ/ກ້ອງ, ຟອນປ້າຍ, ຫຼັກຖານ t114).
 
-**ການທົບທວນໄລຍະທີ 24 (2026-12-14): PASS.** T-110..T-113 ສຳເລັດ: ວິດີໂອບັນທຶກກອບຕໍ່ frame ທີ່ສຸ່ມ (`video_frames`/`video_boxes`, ພິກເຊວວິດີໂອຕົ້ນສະບັບ) ແລະ ສະແດງ SVG overlay ເທິງຕົວຫຼິ້ນຕາມເວລາຫຼິ້ນ; ກ້ອງແຕ້ມກອບ/ປ້າຍ (ລາວ) ໃສ່ JPEG MJPEG ໂດຍບໍ່ປ່ຽນ frame ສຳລັບການຈຳແນກ. ກວດຄືນ: 236 ການທົດສອບ backend + ruff, 129 ການທົດສອບ frontend + lint/build; ກວດຈິງ **19/19 PASS**. ຂໍ້ຈຳກັດ: ກອບວິດີໂອມີພຽງ frame ທີ່ສຸ່ມ 1 fps (ບໍ່ແມ່ນທຸກ frame, ບໍ່ມີ tracking), ການວິເຄາະເກົ່າບໍ່ມີກອບ, ປ້າຍກ້ອງຕ້ອງມີຟອນ TrueType ລາວ (fallback OpenCV ບໍ່ສະແດງພາສາລາວ); ການກວດກ້ອງໃຊ້ webcam ຈິງ (Reolink ໃຊ້ໂຄດສະຕຣີມ/overlay ດຽວກັນ, ກວດດ້ວຍ API test). ຍັງບໍ່ໄດ້ commit.
+**ການທົບທວນໄລຍະທີ 24 (2026-12-14): PASS.** T-110..T-113 ສຳເລັດ: ວິດີໂອບັນທຶກກອບຕໍ່ frame ທີ່ສຸ່ມ (`video_frames`/`video_boxes`, ພິກເຊວວິດີໂອຕົ້ນສະບັບ) ແລະ ສະແດງ SVG overlay ເທິງຕົວຫຼິ້ນຕາມເວລາຫຼິ້ນ; ກ້ອງແຕ້ມກອບ/ປ້າຍ (ລາວ) ໃສ່ JPEG MJPEG ໂດຍບໍ່ປ່ຽນ frame ສຳລັບການຮັບຮູ້. ກວດຄືນ: 236 ການທົດສອບ backend + ruff, 129 ການທົດສອບ frontend + lint/build; ກວດຈິງ **19/19 PASS**. ຂໍ້ຈຳກັດ: ກອບວິດີໂອມີພຽງ frame ທີ່ສຸ່ມ 1 fps (ບໍ່ແມ່ນທຸກ frame, ບໍ່ມີ tracking), ການວິເຄາະເກົ່າບໍ່ມີກອບ, ປ້າຍກ້ອງຕ້ອງມີຟອນ TrueType ລາວ (fallback OpenCV ບໍ່ສະແດງພາສາລາວ); ການກວດກ້ອງໃຊ້ webcam ຈິງ (Reolink ໃຊ້ໂຄດສະຕຣີມ/overlay ດຽວກັນ, ກວດດ້ວຍ API test). ຍັງບໍ່ໄດ້ commit.
 
 ---
 
 ## ໄລຍະທີ 25 — ບັນທຶກຄັ້ງທຳອິດຕໍ່ບຸກຄົນໃນ session ກ້ອງ (ຫຼັງ MVP)
 
-**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ແຕ່ລະຄົນຖືກຈຳແນກ/ບັນທຶກພຽງຄັ້ງທຳອິດທີ່ເຫັນ; frame ຕໍ່ໄປຍັງສະແດງກອບ/ປ້າຍດ້ວຍຄ່າ cache ແຕ່ບໍ່ອັບເດດ.
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ແຕ່ລະຄົນຖືກຮັບຮູ້/ບັນທຶກພຽງຄັ້ງທຳອິດທີ່ເຫັນ; frame ຕໍ່ໄປຍັງສະແດງກອບ/ປ້າຍດ້ວຍຄ່າ cache ແຕ່ບໍ່ອັບເດດ.
 
 - [x] **T-115** ປ່ຽນພຶດຕິກຳ session ກ້ອງໃຫ້ບັນທຶກຄັ້ງທຳອິດຕໍ່ບຸກຄົນ (backend + ເອກະສານ + ທົດສອບ).
   ສຳເລັດເມື່ອ: ແຖວ `session_people` ບໍ່ຖືກອັບເດດຫຼັງສ້າງ; ກອບ/ປ້າຍຍັງສະແດງດ້ວຍຄ່າ cache; ການທົດສອບ ແລະ ruff ຜ່ານ; ເອກະສານອັບເດດ.
@@ -576,7 +576,7 @@
 
 ## ໄລຍະທີ 26 — ຄວາມລຽນຂອງກອບ ແລະ ການຫຼິ້ນອັດຕະໂນມັດ (ຫຼັງ MVP)
 
-**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ຫຼິ້ນວິດີໂອໃໝ່ແບບສຽງປິດອັດຕະໂນມັດ, ສຸ່ມວິດີໂອ 3 fps, ກ້ອງຈຳແນກທຸກໆ 0.4 s, overlay ອັບເດດດ້ວຍ rAF.
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ຫຼິ້ນວິດີໂອໃໝ່ແບບສຽງປິດອັດຕະໂນມັດ, ສຸ່ມວິດີໂອ 3 fps, ກ້ອງຮັບຮູ້ທຸກໆ 0.4 s, overlay ອັບເດດດ້ວຍ rAF.
 
 - [x] **T-116** ປັບຄ່າເລີ້ມຕົ້ນ ແລະ UI ໃຫ້ກອບລຽນຂຶ້ນ (backend + frontend + ເອກະສານ + ທົດສອບ).
   ສຳເລັດເມື່ອ: ຄ່າເລີ້ມຕົ້ນໃໝ່ຖືກໃຊ້; ວິດີໂອໃໝ່ຫຼິ້ນ muted ອັດຕະໂນມັດ; overlay ອັບເດດ rAF ຂະນະຫຼິ້ນ; ການທົດສອບ/lint/build/ruff ຜ່ານ.
