@@ -1,0 +1,22 @@
+T-109 — Computer webcam check
+Run: 2026-12-14 12:01:17 UTC
+Session id: 3
+Temporary person id: 23
+Temporary category used: True
+Cleanup ok: True
+
+Checks:
+  PASS  webcam frame with one face (size=640x480 reads=1 faces=1)
+  PASS  temporary person enrolled (person_id=23 status=200)
+  PASS  webcam session started with source (id=3 status=201 source=webcam connected=True)
+  PASS  temporary person recognized live (similarity=0.8756 sightings=1)
+  PASS  MJPEG stream serves a frame
+  PASS  crop and full frame served (crop=200 frame=200)
+  PASS  PTZ rejected for webcam (status=400)
+  PASS  history records source webcam (source=webcam)
+  PASS  stop releases webcam within 2 s (stop=0.39s reopened=True files_before=2)
+  PASS  continue reuses webcam source (status=200 source=webcam connected=True)
+  PASS  session delete removes session files (delete=204 left=0 crop_after=404 frame_after=404)
+  PASS  temporary person and category removed (person_left=False category_left=False)
+
+RESULT: PASS

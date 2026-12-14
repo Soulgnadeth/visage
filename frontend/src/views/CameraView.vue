@@ -26,6 +26,7 @@ import type {
   CameraPerson,
   CameraSession,
   CameraSessionSummary,
+  CameraSource,
   PtzDirection,
 } from '../types'
 
@@ -59,6 +60,7 @@ const pressed = ref<PtzDirection | null>(null)
 const error = ref<string | null>(null)
 const sessionName = ref('')
 const scope = ref<string | null>(null)
+const source = ref<CameraSource>('reolink')
 const streamNonce = ref(0)
 const config = ref<CameraConfig | null>(null)
 const configError = ref<string | null>(null)
@@ -66,6 +68,12 @@ const configReady = computed(
   () =>
     (config.value?.ip.trim() ?? '') !== '' &&
     (config.value?.user.trim() ?? '') !== '',
+)
+const isWebcam = computed(
+  () => (session.value?.source ?? source.value) === 'webcam',
+)
+const canStart = computed(
+  () => starting.value === false && (isWebcam.value || configReady.value),
 )
 const sessions = ref<CameraSessionSummary[]>([])
 const historyLoading = ref(false)
@@ -158,6 +166,7 @@ async function start(): Promise<void> {
     session.value = await startCameraSession(
       sessionName.value,
       scope.value,
+      source.value,
     )
     sessionName.value = ''
     streamNonce.value += 1
@@ -248,7 +257,7 @@ async function continueSession(item: { id: number }): Promise<void> {
 }
 
 async function press(direction: PtzDirection): Promise<void> {
-  if (!session.value || pressed.value !== null) {
+  if (!session.value || isWebcam.value || pressed.value !== null) {
     return
   }
   pressed.value = direction
@@ -287,7 +296,13 @@ function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 function onKeyDown(event: KeyboardEvent): void {
-  if (!session.value || event.ctrlKey || event.metaKey || event.altKey) {
+  if (
+    !session.value ||
+    isWebcam.value ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey
+  ) {
     return
   }
   if (isTypingTarget(event.target)) {
@@ -315,6 +330,12 @@ function onWindowBlur(): void {
 
 function statusLabel(status: string): string {
   return status === 'active' ? 'ກຳລັງເຮັດວຽກ' : 'ຢຸດແລ້ວ'
+}
+
+function sourceLabel(value: CameraSource | undefined): string {
+  return value === 'webcam'
+    ? 'ກ້ອງຄອມພິວເຕີ'
+    : 'ກ້ອງ IP (Reolink)'
 }
 
 function score(person: CameraPerson): string {
@@ -374,11 +395,11 @@ onUnmounted(() => {
     </p>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-if="configError" class="error" role="alert">
+    <p v-if="!isWebcam && configError" class="error" role="alert">
       {{ configError }}
     </p>
 
-    <div v-if="!session" class="config-summary">
+    <div v-if="!session && !isWebcam" class="config-summary">
       <span v-if="configReady" class="config-status">
         ກ້ອງ: {{ config?.ip }} · {{ config?.user }} ·
         {{ config?.password_set ? 'ມີລະຫັດຜ່ານ' : 'ບໍ່ມີລະຫັດຜ່ານ' }}
@@ -392,6 +413,16 @@ onUnmounted(() => {
     </div>
 
     <form v-if="!session" class="start-card" @submit.prevent="start">
+      <label for="camera-source">ແຫຼ່ງກ້ອງ</label>
+      <select
+        id="camera-source"
+        v-model="source"
+        class="source-select"
+        :disabled="starting"
+      >
+        <option value="reolink">ກ້ອງ IP (Reolink)</option>
+        <option value="webcam">ກ້ອງຄອມພິວເຕີ</option>
+      </select>
       <CategoryScopeSelect
         v-model="scope"
         id="camera-scope"
@@ -410,7 +441,7 @@ onUnmounted(() => {
         <button
           type="submit"
           class="start"
-          :disabled="starting || !configReady"
+          :disabled="!canStart"
           @click="start"
         >
           {{ starting ? 'ກຳລັງເລີ່ມ…' : 'ເລີ່ມ session' }}
@@ -425,6 +456,9 @@ onUnmounted(() => {
       </span>
       <span class="started">
         ເລີ່ມ {{ formatDate(session.started_at) }}
+      </span>
+      <span class="badge source-badge">
+        ແຫຼ່ງ: {{ sourceLabel(session.source) }}
       </span>
       <span class="badge scope-badge">
         ຂອບເຂດ: {{ categoriesStore.scopeLabel(session.category_used) }}
@@ -450,7 +484,12 @@ onUnmounted(() => {
       </div>
 
       <div class="side">
-        <div class="ptz" role="group" aria-label="ຄວບຄຸມ pan/tilt">
+        <div
+          v-if="!isWebcam"
+          class="ptz"
+          role="group"
+          aria-label="ຄວບຄຸມ pan/tilt"
+        >
           <button
             v-for="direction in DIRECTIONS"
             :key="direction.key"
@@ -484,7 +523,7 @@ onUnmounted(() => {
             ■
           </button>
         </div>
-        <p class="hint">
+        <p v-if="!isWebcam" class="hint">
           ກົດຄ້າງປຸ່ມ ຫຼື ຄີ ← ↑ → ↓ ເພື່ອເຄື່ອນ; ປ່ອຍເພື່ອຢຸດ.
         </p>
 
@@ -559,7 +598,8 @@ onUnmounted(() => {
               <template v-if="item.ended_at">
                 – {{ formatDate(item.ended_at) }}
               </template>
-              · {{ item.people_count }} ຄົນ · ຂອບເຂດ:
+              · {{ item.people_count }} ຄົນ · ແຫຼ່ງ:
+              {{ sourceLabel(item.source) }} · ຂອບເຂດ:
               {{ categoriesStore.scopeLabel(item.category_used) }}
             </span>
           </button>
@@ -605,7 +645,8 @@ onUnmounted(() => {
           <template v-if="selected.ended_at">
             – {{ formatDate(selected.ended_at) }}
           </template>
-          · {{ selected.people.length }} ຄົນ · ຂອບເຂດ:
+          · {{ selected.people.length }} ຄົນ · ແຫຼ່ງ:
+          {{ sourceLabel(selected.source) }} · ຂອບເຂດ:
           {{ categoriesStore.scopeLabel(selected.category_used) }}
         </p>
 
@@ -717,6 +758,17 @@ onUnmounted(() => {
   margin-bottom: 0.4rem;
   font-weight: 600;
   color: #334155;
+}
+
+.start-card select {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.9rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  font: inherit;
+  background: #ffffff;
 }
 
 .start-row {

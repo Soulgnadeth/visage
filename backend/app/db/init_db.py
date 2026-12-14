@@ -61,6 +61,11 @@ def _add_missing_columns(bind: Engine) -> None:
                 "ALTER TABLE camera_sessions "
                 "ADD COLUMN category_used VARCHAR"
             )
+        if "source" not in columns:
+            additions.append(
+                "ALTER TABLE camera_sessions "
+                "ADD COLUMN source VARCHAR NOT NULL DEFAULT 'reolink'"
+            )
     if "session_people" in tables:
         columns = {
             column["name"]
@@ -84,6 +89,15 @@ def _add_missing_columns(bind: Engine) -> None:
             additions.append(
                 f"ALTER TABLE {table} ADD COLUMN category_used VARCHAR"
             )
+        if table == "video_analyses":
+            if "width" not in columns:
+                additions.append(
+                    "ALTER TABLE video_analyses ADD COLUMN width INTEGER"
+                )
+            if "height" not in columns:
+                additions.append(
+                    "ALTER TABLE video_analyses ADD COLUMN height INTEGER"
+                )
     if additions:
         with bind.begin() as connection:
             for statement in additions:

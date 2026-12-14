@@ -53,6 +53,7 @@ def _to_out(
     return CameraSessionOut(
         id=session.id,
         name=display_name(session),
+        source=session.source or "reolink",
         category_used=session.category_used,
         status=session.status,
         started_at=session.started_at,
@@ -125,6 +126,7 @@ def start_session(
         storage,
         payload.name if payload else None,
         payload.category if payload else None,
+        payload.source if payload else "reolink",
     )
     return _to_out(session, manager, storage)
 
@@ -135,13 +137,15 @@ def list_sessions(
     manager: CameraManagerDep,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    query: str | None = None,
 ) -> Page[CameraSessionSummary]:
-    rows, total = manager.history(db, page, page_size)
+    rows, total = manager.history(db, page, page_size, query=query)
     return Page(
         items=[
             CameraSessionSummary(
                 id=session.id,
                 name=display_name(session),
+                source=session.source or "reolink",
                 category_used=session.category_used,
                 status=session.status,
                 started_at=session.started_at,

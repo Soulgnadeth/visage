@@ -22,6 +22,7 @@ class CameraPersonOut(BaseModel):
 class CameraSessionOut(BaseModel):
     id: int
     name: str
+    source: Literal["reolink", "webcam"] = "reolink"
     category_used: str | None = None
     status: str
     started_at: datetime
@@ -35,6 +36,7 @@ class CameraSessionOut(BaseModel):
 class CameraSessionSummary(BaseModel):
     id: int
     name: str
+    source: Literal["reolink", "webcam"] = "reolink"
     category_used: str | None = None
     status: str
     started_at: datetime
@@ -45,6 +47,7 @@ class CameraSessionSummary(BaseModel):
 class SessionCreateIn(BaseModel):
     name: str | None = Field(default=None, max_length=100)
     category: str | None = Field(default=None, max_length=100)
+    source: Literal["reolink", "webcam"] = "reolink"
 
 
 class CameraConfigOut(BaseModel):

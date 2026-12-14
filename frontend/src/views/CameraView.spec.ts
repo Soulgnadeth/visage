@@ -31,6 +31,7 @@ function makeSession(
   return {
     id: 1,
     name: 'Session #1',
+    source: 'reolink',
     category_used: null,
     status: 'active',
     started_at: '2026-12-12T10:00:00',
@@ -317,6 +318,7 @@ describe('camera view', () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({
       name: 'Entrance',
       category: null,
+      source: 'reolink',
     })
     expect(wrapper.text()).toContain('Entrance')
     wrapper.unmount()
@@ -375,6 +377,7 @@ describe('camera view', () => {
     expect(JSON.parse(String(call?.[1]?.body))).toEqual({
       name: null,
       category: 'football_player',
+      source: 'reolink',
     })
     expect(wrapper.text()).toContain('ຂອບເຂດ: ນັກກິລາບານເຕະ')
     wrapper.unmount()
@@ -867,6 +870,7 @@ describe('camera view', () => {
     await flushPromises()
 
     expect(wrapper.find('button.delete-session').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('disables start until IP and user are set', async () => {
@@ -895,6 +899,128 @@ describe('camera view', () => {
     expect(wrapper.text()).toContain('ຍັງບໍ່ໄດ້ຕັ້ງຄ່າກ້ອງ.')
     expect(wrapper.find('a.edit-config').attributes('href')).toBe(
       '/settings#camera',
+    )
+  })
+
+  it('starts a webcam session without Reolink config and hides PTZ', async () => {
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/v1/camera/config') {
+          return respond({ ip: '', user: '', password_set: false })
+        }
+        if (url === '/api/v1/camera/status') {
+          return respond(null)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        if (url.startsWith('/api/v1/camera/sessions?')) {
+          return respond(EMPTY_HISTORY)
+        }
+        if (
+          url === '/api/v1/camera/sessions' &&
+          init?.method === 'POST'
+        ) {
+          return respond(
+            makeSession({ source: 'webcam', name: 'Desk' }),
+            201,
+          )
+        }
+        if (url === '/api/v1/camera/ptz') {
+          return respond(undefined, 204)
+        }
+        return respond(makeSession({ source: 'webcam' }))
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const wrapper = mountCamera()
+    await flushPromises()
+
+    expect(wrapper.find('button.start').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('a.edit-config').exists()).toBe(true)
+
+    await wrapper.find('#camera-source').setValue('webcam')
+    await flushPromises()
+    expect(wrapper.find('.config-summary').exists()).toBe(false)
+    expect(wrapper.find('button.start').attributes('disabled')).toBeUndefined()
+
+    await wrapper.find('button.start').trigger('click')
+    await flushPromises()
+
+    const call = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url) === '/api/v1/camera/sessions' &&
+        init?.method === 'POST',
+    )
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+      name: null,
+      category: null,
+      source: 'webcam',
+    })
+    expect(wrapper.find('img.live-video').exists()).toBe(true)
+    expect(wrapper.find('.ptz').exists()).toBe(false)
+    expect(wrapper.text()).toContain('ແຫຼ່ງ: ກ້ອງຄອມພິວເຕີ')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
+    await flushPromises()
+    expect(
+      fetchMock.mock.calls.map(([url]) => String(url)),
+    ).not.toContain('/api/v1/camera/ptz')
+    wrapper.unmount()
+  })
+
+  it('shows the source in history and session detail', async () => {
+    const historyItem = {
+      id: 2,
+      name: 'Desk',
+      source: 'webcam',
+      status: 'stopped',
+      started_at: '2026-12-12T10:00:00',
+      ended_at: '2026-12-12T10:05:00',
+      people_count: 1,
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url === '/api/v1/camera/config') {
+          return respond(CAMERA_CONFIG)
+        }
+        if (url === '/api/v1/camera/status') {
+          return respond(null)
+        }
+        if (url.startsWith('/api/v1/camera/sessions?')) {
+          return respond({
+            items: [historyItem],
+            total: 1,
+            page: 1,
+            page_size: 50,
+          })
+        }
+        return respond(
+          makeSession({
+            id: 2,
+            name: 'Desk',
+            source: 'webcam',
+            status: 'stopped',
+            ended_at: '2026-12-12T10:05:00',
+          }),
+        )
+      }),
+    )
+    const wrapper = mountCamera()
+    await flushPromises()
+
+    expect(wrapper.find('.session-meta').text()).toContain(
+      'ແຫຼ່ງ: ກ້ອງຄອມພິວເຕີ',
+    )
+
+    await wrapper.find('.session-open').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.history-detail .session-meta').text()).toContain(
+      'ແຫຼ່ງ: ກ້ອງຄອມພິວເຕີ',
     )
   })
 })

@@ -9,7 +9,11 @@ async function mountView() {
     routes: [
       { path: '/', component: HomeView },
       { path: '/analyze', component: { template: '<div />' } },
+      { path: '/video', component: { template: '<div />' } },
+      { path: '/camera', component: { template: '<div />' } },
       { path: '/people', component: { template: '<div />' } },
+      { path: '/settings', component: { template: '<div />' } },
+      { path: '/about', component: { template: '<div />' } },
     ],
   })
   await router.push('/')
@@ -20,30 +24,25 @@ async function mountView() {
 }
 
 describe('HomeView', () => {
-  it('explains the app in Lao', async () => {
+  it('shows a card for every menu with its link', async () => {
     const wrapper = await mountView()
 
-    expect(wrapper.find('h1').text()).toContain('Visage')
-    expect(wrapper.text()).toContain('ກ່ຽວກັບແອັບພລິເຄຊັນ')
-    expect(wrapper.text()).toContain('ປິດຊຸດ')
-    expect(wrapper.text()).toContain('ບໍ່ຮູ້ຈັກ')
-  })
-
-  it('lists the features and the how-to steps', async () => {
-    const wrapper = await mountView()
-
-    expect(wrapper.text()).toContain('ຄຸນສົມບັດຫຼັກ')
-    expect(wrapper.text()).toContain('ວິທີໃຊ້')
-    expect(wrapper.findAll('.features li')).toHaveLength(7)
-    expect(wrapper.findAll('.steps li')).toHaveLength(5)
-  })
-
-  it('links to the analyze and people pages', async () => {
-    const wrapper = await mountView()
-
-    const links = wrapper.findAll('.actions a')
-    expect(links).toHaveLength(2)
-    expect(links[0]?.attributes('href')).toBe('/analyze')
-    expect(links[1]?.attributes('href')).toBe('/people')
+    expect(wrapper.find('h1').text()).toBe('Visage')
+    const cards = wrapper.findAll('.card-grid .card')
+    expect(cards).toHaveLength(6)
+    expect(cards.map((card) => card.attributes('href'))).toEqual([
+      '/analyze',
+      '/video',
+      '/camera',
+      '/people',
+      '/settings',
+      '/about',
+    ])
+    expect(wrapper.text()).toContain('ວິເຄາະ')
+    expect(wrapper.text()).toContain('ວິດີໂອ')
+    expect(wrapper.text()).toContain('ກ້ອງ')
+    expect(wrapper.text()).toContain('ບຸກຄົນ')
+    expect(wrapper.text()).toContain('ການຕັ້ງຄ່າ')
+    expect(wrapper.text()).toContain('ກ່ຽວກັບ')
   })
 })

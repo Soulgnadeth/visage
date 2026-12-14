@@ -517,6 +517,107 @@
 
 ---
 
+## ໄລຍະທີ 23 — ກ້ອງຄອມພິວເຕີ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ໃຊ້ໜ້າ "ກ້ອງ" ດຽວກັນກັບໂຕເລືອກແຫຼ່ງ (Reolink / ຄອມພິວເຕີ); webcam ຖືກເປີດດ້ວຍ OpenCV ຝັ່ງ backend ແລະ ບໍ່ມີ PTZ. ກວດແລ້ວເຄື່ອງມີ "Integrated Webcam" (2026-12-14, ຍັງບໍ່ໄດ້ເປີດ).
+
+- [x] **T-106** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-039/FR-040, NFR-016, A-18, E-50..E-54, US-022, §2.13, §6.13; AD-27, §1.2.3, `source` ໃນ API #20 ແລະ `camera_sessions`, ຮູບຮ່າງ, ຄວາມສ່ຽງ ແລະ Phase 23.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-14): `requirements.md` ເພີ່ມ §2.13 (FR-039/FR-040), NFR-016, A-18, E-50..E-54, US-022 ແລະ §6.13; `architecture.md` ເພີ່ມ AD-27, §1.2.3, `source?` ໃນ `POST /camera/sessions`, `source` ໃນ `CameraSession`/`CameraSessionSummary`/`camera_sessions`, PTZ 400 ສຳລັບ webcam, ໝາຍເຫດ, ຄວາມສ່ຽງ ແລະ Phase 23; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-107** Backend: ຮັບ `source?` ໃນ `POST /camera/sessions` (ຄ່າອື່ນ → 422), ເພີ່ມຖັນ `source` ແບບ idempotent (DEFAULT `reolink`), ເປີດ webcam ດ້ວຍ OpenCV (`VISAGE_WEBCAM_INDEX`, ລອງ `CAP_DSHOW` ກ່ອນເທິງ Windows), ໃຊ້ worker/MJPEG/ການຈຳແນກ/ຮູບຕັດ+frame ດຽວກັນ, ບໍ່ອ່ານການຕັ້ງຄ່າ Reolink ສຳລັບ webcam, ສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ, PTZ → 400 ສຳລັບ webcam, `source` ໃນຜົນ/ປະຫວັດ; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບ (fake capture) ຜ່ານ; migration ບໍ່ເຮັດໃຫ້ຂໍ້ມູນເດີມປ່ຽນ.
+  ສຳເລັດ (2026-12-14): `config.webcam_index` + `VISAGE_WEBCAM_INDEX` (`.env.example`); `models/camera.py` ເພີ່ມ `source` + CHECK; `init_db` ເພີ່ມຖັນ `source` idempotent (DEFAULT `'reolink'`; dev DB ມີແລ້ວ ແຖວເດີມ 2 ແຖວ = `reolink`); `schemas/camera.py` ເພີ່ມ `source` (`Literal["reolink","webcam"]`); `camera_service` ຮັບ source `int` ແລະ `_open_webcam_capture` (Windows: `CAP_DSHOW` → `CAP_ANY` → default); `CameraSessionManager` ເລີ່ມ/ສືບຕໍ່ຕາມ `source` ໂດຍບໍ່ອ່ານ config Reolink ສຳລັບ webcam, PTZ → 400, `source` ໃນຜົນ/ປະຫວັດ. ທົດສອບໃໝ່: config, unit capture/fallback, migration, API webcam/no-config/no-PTZ/continue, invalid source, no frames → 503. **230 backend ຜ່ານ**, ruff ສະອາດ.
+- [x] **T-108** UI: ໂຕເລືອກແຫຼ່ງ (Reolink / ກ້ອງຄອມພິວເຕີ) ໃນ `CameraView`; ສະແດງສະຫຼຸບການຕັ້ງຄ່າ ແລະ ປຸ່ມ/ຄີບອດ PTZ ສະເພາະ Reolink; ບໍ່ບັງຄັບຕັ້ງຄ່າເມື່ອເລືອກ webcam; ສະແດງ `source` ໃນປະຫວັດ/ລາຍລະອຽດ; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-14): `types/camera.ts` ເພີ່ມ `CameraSource` ແລະ `source`; `api/camera.ts` ສົ່ງ `source` (ຄ່າເລີ້ມຕົ້ນ `reolink`); `CameraView.vue` ເພີ່ມ select ແຫຼ່ງກ້ອງ, ສະແດງສະຫຼຸບ/config error ສະເພາະ Reolink, ເລີ່ມໄດ້ໂດຍບໍ່ຕ້ອງຕັ້ງຄ່າເມື່ອເລືອກ webcam, ເຊື່ອງປຸ່ມ/ຄຳແນະນຳ PTZ ແລະ ປິດຄີລູກສອນໃນ session webcam, ສະແດງແຫຼ່ງໃນຄວບຄຸມ session, ປະຫວັດ ແລະ ລາຍລະອຽດ. 2 ການທົດສອບໃໝ່ + ອັບເດດ expectations; **127 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-109** ກວດກັບ webcam ຈິງ (ແລະ engine ຈິງ) ແລະ ທົບທວນໄລຍະທີ 23.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t109_webcam_check.txt` (ເລີ່ມ/ຢຸດ/ປ່ອຍອຸປະກອນ, MJPEG, ການຈຳແນກ, ບໍ່ມີ PTZ) ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-14): `backend/scripts/t109_webcam_check.py` ກັບ webcam "Integrated Webcam" ຈິງ ແລະ engine `buffalo_s`: ຈັບ frame 640×480 ມີ 1 ໃບໜ້າ, ລົງທະບຽນຄົນຊົ່ວຄາວ + ໝວດຊົ່ວຄາວ, session `webcam` ຈຳແນກໄດ້ (0.8756), MJPEG, crop + frame 200, PTZ 400, ປະຫວັດມີ `source=webcam`, ຢຸດ 0.39 s ແລະ ເປີດ webcam ຄືນໄດ້, ສືບຕໍ່ໄດ້, ລຶບ session ລຶບໄຟລ໌ (404) ແລະ ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **12/12 PASS** → `eval/results/t109_webcam_check.txt`. README ອັບເດດ (ແຫຼ່ງກ້ອງ, `VISAGE_WEBCAM_INDEX`, ຈຳນວນ test 230/127, ຫຼັກຖານ t109).
+
+**ການທົບທວນໄລຍະທີ 23 (2026-12-14): PASS.** T-106..T-109 ສຳເລັດ: ໜ້າ "ກ້ອງ" ດຽວກັນມີໂຕເລືອກແຫຼ່ງ Reolink / ກ້ອງຄອມພິວເຕີ; webcam ເປີດດ້ວຍ OpenCV ຝັ່ງ backend ໂດຍບໍ່ຕ້ອງການຕັ້ງຄ່າ Reolink ແລະ ບໍ່ມີ PTZ; `source` ຖືກບັນທຶກໃນ session, ສະແດງໃນໜ້າ/ປະຫວັດ ແລະ ການສືບຕໍ່ໃຊ້ແຫຼ່ງເດີມ. ກວດຄືນ: 230 ການທົດສອບ backend + ruff, 127 ການທົດສອບ frontend + lint/build; ກວດ webcam ຈິງ **12/12 PASS**. ຂໍ້ຈຳກັດ: webcam ດຽວຕາມ `VISAGE_WEBCAM_INDEX` (ບໍ່ມີໂຕເລືອກຫຼາຍກ້ອງໃນ UI), ບໍ່ມີການບັນທຶກສຽງ; ການກວດຈຳແນກໃຊ້ຄົນຊົ່ວຄາວທີ່ລົງທະບຽນຈາກ frame webcam ດຽວກັນ. ຍັງບໍ່ໄດ້ commit.
+
+---
+
+## ໄລຍະທີ 24 — ກອບອ້ອມໃນວິດີໂອ ແລະ ກ້ອງສົດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້. ວິດີໂອ: ບັນທຶກກອບຕໍ່ frame ທີ່ສຸ່ມ (1 fps) ແລະ ສະແດງດ້ວຍ overlay ເທິງຕົວຫຼິ້ນ (ຜູ້ໃຊ້ເລືອກ). ກ້ອງ: ແຕ້ມກອບ/ປ້າຍໃສ່ frame MJPEG ຝັ່ງ backend (ຜູ້ໃຊ້ເລືອກ).
+
+- [x] **T-110** ເພີ່ມຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-041/FR-042, NFR-017, A-19, E-55..E-62, US-023/US-024, §2.14, §6.14; AD-28/AD-29 (ແລະ ປັບ AD-14), §1.2.4, `video_frames`/`video_boxes`, `video_analyses.width/height`, ຮູບຮ່າງ `VideoFrame`/`VideoBox`, API #16/#18/#24, ຄວາມສ່ຽງ ແລະ Phase 24.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-14): `requirements.md` ເພີ່ມ §2.14, NFR-017, A-19, E-55..E-62, US-023/US-024 ແລະ §6.14; `architecture.md` ເພີ່ມ AD-28/AD-29, §1.2.4, ປັບ AD-14, ຕາຕະລາງ `video_frames`/`video_boxes`, `width/height`, ຮູບຮ່າງ `VideoFrame`/`VideoBox`, ອັບເດດ component/API/ຄວາມສ່ຽງ ແລະ Phase 24; ບໍ່ມີການປ່ຽນໂຄດ.
+- [x] **T-111** Backend (ວິດີໂອ): model `VideoFrame`/`VideoBox`, ເພີ່ມ `video_analyses.width/height` ແບບ idempotent, ເກັບກອບທຸກ frame ທີ່ສຸ່ມ (ປັບເປັນພິກເຊວວິດີໂອຕົ້ນສະບັບ, ຕັດ `max_faces`) ໃນທຸລະກຳດຽວ, ສົ່ງ `width`/`height`/`frames[]` ໃນ response, cascade ລຶບພ້ອມການວິເຄາະ, ລຶບບຸກຄົນ → SET NULL; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; ຂໍ້ມູນເກົ່າສະແດງ `frames: []`; ບໍ່ມີໄຟລ໌ໃໝ່.
+  ສຳເລັດ (2026-12-14): `models/video.py` ເພີ່ມ `VideoFrame` (`video_frames`, UNIQUE `video_analysis_id+time_ms`) ແລະ `VideoBox` (`video_boxes`, FK CASCADE/SET NULL), `VideoAnalysis.width/height`; `models/__init__.py` export; `init_db` ເພີ່ມ `width`/`height` ແບບ idempotent (dev DB ມີແລ້ວ, 5 ການວິເຄາະເກົ່າ width/height = NULL); `video_analysis_service` ເກັບ frame ທຸກອັນ (ລວມອັນທີ່ບໍ່ມີກອບ) ແລະ ກອບປັບເປັນພິກເຊວວິດີໂອຕົ້ນສະບັບ (`_original_box`), ໃນທຸລະກຳດຽວ, ບໍ່ມີໄຟລ໌ໃໝ່; `schemas/video.py` + `api/v1/videos.py` ສົ່ງ `width`/`height`/`frames[] {time_ms, boxes[] {x,y,w,h,person_id,similarity}}`. ທົດສອບໃໝ່: ກອບ/ຄະແນນ/ພິກເຊວ, ບໍ່ມີໜ້າ → boxes ຫວ່າງ, ປັບຂະໜາດ 2000×500 → (750,0,500,500), ລຶບບຸກຄົນ → person_id NULL, ລຶບວິດີໂອ → cascade frames/boxes, ແຖວເກົ່າ → `frames: []`, migration columns. **232 backend ຜ່ານ**, ruff ສະອາດ.
+- [x] **T-112** Backend (ກ້ອງ): `CameraStream.set_overlays()` + ແຕ້ມກອບ/ປ້າຍ (ຊື່ + ຄະແນນ / `ບໍ່ຮູ້ຈັກ`) ໃສ່ສຳເນົາ frame ກ່ອນ encode JPEG MJPEG, ຟອນ Noto Serif Lao ມີ fallback OpenCV, worker ສົ່ງ overlay ທຸກຮອບ (ທັງຮູ້ຈັກ ແລະ Unknown), ລ້າງເມື່ອຂາດສະຕຣີມ/ຂະໜາດບໍ່ກົງ; ບໍ່ປ່ຽນ frame RGB ສຳລັບການຈຳແນກ; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ; Unknown ຍັງບໍ່ຖືກບັນທຶກ; MJPEG ຍັງ ≥ 8 fps ໃນການກວດຈິງ.
+  ສຳເລັດ (2026-12-14): `camera_service.py` ເພີ່ມ `OverlayBox`, `draw_overlays()` (Pillow ແຕ້ມກອບ/ປ້າຍສີຂຽວ-ແດງ; ຄົ້ນຫາ TTF ລາວໃນ `frontend/public/fonts/` ແລະ ລະບົບ Windows: Phetsarath OT/Noto Serif Lao/LaoUI; fallback OpenCV `putText`), `CameraStream.set_overlays()/clear_overlays()`, ແຕ້ມໃສ່ສຳເນົາ JPEG ເທົ່ານັ້ນ (frame RGB ບໍ່ປ່ຽນ, ຂະໜາດ frame ບໍ່ກົງ = ບໍ່ແຕ້ມ), ລ້າງເມື່ອຂາດສະຕຣີມ/ຢຸດ. `camera_session_service.py` ສ້າງ overlay ທຸກໃບໜ້າ (ຊື່ · XX% ຫຼື `ບໍ່ຮູ້ຈັກ`) ແລະ ສົ່ງໃຫ້ stream; Unknown ບໍ່ຖືກບັນທຶກ. ທົດສອບໃໝ່: ການແຕ້ມກອບ/ສີ/ບໍ່ປ່ຽນ frame ເດີມ, fallback ບໍ່ມີຟອນ, JPEG ມີ overlay ແຕ່ RGB ບໍ່, ຂະໜາດບໍ່ກົງ, API ປ້າຍຄົນຮູ້ຈັກ/Unknown. **236 backend ຜ່ານ**, ruff ສະອາດ. ອັບເດດ A-19/AD-29 ໃຫ້ກົງກັບການຄົ້ນຫາຟອນ TTF.
+- [x] **T-113** UI (ວິດີໂອ): SVG overlay ເທິງ `<video>` ດ້ວຍ `viewBox` ຂອງວິດີໂອ, ຊອກ frame ທີ່ສຸ່ມຫຼ້າສຸດຕາມ `currentTime`, ອັບເດດເມື່ອ `timeupdate`/`seeked`, ປ້າຍຊື່/ຄະແນນ/Unknown, ບໍ່ສະແດງກອບສຳລັບການວິເຄາະເກົ່າທີ່ບໍ່ມີ `frames`; ປະເພດ/API ອັບເດດ; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: overlay ກົງກັບເວລາຫຼິ້ນ ແລະ ການທົດສອບ, lint, build ຜ່ານ.
+  ສຳເລັດ (2026-12-14): `types/video.ts` ເພີ່ມ `VideoBox`, `VideoFrame` ແລະ `width`/`height`/`frames` ໃນ `VideoAnalysis`; `VideoView.vue` ຫໍ່ `<video>` ໃນ `.player-wrap`, ເພີ່ມ `<svg class="video-overlay">` ດ້ວຍ `viewBox="0 0 width height"` ແລະ `preserveAspectRatio="xMidYMid meet"`, ເລືອກ frame ທີ່ `time_ms ≤ currentTime*1000` ສຸດທ້າຍ, ອັບເດດເມື່ອ `timeupdate`/`seeked`/`loadedmetadata`/`play`, ກອບສີຂຽວ (ຄົນຮູ້ຈັກ) / ແດງ dashed (Unknown) ພ້ອມປ້າຍ `ຊື່ · XX%` ຫຼື `ບໍ່ຮູ້ຈັກ`, ບໍ່ມີ overlay ເມື່ອ `frames` ຫວ່າງ; `VideoUploader.spec.ts` fixture ອັບເດດ. 2 ການທົດສອບໃໝ່ (sync 0 → 1.2 s, ການວິເຄາະເກົ່າບໍ່ມີ overlay); **129 ການທົດສອບ frontend ຜ່ານ**, lint ແລະ build ສະອາດ.
+- [x] **T-114** ກວດກັບຂໍ້ມູນຈິງ (ວິດີໂອ + ກ້ອງ) ແລະ ທົບທວນໄລຍະທີ 24.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t114_boxes_check.txt` (ກອບວິດີໂອກັບ engine ຈິງ, ກອບກ້ອງກັບ webcam/Reolink ຈິງ, fps ≥ 8, MJPEG ມີກອບ, ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ) ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-14): `backend/scripts/t114_boxes_check.py` ກັບ engine `buffalo_s`, ວິດີໂອ demo (`demo_mbappe_6s.webm`, 1600×900) ແລະ webcam ຈິງ: 7 frame / 16 ກອບ / 5 ກອບຈັບຄູ່ (max 0.9976), ກອບຢູ່ໃນຂອບເຂດພິກເຊວວິດີໂອ, ລຶບບຸກຄົນ → person_id NULL, ລຶບວິດີໂອ → cascade frame/box ແລະ ໄຟລ໌ 404; webcam ຈັບຄູ່ 0.8757, MJPEG ມີກອບຂຽວໃນ JPEG (1781 pixels), 9.0 fps ລວມ overlay, ຢຸດ 0.34 s ແລະ ເປີດ webcam ຄືນໄດ້, ລຶບຂໍ້ມູນຊົ່ວຄາວຄົບ — **19/19 PASS** → `eval/results/t114_boxes_check.txt`. ກວດ dev DB: ບໍ່ມີ frame/box/session/ບຸກຄົນ/ໝວດຊົ່ວຄາວຄ້າງ. README ອັບເດດ (ກອບໃນວິດີໂອ/ກ້ອງ, ຟອນປ້າຍ, ຫຼັກຖານ t114).
+
+**ການທົບທວນໄລຍະທີ 24 (2026-12-14): PASS.** T-110..T-113 ສຳເລັດ: ວິດີໂອບັນທຶກກອບຕໍ່ frame ທີ່ສຸ່ມ (`video_frames`/`video_boxes`, ພິກເຊວວິດີໂອຕົ້ນສະບັບ) ແລະ ສະແດງ SVG overlay ເທິງຕົວຫຼິ້ນຕາມເວລາຫຼິ້ນ; ກ້ອງແຕ້ມກອບ/ປ້າຍ (ລາວ) ໃສ່ JPEG MJPEG ໂດຍບໍ່ປ່ຽນ frame ສຳລັບການຈຳແນກ. ກວດຄືນ: 236 ການທົດສອບ backend + ruff, 129 ການທົດສອບ frontend + lint/build; ກວດຈິງ **19/19 PASS**. ຂໍ້ຈຳກັດ: ກອບວິດີໂອມີພຽງ frame ທີ່ສຸ່ມ 1 fps (ບໍ່ແມ່ນທຸກ frame, ບໍ່ມີ tracking), ການວິເຄາະເກົ່າບໍ່ມີກອບ, ປ້າຍກ້ອງຕ້ອງມີຟອນ TrueType ລາວ (fallback OpenCV ບໍ່ສະແດງພາສາລາວ); ການກວດກ້ອງໃຊ້ webcam ຈິງ (Reolink ໃຊ້ໂຄດສະຕຣີມ/overlay ດຽວກັນ, ກວດດ້ວຍ API test). ຍັງບໍ່ໄດ້ commit.
+
+---
+
+## ໄລຍະທີ 25 — ບັນທຶກຄັ້ງທຳອິດຕໍ່ບຸກຄົນໃນ session ກ້ອງ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ແຕ່ລະຄົນຖືກຈຳແນກ/ບັນທຶກພຽງຄັ້ງທຳອິດທີ່ເຫັນ; frame ຕໍ່ໄປຍັງສະແດງກອບ/ປ້າຍດ້ວຍຄ່າ cache ແຕ່ບໍ່ອັບເດດ.
+
+- [x] **T-115** ປ່ຽນພຶດຕິກຳ session ກ້ອງໃຫ້ບັນທຶກຄັ້ງທຳອິດຕໍ່ບຸກຄົນ (backend + ເອກະສານ + ທົດສອບ).
+  ສຳເລັດເມື່ອ: ແຖວ `session_people` ບໍ່ຖືກອັບເດດຫຼັງສ້າງ; ກອບ/ປ້າຍຍັງສະແດງດ້ວຍຄ່າ cache; ການທົດສອບ ແລະ ruff ຜ່ານ; ເອກະສານອັບເດດ.
+  ສຳເລັດ (2026-12-14): `camera_session_service.py`: cache `_seen_people` (person_id → ຊື່, ຄະແນນ) ໂຫຼດຈາກ `session.people` ຕອນ attach (continue ດ້ວຍ); ຮອບທຳອິດສ້າງແຖວດ້ວຍ `_record_first_sighting` (first_seen = last_seen, sightings = 1, ຄະແນນ/ຮູບຕັດ/frame ຄັ້ງທຳອິດ), ຮອບຕໍ່ໄປຂອງຄົນເຄີຍເຫັນແຕ້ມ overlay ດ້ວຍຄ່າ cache ແລະ ບໍ່ຂຽນ DB/ໄຟລ໌; ລຶບ `_upsert`/stale files; ລ້າງ cache ຕອນຢຸດ/shutdown; ອັບເດດ test start/continue (sightings ຄົງ 1, last_seen/crop/frame ຄົງເດີມ, overlay cache). `requirements.md` §2.15 FR-043, US-025, E-63/E-64, §6.15; `architecture.md` AD-30 (AD-18/AD-23 ໝາຍເຫດ), §1.2.2/1.2.3, component/notes, Phase 25; README. **236 backend ຜ່ານ**, ruff ສະອາດ; frontend ບໍ່ປ່ຽນ (129 ຜ່ານກ່ອນໜ້າ).
+
+**ການທົບທວນໄລຍະທີ 25 (2026-12-14): PASS.** T-115 ສຳເລັດ: ແຕ່ລະບຸກຄົນໃນ session ກ້ອງຖືກບັນທຶກຄັ້ງທຳອິດດຽວ ແລະ ບໍ່ອັບເດດ; ກອບ/ປ້າຍຂອງຄົນເຄີຍເຫັນຍັງສະແດງດ້ວຍຊື່/ຄະແນນ cache; ຄົນໃໝ່ຍັງບັນທຶກຄັ້ງທຳອິດ; Unknown ບໍ່ຖືກບັນທຶກ. ກວດຄືນ: 236 ການທົດສອບ backend + ruff; ການທົດສອບ API ກວມການບໍ່ອັບເດດ (sightings/last_seen/crop/frame/overlay) ແລະ continue. ຂໍ້ຈຳກັດ: `sightings` ຂອງແຖວໃໝ່ເປັນ 1 ສະເໝີ; ບໍ່ໄດ້ລັນກວດກ້ອງຈິງຄືນ (ໃຊ້ API test ດ້ວຍ fake stream/engine ດຽວກັນ). ຍັງບໍ່ໄດ້ commit.
+
+---
+
+## ໄລຍະທີ 26 — ຄວາມລຽນຂອງກອບ ແລະ ການຫຼິ້ນອັດຕະໂນມັດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ຫຼິ້ນວິດີໂອໃໝ່ແບບສຽງປິດອັດຕະໂນມັດ, ສຸ່ມວິດີໂອ 3 fps, ກ້ອງຈຳແນກທຸກໆ 0.4 s, overlay ອັບເດດດ້ວຍ rAF.
+
+- [x] **T-116** ປັບຄ່າເລີ້ມຕົ້ນ ແລະ UI ໃຫ້ກອບລຽນຂຶ້ນ (backend + frontend + ເອກະສານ + ທົດສອບ).
+  ສຳເລັດເມື່ອ: ຄ່າເລີ້ມຕົ້ນໃໝ່ຖືກໃຊ້; ວິດີໂອໃໝ່ຫຼິ້ນ muted ອັດຕະໂນມັດ; overlay ອັບເດດ rAF ຂະນະຫຼິ້ນ; ການທົດສອບ/lint/build/ruff ຜ່ານ.
+  ສຳເລັດ (2026-12-14): `config.py` + `.env.example` ປ່ຽນ `video_sample_fps` 1→**3** ແລະ `camera_detect_interval_seconds` 1.0→**0.4**; `video_service.py` docstring; tests config defaults + `test_default_sampling_uses_three_fps` (6 frames 0/400/700/1000/1400/1700 ms) + `one_fps` autouse fixture ສຳລັບ test ເດີມ. `VideoView.vue`: `:muted`/`:autoplay` ສຳລັບຜົນໃໝ່ (ເອີ້ນ `play()` ຢ່າງປອດໄພ; ເປີດວິດີໂອເກົ່າບໍ່ autoplay), loop `requestAnimationFrame` ຕອນ play/pause/ended/unmount, ອັບເດດ `currentMs` ທຸກ frame; 2 ການທົດສອບໃໝ່ (muted autoplay + play ຖືກເອີ້ນ; rAF ເລີ່ມ/ຢຸດ). ເອກະສານ: FR-020/023/041/042/044, NFR-013, A-11, E-65, US-026, §2.16/§6.16, AD-14/AD-31, README (3 fps, 0.4 s, autoplay). **237 backend ຜ່ານ**, ruff ສະອາດ; **131 frontend ຜ່ານ**, lint/build ສະອາດ.
+
+**ການທົບທວນໄລຍະທີ 26 (2026-12-14): PASS.** T-116 ສຳເລັດ: ວິດີໂອໃໝ່ຫຼິ້ນແບບສຽງປິດອັດຕະໂນມັດ (ຖ້າ browser ບລັອກ ຜູ້ໃຊ້ກົດຫຼິ້ນ), overlay ອັບເດດທຸກ frame ຂະນະຫຼິ້ນ, ຄ່າເລີ້ມຕົ້ນ 3 fps (ວິດີໂອ) ແລະ 0.4 s (ກ້ອງ). ກວດຄືນ: 237 backend + ruff, 131 frontend + lint/build. ຂໍ້ຈຳກັດ: ບໍ່ມີ tracking ລະຫວ່າງ frame; browser ອາດບລັອກ autoplay (ມີ fallback ກົດຫຼິ້ນ); ບໍ່ໄດ້ລັນກວດກ້ອງ/ວິດີໂອຈິງຄືນຫຼັງປ່ຽນ default (ການວັດແທກ NFR-013/014 ຕ້ອງເຮັດໃໝ່ຖ້າຕ້ອງການຫຼັກຖານ). ຍັງບໍ່ໄດ້ commit.
+
+---
+
+## ໄລຍະທີ 27 — ສາມໜ້າຕໍ່ເມນູ ແລະ ການຄົ້ນຫາປະຫວັດ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ແຕ່ລະເມນູ Analyze/Video/Camera ແຍກເປັນ 3 ໜ້າ (ລາຍການ + ຄົ້ນຫາ + ປຸ່ມໃໝ່ → ສ້າງໃໝ່ → ລາຍລະອຽດ + ລຶບ + ກັບໄປລາຍການ). ການຄົ້ນຫາເປັນຝັ່ງ backend (`query?`).
+
+- [x] **T-117** ຮ່າງຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-045/FR-046, US-027/US-028, A-20, E-66..E-69, §2.17, §6.17; AD-32/AD-33, §1.2.5 ເສັ້ນທາງ 3 ໜ້າ/ເມນູ, ຕາຕະລາງ `query?` ໃນ API #3/#17/#26, component/view rows, ໝາຍເຫດ, ຄວາມສ່ຽງ ແລະ Phase 27.
+  ສຳເລັດເມື່ອ: ເອກະສານສອດຄ່ອງ ແລະ ຖືກກວດທົບ; ບໍ່ມີການປ່ຽນໂຄດ.
+  ສຳເລັດ (2026-12-14): `requirements.md` ເພີ່ມ §2.17 (FR-045/046), US-027/028, A-20, E-66..E-69 ແລະ §6.17; `architecture.md` ເພີ່ມ AD-32/AD-33, §1.2.5 (ເສັ້ນທາງ `/analyze`, `/analyze/new`, `/analyses/:id`, `/video`, `/video/new`, `/video/:id`, `/camera`, `/camera/new`, `/camera/sessions/:id`), ອັບເດດ view rows, `query?` ໃນ #3/#17/#26, ໝາຍເຫດ ແລະ ຄວາມສ່ຽງ; ບໍ່ມີການປ່ຽນໂຄດ. (ພົບ AD-27 ຫາຍໄປກ່ອນໜ້າ ແລະ ໄດ້ກູ້ຄືນໃນ T-117.)
+- [x] **T-118** Backend: ເພີ່ມ query param `query?` (trim, ≤ 100) ໃນ `GET /analyses`, `GET /video-analyses`, `GET /camera/sessions`; ກັ່ນຕອງ `original_filename`/`camera_sessions.name` ແບບ case-insensitive substring + escape `%`/`_`; `total` ນັບຕາມ query; ທົດສອບ.
+  ສຳເລັດເມື່ອ: ການທົດສອບຜ່ານ (case, ຊ່ອງວ່າງ, wildcard literal, ບໍ່ພົບ, pagination + query); ບໍ່ມີ query = ພຶດຕິກຳເດີມ.
+  ສຳເລັດ (2026-12-14): `app/utils/search.py` (`normalize_query` trim/blank/≤100 → 422, `like_pattern` escape `%`/`_`/`\\`); `analysis_service.list_analyses`, `video_analysis_service.list_video_analyses`, `CameraSessionManager.history` ຮັບ `query?` ແລະ ກັ່ນຕອງ `original_filename`/`coalesce(camera_sessions.name,'')` ດ້ວຍ `ilike(..., escape='\\')` ທັງ rows ແລະ total; API #3/#17/#26 ຮັບ `query` param. ທົດສອບໃໝ່ `tests/api/test_search.py` (case/trim/blank, `%`/`_` literal, ບໍ່ພົບ, pagination+query, query > 100 → 422, ວິດີໂອ, session ກ້ອງ). **241 backend ຜ່ານ**, ruff ສະອາດ. UI ເປັນ T-119.
+- [x] **T-119** UI: ແຍກ Analyze/Video/Camera ເປັນ view ລາຍການ, ສ້າງໃໝ່ ແລະ ລາຍລະອຽດ (ເສັ້ນທາງໃນ §1.2.5), ປຸ່ມ "ໃໝ່"/"ກັບໄປລາຍການ"/"ລຶບ", ຊ່ອງຄົ້ນຫາ + ປຸ່ມຄົ້ນຫາ (Enter ໄດ້), ຈັດການປຸ່ມ "ສືບຕໍ່" ກ້ອງ (continue → `/camera/new`), ເນັ້ນເມນູຕາມ section, ຮັກສາ `/analyses/:id`; ອັບເດດ/ເພີ່ມ tests, lint, build.
+  ສຳເລັດເມື່ອ: 3 ໜ້າເຮັດວຽກກັບ API stub; ການທົດສອບ frontend, lint ແລະ build ຜ່ານ.
+  ສຳເລັດ (2026-12-14): ສ້າງ view ໃໝ່ `AnalyzeListView`, `AnalyzeNewView`, `VideoListView`, `VideoNewView`, `VideoDetailView`, `CameraListView`, `CameraNewView`, `CameraDetailView` + `HistorySearch` (ຟອມຄົ້ນຫາ + ປຸ່ມ, Enter); `api/analyses.ts`, `api/videos.ts`, `api/camera.ts` ສົ່ງ `query`; router ເພີ່ມ 9 ເສັ້ນທາງ `/analyze`(list), `/analyze/new`, `/analyses/:id`, `/video`, `/video/new`, `/video/:id`, `/camera`, `/camera/new`, `/camera/sessions/:id`; Analyze/Video ອັບໂຫຼດສຳເລັດ → ໄປ detail (ວິດີໂອ `?autoplay=1`), ກ້ອງຢຸດ → ໄປ detail, ສືບຕໍ່ → `/camera/new`; ປຸ່ມ "ກັບໄປລາຍການ"/"ລຶບ" ຮັກສາ `q`; `AnalysisDetailView` ອັບເດດ back/delete; `App.vue` ເນັ້ນເມນູຕາມ section (ລວມ `/analyses/:id`, `/video/:id`, `/camera/sessions/:id`); `HomeView` ປຸ່ມ "ເລີ່ມວິເຄາະ" → `/analyze/new`. ເພີ່ມ `PagesFlow.spec.ts` (10 tests) + ອັບເດດ `App.spec.ts`/`HomeView.spec.ts`; **147 frontend ຜ່ານ**, lint/build ສະອາດ. ໝາຍເຫດ: ໄຟລ໌ເກົ່າ `AnalyzeView.vue`, `VideoView.vue`, `CameraView.vue` (ແລະ spec) ຍັງຢູ່ແຕ່ບໍ່ຖືກ route ແລ້ວ — ລໍຖ້າອະນຸຍາດລຶບ.
+- [x] **T-120** ກວດກັບຂໍ້ມູນຈິງ/ບຣາວເຊີ ແລະ ທົບທວນໄລຍະທີ 27.
+  ສຳເລັດເມື່ອ: ຫຼັກຖານຢູ່ `eval/results/t120_pages_check.txt` (ຄົ້ນຫາຈິງທັງສາມ API, ການນຳທາງ 3 ໜ້າ ແລະ ປຸ່ມໃນ browser, ລຶບ/ກັບໄປລາຍການ, ບໍ່ມີຂໍ້ມູນຊົ່ວຄາວຄ້າງ) ແລະ ການທົບທວນ PASS.
+  ສຳເລັດ (2026-12-14): `frontend/e2e/t120-pages.spec.ts` (Chromium ກັບ backend/Vite ຈິງ, DB ຊົ່ວຄາວ) — ອັບໂຫຼດ → detail, ກັບໄປລາຍການ, ຄົ້ນຫາ `?q=t120`, ເປີດ detail, ລຶບ → ກັບລາຍການຮັກສາ q, Video/Camera list→new→back, ເນັ້ນເມນູ → `eval/results/t120_browser_check.json` 7/7 OK; `backend/scripts/t120_pages_check.py` ກັບ app/DB ຈິງ: ສ້າງ/ລຶບຂໍ້ມູນຊົ່ວຄາວ (3 ການວິເຄາະ, 2 ວິດີໂອ, 3 session) ແລະ ກວດ search (case, trim, escape `%`/`_`, blank, ບໍ່ພົບ, >100 → 422, ວິດີໂອ, session) — **18/18 PASS** → `eval/results/t120_pages_check.txt`. ລຶບ back-link class ໃຫ້ Video/Camera/Analyze new views ລະຫວ່າງ browser check.
+
+**ການທົບທວນໄລຍະທີ 27 (2026-12-14): PASS.** T-117..T-120 ສຳເລັດ: ແຕ່ລະເມນູ Analyze/Video/Camera ມີ 3 ໜ້າ (ລາຍການ + ຄົ້ນຫາ + ໃໝ່ → ສ້າງໃໝ່ → ລາຍລະອຽດ + ລຶບ/ກັບໄປລາຍການ), ຄົ້ນຫາຝັ່ງ backend `query?` (ຊື່ໄຟລ້ອມ/ຊື່ session), `/analyses/:id` ຍັງໃຊ້ໄດ້. ກວດຄືນ: 241 ການທົດສອບ backend + ruff, 147 ການທົດສອບ frontend + lint/build; ກວດຈິງ **18/18 PASS**. ຂໍ້ຈຳກັດ: ຄົ້ນຫາຕາມຊື່ໄຟລ້ອມ/ຊື່ session ເທົ່ານັ້ນ (ບໍ່ມີຊື່ບຸກຄົນ/ວັນທີ/ໝວດ); ບໍ່ມີ pagination UI (ໂຫຼດ 100/50 ລາຍການ); ໄຟລ໌ເກົ່າ `AnalyzeView.vue`, `VideoView.vue`, `CameraView.vue` (+spec) ຍັງບໍ່ຖືກລຶບ (ລໍຖ້າອະນຸຍາດ); e2e suite ເກົ່າ `browser-check.spec.ts`/`demo*.spec.ts` ຂຽນຕາມການໃຊ້ໜ້າເດີມ (inline) ຍັງບໍ່ໄດ້ອັບເດດ — ຕ້ອງແກ້ຖ້າຈະລັນ E2E ທັງໝົດ. ຍັງບໍ່ໄດ້ commit.
+
+---
+
+## ໄລຍະທີ 28 — ໜ້າຫຼັກແບບກາດ ແລະ ອາະສິດ MIT (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-14 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ໜ້າຫຼັກເປັນກາດລິ້ງໄປແຕ່ລະເມນູ, footer ປ່ຽນເປັນ MIT License, ຍ້າຍຄຳປະກາດຈັນຍາບັນ (NFR-005) ໄປໜ້າ "ກ່ຽວກັບ" (ຜູ້ໃຊ້ເລືອກ).
+
+- [x] **T-121** ໜ້າຫຼັກແບບກາດ + footer MIT License + LICENSE file + ຍ້າຍຄຳປະກາດຈັນຍາບັນໄປ About; ທົດສອບ/lint/build.
+  ສຳເລັດເມື່ອ: ໜ້າຫຼັກມີກາດຄົບທຸກເມນູ; footer ລິ້ງ MIT License; ຈັນຍາບັນຢູ່ About; ການທົດສອບ/lint/build ຜ່ານ.
+  ສຳເລັດ (2026-12-14): `HomeView.vue` ປ່ຽນເປັນກາດ 6 ອັນ (`/analyze`, `/video`, `/camera`, `/people`, `/settings`, `/about`); `App.vue` footer ສະແດງ `MIT License` ລິ້ງ `/LICENSE` + `© 2026 Visage contributors`; ເພີ່ມ `LICENSE` (MIT, 2026, Visage contributors) ແລະ `frontend/public/LICENSE`; `frontend/package.json` `"license": "MIT"`; ຄຳປະກາດຈັນຍາບັນຍ້າຍໄປ `AboutView.vue` (`.ethics`); ອັບເດດ `HomeView.spec.ts`, `App.spec.ts`, `AboutView.spec.ts`. **147 frontend ຜ່ານ**, lint/build ສະອາດ. **Phase 28 review PASS.**
+- [x] **T-122** ປ່ຽນຄຳ "ຂີດຈຳກັດ" ເປັນ "Threshold" ສະເພາະບ່ອນໝາຍເຖິງ match threshold (SettingsView heading/description/aria-labels/validation, VideoDetail summary, Home Settings card); ບ່ອນອື່ນທີ່ໝາຍເຖິງ size/file limit ຍັງຄົງເດີມ. ອັບເດດ `SettingsView.spec.ts`. 34 tests ທີ່ກ່ຽວຂ້ອງຜ່ານ, lint/build ສະອາດ.
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -544,6 +645,12 @@
 | FR-034 | T-094, T-095 |
 | FR-035, FR-036 | T-099, T-100, T-101 |
 | FR-037, FR-038 | T-103, T-104, T-105 |
+| FR-039, FR-040 | T-107, T-108, T-109 |
+| FR-041 | T-111, T-113, T-114 |
+| FR-042 | T-112, T-114 |
+| FR-043 | T-115 |
+| FR-044 | T-116 |
+| FR-045, FR-046 | T-118, T-119, T-120 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |
@@ -557,3 +664,5 @@
 | NFR-013 | T-071, T-074 |
 | NFR-014 | T-076, T-077, T-079 |
 | NFR-015 | T-085, T-087 |
+| NFR-016 | T-107, T-109 |
+| NFR-017 | T-112, T-114 |

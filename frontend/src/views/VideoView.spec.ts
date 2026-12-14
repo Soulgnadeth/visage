@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type {
   VideoAnalysis,
   VideoAnalysisSummary,
+  VideoFrame,
   VideoPerson,
 } from '../types'
 import VideoView from './VideoView.vue'
@@ -36,15 +37,47 @@ const unknown: VideoPerson = {
   crop_url: '/media/thumbs/v_y.jpg',
 }
 
+const frames: VideoFrame[] = [
+  {
+    time_ms: 0,
+    boxes: [
+      {
+        x: 20,
+        y: 0,
+        w: 120,
+        h: 120,
+        person_id: 7,
+        similarity: 0.9,
+      },
+    ],
+  },
+  {
+    time_ms: 1000,
+    boxes: [
+      {
+        x: 10,
+        y: 10,
+        w: 50,
+        h: 50,
+        person_id: null,
+        similarity: null,
+      },
+    ],
+  },
+]
+
 const analysis: VideoAnalysis = {
   ...summary,
   video_url: '/media/videos/x.mp4',
+  width: 160,
+  height: 120,
   sampled_fps: 1,
   frames_analyzed: 2,
   model_name: 'fake_engine',
   threshold_used: 0.4,
   inference_ms: 12,
   people: [matched, unknown],
+  frames,
 }
 
 function respond(body: unknown, status = 200): Response {
@@ -82,6 +115,7 @@ async function uploadClip(wrapper: ReturnType<typeof mount>): Promise<void> {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe('VideoView', () => {
@@ -123,6 +157,69 @@ describe('VideoView', () => {
     expect(people[1]?.text()).toContain('ບໍ່ຮູ້ຈັກ')
     expect(people[1]?.text()).toContain('—')
     expect(people[1]?.classes()).toContain('unknown')
+  })
+
+  it('autoplays a newly analyzed video muted', async () => {
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (
+          url === '/api/v1/video-analyses' &&
+          init?.method === 'POST'
+        ) {
+          return respond(analysis)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+    await uploadClip(wrapper)
+
+    expect(play).toHaveBeenCalled()
+    const video = wrapper.find('video').element as HTMLVideoElement
+    expect(video.muted).toBe(true)
+    expect(video.autoplay).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('refreshes the overlay with requestAnimationFrame while playing', async () => {
+    const raf = vi.fn(() => 1)
+    const cancel = vi.fn()
+    vi.stubGlobal('requestAnimationFrame', raf)
+    vi.stubGlobal('cancelAnimationFrame', cancel)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (
+          url === '/api/v1/video-analyses' &&
+          init?.method === 'POST'
+        ) {
+          return respond(analysis)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+    await uploadClip(wrapper)
+    raf.mockClear()
+    cancel.mockClear()
+
+    await wrapper.find('video').trigger('play')
+    expect(raf).toHaveBeenCalled()
+    await wrapper.find('video').trigger('pause')
+    expect(cancel).toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('shows the no-faces state for an empty result', async () => {
@@ -220,6 +317,87 @@ describe('VideoView', () => {
 
     expect(calls).toContain('DELETE /api/v1/video-analyses/5')
     expect(wrapper.find('video').exists()).toBe(false)
+  })
+
+  it('draws boxes synced to the playback time', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (
+          url === '/api/v1/video-analyses' &&
+          init?.method === 'POST'
+        ) {
+          return respond(analysis)
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+    await uploadClip(wrapper)
+
+    const overlay = wrapper.find('svg.video-overlay')
+    expect(overlay.exists()).toBe(true)
+    expect(overlay.attributes('viewBox')).toBe('0 0 160 120')
+    expect(overlay.attributes('preserveAspectRatio')).toBe(
+      'xMidYMid meet',
+    )
+    let rect = wrapper.find('svg.video-overlay rect')
+    expect(rect.attributes('x')).toBe('20')
+    expect(rect.attributes('y')).toBe('0')
+    expect(rect.attributes('width')).toBe('120')
+    expect(rect.attributes('height')).toBe('120')
+    expect(rect.classes()).toContain('known')
+    expect(wrapper.find('svg.video-overlay text').text()).toContain(
+      'Ada Lovelace · 90%',
+    )
+
+    const video = wrapper.find('video').element as HTMLVideoElement
+    Object.defineProperty(video, 'currentTime', {
+      configurable: true,
+      value: 1.2,
+    })
+    await wrapper.find('video').trigger('timeupdate')
+    await flushPromises()
+
+    rect = wrapper.find('svg.video-overlay rect')
+    expect(rect.attributes('x')).toBe('10')
+    expect(rect.classes()).toContain('unknown')
+    expect(wrapper.find('svg.video-overlay text').text()).toContain(
+      'ບໍ່ຮູ້ຈັກ',
+    )
+  })
+
+  it('shows no overlay for an older analysis without frames', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        const url = String(path)
+        if (
+          url === '/api/v1/video-analyses' &&
+          init?.method === 'POST'
+        ) {
+          return respond({
+            ...analysis,
+            width: null,
+            height: null,
+            frames: [],
+          })
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        return respond({ items: [summary], total: 1, page: 1, page_size: 10 })
+      }),
+    )
+    const wrapper = await mountView()
+    await uploadClip(wrapper)
+
+    expect(wrapper.find('video').exists()).toBe(true)
+    expect(wrapper.find('svg.video-overlay').exists()).toBe(false)
   })
 
   it('opens a previous video from the list', async () => {

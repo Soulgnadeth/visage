@@ -7,7 +7,7 @@ from app.models.face import Face
 from app.models.person import Person
 from app.models.reference_image import ReferenceImage
 from app.models.setting import Setting
-from app.models.video import VideoAnalysis, VideoPerson
+from app.models.video import VideoAnalysis, VideoBox, VideoFrame, VideoPerson
 
 __all__ = [
     "Analysis",
@@ -19,5 +19,7 @@ __all__ = [
     "SessionPerson",
     "Setting",
     "VideoAnalysis",
+    "VideoBox",
+    "VideoFrame",
     "VideoPerson",
 ]

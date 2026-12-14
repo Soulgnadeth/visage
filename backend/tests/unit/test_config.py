@@ -23,6 +23,7 @@ VISAGE_VARS = (
     "VISAGE_CAMERA_DETECT_INTERVAL_SECONDS",
     "VISAGE_CAMERA_JPEG_WIDTH",
     "VISAGE_CAMERA_PTZ_SPEED",
+    "VISAGE_WEBCAM_INDEX",
 )
 
 
@@ -38,7 +39,7 @@ def test_defaults_when_nothing_is_configured(monkeypatch):
     assert settings.max_faces == 50
     assert settings.max_video_mb == 100
     assert settings.max_video_seconds == 30
-    assert settings.video_sample_fps == 1
+    assert settings.video_sample_fps == 3
     assert settings.model_name == "buffalo_s"
     assert settings.cors_origin == "http://localhost:5173"
     assert settings.camera_ip == ""
@@ -47,9 +48,10 @@ def test_defaults_when_nothing_is_configured(monkeypatch):
     assert settings.camera_rtsp_port == 554
     assert settings.camera_rtsp_path == "/h264Preview_01_sub"
     assert settings.camera_onvif_port == 8000
-    assert settings.camera_detect_interval_seconds == 1.0
+    assert settings.camera_detect_interval_seconds == 0.4
     assert settings.camera_jpeg_width == 640
     assert settings.camera_ptz_speed == 0.6
+    assert settings.webcam_index == 0
 
 
 def test_values_are_read_from_dotenv_file(tmp_path):
@@ -72,7 +74,8 @@ def test_values_are_read_from_dotenv_file(tmp_path):
         "VISAGE_CAMERA_ONVIF_PORT=8080\n"
         "VISAGE_CAMERA_DETECT_INTERVAL_SECONDS=2.5\n"
         "VISAGE_CAMERA_JPEG_WIDTH=480\n"
-        "VISAGE_CAMERA_PTZ_SPEED=0.4\n",
+        "VISAGE_CAMERA_PTZ_SPEED=0.4\n"
+        "VISAGE_WEBCAM_INDEX=2\n",
         encoding="utf-8",
     )
 
@@ -96,6 +99,7 @@ def test_values_are_read_from_dotenv_file(tmp_path):
     assert settings.camera_detect_interval_seconds == 2.5
     assert settings.camera_jpeg_width == 480
     assert settings.camera_ptz_speed == 0.4
+    assert settings.webcam_index == 2
 
 
 def test_environment_variables_override_defaults(monkeypatch):

@@ -1,9 +1,10 @@
 """Video analysis pipeline (T-072; FR-019 ... FR-021, AD-14).
 
 Validates the upload, samples frames at 1 fps (T-071), matches each
-frame against the gallery and aggregates the result per person. Only
-aggregates are stored (`video_analyses` + `video_people`); no per-frame
-rows. Files and rows are written in one transaction (NFR-010).
+frame against the gallery and aggregates the result per person. Boxes
+for every sampled frame are stored in `video_frames` / `video_boxes`
+(AD-28); no per-frame images are kept. Files and rows are written in one
+transaction (NFR-010).
 """
 
 import logging
@@ -18,17 +19,25 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import NotFoundError, UnsupportedMediaError
-from app.models import Setting, VideoAnalysis, VideoPerson
+from app.models import (
+    Setting,
+    VideoAnalysis,
+    VideoBox,
+    VideoFrame,
+    VideoPerson,
+)
 from app.services import category_service
 from app.services.face_engine import DetectedFace, FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import VIDEO_SUFFIXES, StorageService
 from app.services.video_service import (
+    VideoMeta,
     check_video_size,
     iter_sample_frames,
     probe_video,
 )
 from app.utils.image_utils import make_thumbnail
+from app.utils.search import LIKE_ESCAPE, like_pattern, normalize_query
 
 DEFAULT_MATCH_THRESHOLD = 0.40
 
@@ -44,6 +53,24 @@ class _Aggregate:
     first_seen_ms: int = 0
     last_seen_ms: int = 0
     crop: Image.Image | None = None
+
+
+@dataclass
+class _Box:
+    """One face box in original video pixels."""
+
+    x: int
+    y: int
+    w: int
+    h: int
+    person_id: int | None
+    similarity: float | None
+
+
+@dataclass
+class _FrameBoxes:
+    time_ms: int
+    boxes: list[_Box]
 
 
 def analyze_video(
@@ -67,8 +94,8 @@ def analyze_video(
         threshold = _match_threshold(db)
         if not gallery.is_loaded:
             gallery.build_from_session(db, engine.model_name)
-        aggregates, poster, frames, inference_ms = _scan(
-            temp_path, engine, gallery, threshold, category
+        aggregates, poster, frame_rows, inference_ms = _scan(
+            temp_path, engine, gallery, threshold, category, meta
         )
         if poster is None:
             raise UnsupportedMediaError("ບໍ່ສາມາດອ່ານ frame ຈາກວິດີໂອໄດ້.")
@@ -79,8 +106,8 @@ def analyze_video(
             aggregates,
             poster,
             original_filename,
-            meta.duration_ms,
-            frames,
+            meta,
+            frame_rows,
             inference_ms,
             threshold,
             category,
@@ -92,11 +119,25 @@ def analyze_video(
 
 
 def list_video_analyses(
-    db: Session, page: int = 1, page_size: int = 20
+    db: Session,
+    page: int = 1,
+    page_size: int = 20,
+    query: str | None = None,
 ) -> tuple[list[VideoAnalysis], int]:
-    total = db.scalar(select(func.count(VideoAnalysis.id))) or 0
+    search = normalize_query(query)
+    filters = []
+    if search is not None:
+        filters.append(
+            VideoAnalysis.original_filename.ilike(
+                like_pattern(search), escape=LIKE_ESCAPE
+            )
+        )
+    total = db.scalar(
+        select(func.count(VideoAnalysis.id)).where(*filters)
+    ) or 0
     rows = db.scalars(
         select(VideoAnalysis)
+        .where(*filters)
         .order_by(VideoAnalysis.created_at.desc(), VideoAnalysis.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)
@@ -132,14 +173,19 @@ def _scan(
     gallery: GalleryIndex,
     threshold: float,
     category: str | None,
-) -> tuple[dict[int | None, _Aggregate], Image.Image | None, int, int]:
+    meta: VideoMeta,
+) -> tuple[
+    dict[int | None, _Aggregate],
+    Image.Image | None,
+    list[_FrameBoxes],
+    int,
+]:
     aggregates: dict[int | None, _Aggregate] = {}
     poster: Image.Image | None = None
-    frames = 0
+    frame_rows: list[_FrameBoxes] = []
     inference_ms = 0
 
     for sampled in iter_sample_frames(path, settings.video_sample_fps):
-        frames += 1
         image = Image.fromarray(sampled.image)
         if poster is None:
             poster = make_thumbnail(image)
@@ -151,8 +197,18 @@ def _scan(
         )
         inference_ms += round((time.perf_counter() - started) * 1000)
 
+        height, width = sampled.image.shape[:2]
+        scale_x = meta.width / width if width else 1.0
+        scale_y = meta.height / height if height else 1.0
+        frame_boxes: list[_Box] = []
         best_unknown: tuple[float | None, Image.Image] | None = None
         for face, match in zip(faces, matches):
+            x, y, w, h = _original_box(
+                face, scale_x, scale_y, meta.width, meta.height
+            )
+            frame_boxes.append(
+                _Box(x, y, w, h, match.person_id, match.similarity)
+            )
             crop = image.crop(_crop_box(face))
             if match.person_id is None:
                 if best_unknown is None or _better(
@@ -173,8 +229,9 @@ def _scan(
                 best_unknown[0],
                 best_unknown[1],
             )
+        frame_rows.append(_FrameBoxes(sampled.time_ms, frame_boxes))
 
-    return aggregates, poster, frames, inference_ms
+    return aggregates, poster, frame_rows, inference_ms
 
 
 def _save(
@@ -184,8 +241,8 @@ def _save(
     aggregates: dict[int | None, _Aggregate],
     poster: Image.Image,
     original_filename: str,
-    duration_ms: int,
-    frames: int,
+    meta: VideoMeta,
+    frame_rows: list[_FrameBoxes],
     inference_ms: int,
     threshold: float,
     category: str | None,
@@ -211,9 +268,11 @@ def _save(
             video_path=video_path,
             thumb_path=thumb_path,
             original_filename=original_filename,
-            duration_ms=duration_ms,
+            duration_ms=meta.duration_ms,
+            width=meta.width,
+            height=meta.height,
             sampled_fps=settings.video_sample_fps,
-            frames_analyzed=frames,
+            frames_analyzed=len(frame_rows),
             model_name=engine.model_name,
             threshold_used=threshold,
             category_used=category,
@@ -232,6 +291,20 @@ def _save(
                     crop_path=crop_path,
                 )
             )
+        for frame_data in frame_rows:
+            frame = VideoFrame(time_ms=frame_data.time_ms)
+            for box in frame_data.boxes:
+                frame.boxes.append(
+                    VideoBox(
+                        person_id=box.person_id,
+                        bbox_x=box.x,
+                        bbox_y=box.y,
+                        bbox_w=box.w,
+                        bbox_h=box.h,
+                        similarity=box.similarity,
+                    )
+                )
+            video.frames.append(frame)
         db.add(video)
         db.commit()
     except Exception:
@@ -243,7 +316,7 @@ def _save(
     logger.info(
         "video analysis model=%s frames=%d people=%d inference_ms=%d",
         engine.model_name,
-        frames,
+        len(frame_rows),
         len(entries),
         inference_ms,
     )
@@ -279,6 +352,22 @@ def _better(candidate: float | None, current: float | None) -> bool:
 def _crop_box(face: DetectedFace) -> tuple[int, int, int, int]:
     x, y, width, height = face.bbox
     return (x, y, x + width, y + height)
+
+
+def _original_box(
+    face: DetectedFace,
+    scale_x: float,
+    scale_y: float,
+    video_width: int,
+    video_height: int,
+) -> tuple[int, int, int, int]:
+    """Scale a box from the sampled frame to original video pixels."""
+    x, y, width, height = face.bbox
+    left = max(0, min(round(x * scale_x), video_width - 1))
+    top = max(0, min(round(y * scale_y), video_height - 1))
+    right = max(left + 1, min(round((x + width) * scale_x), video_width))
+    bottom = max(top + 1, min(round((y + height) * scale_y), video_height))
+    return left, top, right - left, bottom - top
 
 
 def _suffix(filename: str) -> str:

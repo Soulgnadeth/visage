@@ -46,6 +46,13 @@ const logoMissing = ref(false)
       <li>ທ. ສຸພາເທບ ວິໄລສານ</li>
       <li>ອັນດາມັນ ດອກມະນີຈັນ</li>
     </ol>
+
+    <section class="ethics" aria-labelledby="ethics-title">
+      <h2 id="ethics-title">ຈັນຍາບັນ ແລະ ການນຳໃຊ້</h2>
+      <p class="notice">
+        <strong>ເພື່ອການສຶກສາເທົ່ານັ້ນ.</strong> Visage ຮູ້ຈັກສະເພາະຜູ້ທີ່ທ່ານໄດ້ເພີ່ມຮູບອ້າງອິງໃນຄັງຮູບຂອງທ່ານເທົ່ານັ້ນ; ຄົນອື່ນຈະສະແດງເປັນ “ບໍ່ຮູ້ຈັກ”. ຮູບອ້າງອິງຕ້ອງໄດ້ມາຢ່າງຖືກກົດໝາຍ ແລະ ໃຊ້ໂດຍມີການຍິນຍອມຈາກບຸກຄົນໃນຮູບ. ບໍ່ມີຖານຂໍ້ມູນດາລາສຳເລັດຮູບ ແລະ ແອັບບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ. ຮູບ ແລະ ເອັມເບດດິງທັງໝົດຢູ່ໃນເຄື່ອງນີ້.
+      </p>
+    </section>
   </section>
 </template>
 
@@ -102,6 +109,25 @@ const logoMissing = ref(false)
 
 .students {
   line-height: 1.8;
+}
+
+.ethics {
+  margin-top: 2rem;
+  padding: 1rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.ethics h2 {
+  margin-top: 0;
+}
+
+.ethics .notice {
+  margin-bottom: 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: #52606d;
 }
 
 @media (max-width: 640px) {

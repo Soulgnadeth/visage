@@ -9,6 +9,20 @@ export interface VideoPerson {
   crop_url: string | null
 }
 
+export interface VideoBox {
+  x: number
+  y: number
+  w: number
+  h: number
+  person_id: number | null
+  similarity: number | null
+}
+
+export interface VideoFrame {
+  time_ms: number
+  boxes: VideoBox[]
+}
+
 export interface VideoAnalysisSummary {
   id: number
   thumb_url: string | null
@@ -20,10 +34,13 @@ export interface VideoAnalysisSummary {
 
 export interface VideoAnalysis extends VideoAnalysisSummary {
   video_url: string
+  width: number | null
+  height: number | null
   sampled_fps: number
   frames_analyzed: number
   model_name: string
   threshold_used: number
   inference_ms: number
   people: VideoPerson[]
+  frames: VideoFrame[]
 }

@@ -32,10 +32,17 @@ class CameraSession(Base):
             "status IN ('active', 'stopped')",
             name="ck_camera_sessions_status",
         ),
+        CheckConstraint(
+            "source IN ('reolink', 'webcam')",
+            name="ck_camera_sessions_source",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str | None] = mapped_column(String, nullable=True)
+    source: Mapped[str] = mapped_column(
+        String, nullable=False, default="reolink"
+    )
     category_used: Mapped[str | None] = mapped_column(
         String, nullable=True
     )

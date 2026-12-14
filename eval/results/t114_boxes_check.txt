@@ -1,0 +1,31 @@
+T-114 — Bounding boxes in video and live camera
+Run: 2026-12-14 12:24:30 UTC
+Video id: 6
+Video size: 1600x900
+Frame rows: 7
+Boxes: 16 (matched 5)
+Session id: 3
+MJPEG fps with overlays: 9.0
+
+Checks:
+  PASS  temporary category created (status=201)
+  PASS  video reference frame has one face (single-face frame at 3000 ms video=1600x900)
+  PASS  temporary video person enrolled (person_id=23 ref_status=200)
+  PASS  video analysis completed with real engine (id=6 frames_analyzed=7 size=1600x900)
+  PASS  one frame row per sampled frame (frames=7 times_ok=True)
+  PASS  boxes are inside original video pixels (boxes=16 size=1600x900)
+  PASS  temporary person matched in video boxes (matched_boxes=5 max_similarity=0.9976)
+  PASS  person delete nulls box person ids (delete=204 all_null=True)
+  PASS  video delete cascades frames and boxes (delete=204 boxes_before=16 frames_left=0 boxes_left=0)
+  PASS  webcam reference frame has one face (size=640x480 reads=1 faces=1)
+  PASS  temporary webcam person enrolled (person_id=23 ref_status=200)
+  PASS  webcam session started (id=3 source=webcam connected=True)
+  PASS  temporary webcam person recognized live (similarity=0.8757)
+  PASS  MJPEG stream serves a frame
+  PASS  overlay boxes set for the live frame (overlays=1 size=(640, 480) known_label_has_score=True)
+  PASS  JPEG frame contains the drawn green box (green_pixels=1781)
+  PASS  MJPEG with overlays keeps at least 8 fps (9.0 fps over 4.0 s)
+  PASS  stop releases webcam within 2 s (stop=0.34s reopened=True status=200)
+  PASS  temporary data removed (person_left=False category_left=False)
+
+RESULT: PASS

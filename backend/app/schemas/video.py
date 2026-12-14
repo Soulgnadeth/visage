@@ -2,9 +2,23 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.analysis import PersonBrief
+
+
+class VideoBoxOut(BaseModel):
+    x: int
+    y: int
+    w: int
+    h: int
+    person_id: int | None = None
+    similarity: float | None = None
+
+
+class VideoFrameOut(BaseModel):
+    time_ms: int
+    boxes: list[VideoBoxOut] = Field(default_factory=list)
 
 
 class VideoPersonOut(BaseModel):
@@ -33,6 +47,8 @@ class VideoAnalysisOut(BaseModel):
     thumb_url: str | None = None
     original_filename: str
     duration_ms: int
+    width: int | None = None
+    height: int | None = None
     sampled_fps: int
     frames_analyzed: int
     model_name: str
@@ -41,3 +57,4 @@ class VideoAnalysisOut(BaseModel):
     inference_ms: int
     created_at: datetime
     people: list[VideoPersonOut]
+    frames: list[VideoFrameOut] = Field(default_factory=list)

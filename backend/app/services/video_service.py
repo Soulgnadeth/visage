@@ -1,10 +1,11 @@
 """Video decoding and frame sampling (T-071; AD-14, AD-15).
 
-Videos are decoded with OpenCV and sampled at a fixed rate (default
-1 fps), so a 30 s clip costs about 30 inferences instead of 900. Sampled
-frames are converted to RGB and downscaled to the detection size used
-for photos (AD-07). This module only decodes and samples; analysis,
-matching and persistence belong to T-072.
+Videos are decoded with OpenCV and sampled at a fixed configurable rate
+(default 3 fps, `VISAGE_VIDEO_SAMPLE_FPS`), so a 30 s clip costs about
+90 inferences instead of 900. Sampled frames are converted to RGB and
+downscaled to the detection size used for photos (AD-07). This module
+only decodes and samples; analysis, matching and persistence belong to
+T-072.
 """
 
 from collections.abc import Iterator

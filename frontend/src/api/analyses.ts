@@ -10,6 +10,7 @@ import { http } from './http'
 export interface ListAnalysesParams {
   page?: number
   page_size?: number
+  query?: string
 }
 
 export function listAnalyses(
@@ -18,6 +19,7 @@ export function listAnalyses(
   const search = new URLSearchParams()
   if (params.page) search.set('page', String(params.page))
   if (params.page_size) search.set('page_size', String(params.page_size))
+  if (params.query) search.set('query', params.query)
   const queryString = search.toString()
   return http.get<Page<AnalysisSummary>>(
     `/api/v1/analyses${queryString ? `?${queryString}` : ''}`,

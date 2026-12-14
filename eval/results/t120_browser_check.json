@@ -1,0 +1,13 @@
+{
+  "check": "T-120 three-page navigation and search (Chromium, real API)",
+  "steps": {
+    "analyze_list_to_new": true,
+    "analyze_upload_to_detail": true,
+    "analyze_detail_back_to_list": true,
+    "analyze_search": true,
+    "analyze_delete_back_to_list": true,
+    "video_list_new_back": true,
+    "camera_list_new_back": true
+  },
+  "ok": true
+}

@@ -26,6 +26,10 @@ const deleting = ref(false)
 const showBoxes = ref(false)
 
 const analysisId = computed(() => Number(route.params.id))
+const listLocation = computed(() => ({
+  path: '/analyze',
+  query: route.query.q ? { q: String(route.query.q) } : {},
+}))
 const activeFaceId = computed(() => hoveredId.value ?? selectedId.value)
 const assignTarget = computed(
   () =>
@@ -90,7 +94,7 @@ async function confirmDelete(): Promise<void> {
     await deleteAnalysis(analysis.value.id)
     showDelete.value = false
     success('ລຶບການວິເຄາະແລ້ວ.')
-    await router.push('/analyze')
+    await router.push(listLocation.value)
   } catch (caught) {
     toastError(
       caught instanceof Error
@@ -107,7 +111,7 @@ onMounted(load)
 
 <template>
   <section class="page">
-    <p><RouterLink to="/analyze">← ວິເຄາະ</RouterLink></p>
+    <p><RouterLink :to="listLocation" class="back-link">← ກັບໄປລາຍການ</RouterLink></p>
 
     <LoadingState v-if="loading" message="ກຳລັງໂຫຼດການວິເຄາະ…" />
 

@@ -17,15 +17,19 @@ import contextlib
 import hashlib
 import os
 import re
+import sys
 import threading
 import urllib.parse
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import cv2
 import httpx
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 from app.core.errors import CameraUnavailableError
 
@@ -94,6 +98,129 @@ def build_rtsp_url(
     return f"rtsp://{credentials}{ip}:{port}{path}"
 
 
+@dataclass(frozen=True)
+class OverlayBox:
+    """One face box and label drawn on MJPEG frames (AD-29)."""
+
+    x: int
+    y: int
+    w: int
+    h: int
+    label: str
+    known: bool = True
+
+
+_FONT_CANDIDATES = (
+    Path(__file__).resolve().parents[3]
+    / "frontend"
+    / "public"
+    / "fonts"
+    / "noto-serif-lao"
+    / "NotoSerifLao-Regular.ttf",
+    Path(os.environ.get("WINDIR", "C:/Windows"))
+    / "Fonts"
+    / "PhetsarathOT-Regular.ttf",
+    Path(os.environ.get("WINDIR", "C:/Windows"))
+    / "Fonts"
+    / "NotoSerifLao-Regular.ttf",
+    Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / "LaoUI.ttf",
+    Path("/usr/share/fonts/truetype/noto/NotoSerifLao-Regular.ttf"),
+    Path("/usr/share/fonts/truetype/phetsarath/PhetsarathOT-Regular.ttf"),
+)
+_FONT_CACHE: dict[int, ImageFont.FreeTypeFont | None] = {}
+
+
+def _load_lao_font(size: int) -> ImageFont.FreeTypeFont | None:
+    """Load a Lao-capable TrueType font for overlay labels (A-19)."""
+    if size in _FONT_CACHE:
+        return _FONT_CACHE[size]
+    loaded: ImageFont.FreeTypeFont | None = None
+    for candidate in _FONT_CANDIDATES:
+        if not candidate.is_file():
+            continue
+        try:
+            loaded = ImageFont.truetype(str(candidate), size=size)
+            break
+        except OSError:
+            continue
+    _FONT_CACHE[size] = loaded
+    return loaded
+
+
+def _fallback_text(box: OverlayBox) -> str:
+    if box.label.isascii():
+        return box.label
+    return "Person" if box.known else "Unknown"
+
+
+def draw_overlays(
+    frame_bgr: np.ndarray, overlays: list[OverlayBox]
+) -> np.ndarray:
+    """Return a BGR copy with face boxes and labels drawn (AD-29)."""
+    height, width = frame_bgr.shape[:2]
+    font_size = max(12, min(20, width // 40))
+    font = _load_lao_font(font_size)
+    if font is None:
+        out = frame_bgr.copy()
+        for box in overlays:
+            color = (94, 197, 34) if box.known else (68, 68, 239)
+            x1, y1, x2, y2 = _box_rect(box, width, height)
+            cv2.rectangle(out, (x1, y1), (x2, y2), color, 2)
+            cv2.putText(
+                out,
+                _fallback_text(box),
+                (x1, max(12, y1 - 4)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.45,
+                color,
+                1,
+                cv2.LINE_AA,
+            )
+        return out
+
+    image = Image.fromarray(cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB))
+    draw = ImageDraw.Draw(image)
+    stroke = max(2, width // 320)
+    for box in overlays:
+        color = (34, 197, 94) if box.known else (239, 68, 68)
+        x1, y1, x2, y2 = _box_rect(box, width, height)
+        draw.rectangle([x1, y1, x2, y2], outline=color, width=stroke)
+        label = box.label
+        bounds = draw.textbbox((0, 0), label, font=font)
+        text_width = bounds[2] - bounds[0]
+        text_height = bounds[3] - bounds[1]
+        label_y = y1 - text_height - 8
+        if label_y < 0:
+            label_y = y1 + 2
+        label_x = max(0, min(x1, width - text_width - 10))
+        draw.rectangle(
+            [
+                label_x,
+                label_y,
+                label_x + text_width + 8,
+                label_y + text_height + 6,
+            ],
+            fill=color,
+        )
+        draw.text(
+            (label_x + 4, label_y + 2 - bounds[1]),
+            label,
+            font=font,
+            fill=(255, 255, 255),
+        )
+    return cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
+
+
+def _box_rect(
+    box: OverlayBox, width: int, height: int
+) -> tuple[int, int, int, int]:
+    x1 = max(0, min(int(box.x), width - 1))
+    y1 = max(0, min(int(box.y), height - 1))
+    x2 = max(x1 + 1, min(int(box.x + box.w), width))
+    y2 = max(y1 + 1, min(int(box.y + box.h), height))
+    return x1, y1, x2, y2
+
+
 def encode_jpeg(
     frame_bgr: np.ndarray,
     width: int = DEFAULT_JPEG_WIDTH,
@@ -119,15 +246,15 @@ def encode_jpeg(
 
 
 class CameraStream:
-    """One background RTSP reader with RGB + JPEG snapshots and reconnect."""
+    """One background reader (RTSP or webcam) with RGB/JPEG snapshots."""
 
     def __init__(
         self,
-        url: str,
+        url: str | int,
         *,
         jpeg_width: int = DEFAULT_JPEG_WIDTH,
         jpeg_quality: int = DEFAULT_JPEG_QUALITY,
-        capture_factory: Callable[[str], Any] | None = None,
+        capture_factory: Callable[[str | int], Any] | None = None,
         reconnect_delay: float = 2.0,
         max_reconnect_delay: float = 10.0,
     ) -> None:
@@ -146,6 +273,8 @@ class CameraStream:
         self._jpeg: bytes | None = None
         self._connected = False
         self._last_error: str | None = None
+        self._overlays: list[OverlayBox] = []
+        self._overlay_size: tuple[int, int] | None = None
 
     @property
     def connected(self) -> bool:
@@ -171,6 +300,19 @@ class CameraStream:
         """Return (frame id, latest JPEG bytes) for the MJPEG endpoint."""
         with self._lock:
             return self._frame_id, self._jpeg
+
+    def set_overlays(
+        self, overlays: list[OverlayBox], frame_size: tuple[int, int]
+    ) -> None:
+        """Set boxes in (x, y, w, h) pixels for frames of this size."""
+        with self._lock:
+            self._overlays = list(overlays)
+            self._overlay_size = frame_size
+
+    def clear_overlays(self) -> None:
+        with self._lock:
+            self._overlays = []
+            self._overlay_size = None
 
     def start(self) -> None:
         with self._lock:
@@ -200,6 +342,8 @@ class CameraStream:
             self._connected = False
             self._capture = None
             self._thread = None
+            self._overlays = []
+            self._overlay_size = None
 
     def _run(self) -> None:
         delay = self._reconnect_delay
@@ -208,7 +352,12 @@ class CameraStream:
             try:
                 capture = self._capture_factory(self._url)
                 if capture is None or not capture.isOpened():
-                    self._mark_disconnected("ບໍ່ສາມາດເປີດ RTSP ໄດ້.")
+                    message = (
+                        "ບໍ່ສາມາດເປີດ webcam ໄດ້."
+                        if isinstance(self._url, int)
+                        else "ບໍ່ສາມາດເປີດ RTSP ໄດ້."
+                    )
+                    self._mark_disconnected(message)
                 else:
                     with self._lock:
                         self._capture = capture
@@ -236,9 +385,16 @@ class CameraStream:
                 delay = min(delay * 2, self._max_reconnect_delay)
 
     def _publish(self, frame_bgr: np.ndarray) -> None:
+        height, width = frame_bgr.shape[:2]
+        with self._lock:
+            overlays = list(self._overlays)
+            overlay_size = self._overlay_size
+        jpeg_frame = frame_bgr
+        if overlays and overlay_size == (width, height):
+            jpeg_frame = draw_overlays(frame_bgr, overlays)
         try:
             jpeg = encode_jpeg(
-                frame_bgr, self._jpeg_width, self._jpeg_quality
+                jpeg_frame, self._jpeg_width, self._jpeg_quality
             )
         except CameraUnavailableError:
             jpeg = None
@@ -253,6 +409,8 @@ class CameraStream:
         with self._lock:
             self._connected = False
             self._last_error = message
+            self._overlays = []
+            self._overlay_size = None
 
 
 class OnvifPtzClient:
@@ -410,5 +568,26 @@ class OnvifPtzClient:
         return response.text
 
 
-def _open_capture(url: str) -> Any:
-    return cv2.VideoCapture(url, cv2.CAP_FFMPEG)
+def _open_webcam_capture(index: int) -> Any:
+    """Open a local webcam; on Windows try DirectShow first (AD-27)."""
+    backends = (
+        [cv2.CAP_DSHOW, cv2.CAP_ANY]
+        if sys.platform == "win32"
+        else [cv2.CAP_ANY]
+    )
+    for backend in backends:
+        try:
+            capture = cv2.VideoCapture(index, backend)
+        except cv2.error:
+            continue
+        if capture.isOpened():
+            return capture
+        with contextlib.suppress(Exception):
+            capture.release()
+    return cv2.VideoCapture(index)
+
+
+def _open_capture(source: str | int) -> Any:
+    if isinstance(source, int):
+        return _open_webcam_capture(source)
+    return cv2.VideoCapture(source, cv2.CAP_FFMPEG)

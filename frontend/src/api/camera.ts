@@ -3,6 +3,7 @@ import type {
   CameraConfigInput,
   CameraSession,
   CameraSessionSummary,
+  CameraSource,
   Page,
   PtzCommand,
 } from '../types'
@@ -13,21 +14,27 @@ export const CAMERA_STREAM_URL = '/api/v1/camera/stream'
 export function startCameraSession(
   name?: string,
   category?: string | null,
+  source: CameraSource = 'reolink',
 ): Promise<CameraSession> {
   return http.postJson<CameraSession>('/api/v1/camera/sessions', {
     name: name?.trim() || null,
     category: category || null,
+    source,
   })
 }
 
 export function listCameraSessions(
   page = 1,
   pageSize = 50,
+  query?: string,
 ): Promise<Page<CameraSessionSummary>> {
   const search = new URLSearchParams({
     page: String(page),
     page_size: String(pageSize),
   })
+  if (query) {
+    search.set('query', query)
+  }
   return http.get<Page<CameraSessionSummary>>(
     `/api/v1/camera/sessions?${search.toString()}`,
   )

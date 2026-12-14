@@ -118,6 +118,17 @@
   ໜ້າມີພຽງ 37–42 px, ຄຸນນະພາບບໍ່ພຽງພໍສຳລັບ embedding (ຂໍ້ຈຳກັດທີ່ດີສຳລັບການສອນ
   ເລື່ອງຄວາມລະອຽດຂອງຮູບ). ການຂະຫຍາຍພາບບໍ່ຊ່ວຍເພາະຂໍ້ມູນເດີມມີຈຳກັດ.
 
+### ຄລິບທົດສອບ (ເພີ່ມ 2026-12-12)
+
+| ໄຟລ໌ | ໃຊ້ໃນການສາທິດ | ແຫຼ່ງທີ່ມາ | ຜູ້ຂຽນ | ອາະສິດ | ໝາຍເຫດ |
+|---|---|---|---|---|---|
+| `demo/demo_football_u17_10s.webm` | ຄລິບຟຸດບອນຈິງສຳລັບທົດສອບໜ້າ Video | [File:2018 FIFA U-17 Women's World Cup - New Zealand vs Canada - 22.webm](https://commons.wikimedia.org/wiki/File:2018_FIFA_U-17_Women%27s_World_Cup_-_New_Zealand_vs_Canada_-_22.webm) | NaBUru38 | CC BY-SA 4.0 | ຕົ້ນສະບັບ VP9 WebM, 1280×720, 10.0 s; ກວດພົບ 1–2 ໜ້າໃນຊ່ວງ 0–4 s (ໜ້າ ~30 px) |
+| `demo/demo_mbappe_6s.webm` | ຄລິບ Mbappé (ເບີ 10) ໃນນັດ Real Madrid v Juventus, UCL 22 ຕຸລາ 2025 | [File:Kylian Mbappe at Real Madrid's UEFA Champions League game versus Juventus Turin on 22 October 2025 (video).webm](https://commons.wikimedia.org/wiki/File:Kylian_Mbappe_at_Real_Madrid%27s_UEFA_Champions_League_game_versus_Juventus_Turin_on_22_October_2025_(video).webm) | SdHb | CC BY-SA 4.0 | derived: ຕັດ (200,800)–(1800,1700) ຈາກ 2160×3840 ແລ້ວຫຼຸດເປັນ 1600×900, VP9, 6.6 s, 2.8 MB; ກວດພົບ 1–4 ໜ້າ, ໜ້າ 70–125 px |
+
+ບໍ່ພົບວິດີໂອ Messi ກຳລັງເຕະບານທີ່ມີອາະສິດອິດສະຫຼະໃນ Wikimedia Commons
+(ມີແຕ່ຮູບນິ້ງ, ສຽງ ແລະ animation); ມີຄລິບ Mbappé ຂ້າງເທິງທີ່ໃຊ້ທົດສອບໄດ້.
+CC BY-SA 4.0 ຕ້ອງໃຫ້ເຄຣດິດ ແລະ ແບ່ງປັນຄືນຖ້ານຳໄປໃຊ້ໃນສະໄລ້.
+
 ### ທີມຊາດສະເປນ 2026 (ເພີ່ມ 2026-12-11)
 
 ຮູບຈາກນັດຮອບຊິງ FIFA World Cup 2026 (Argentina v Spain, 19 ກໍລະກົດ 2026),

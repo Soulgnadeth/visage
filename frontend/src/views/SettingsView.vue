@@ -41,7 +41,7 @@ function validated(): number | null {
 async function save(): Promise<void> {
   const value = validated()
   if (value === null) {
-    inputError.value = 'ໃສ່ຂີດຈຳກັດລະຫວ່າງ 0.00 ຫາ 1.00.'
+    inputError.value = 'ໃສ່ Threshold ລະຫວ່າງ 0.00 ຫາ 1.00.'
     return
   }
   saving.value = true
@@ -75,11 +75,11 @@ onMounted(() => {
       <p v-if="error" class="error">{{ error }}</p>
 
       <form class="card" novalidate @submit.prevent="save">
-        <h2>ຂີດຈຳກັດການຈັບຄູ່</h2>
+        <h2>Threshold</h2>
         <p class="explain">
           ໜ້າຈະຖືກຕັ້ງຊື່ກໍ່ຕໍ່ເມື່ອຄວາມຄ້າຍຄືກັບບຸກຄົນໃນຄັງຮູບຢ່າງໜ້ອຍເທົ່າກັບຄ່ານີ້. ຄ່າຕ່ຳຈະຕັ້ງຊື່ຫຼາຍຂຶ້ນ
           (ຜິດພາດຫຼາຍຂຶ້ນ); ຄ່າສູງຈະຕັ້ງຊື່ໜ້ອຍລົງ ແຕ່ພາດຫຼາຍຂຶ້ນ. ການປ່ຽນແປງໃຊ້ກັບການວິເຄາະໃໝ່ເທົ່ານັ້ນ —
-          ການວິເຄາະເກົ່າຮັກສາຂີດຈຳກັດທີ່ບັນທຶກໄວ້.
+          ການວິເຄາະເກົ່າຮັກສາ Threshold ທີ່ບັນທຶກໄວ້.
         </p>
 
         <div class="controls">
@@ -89,7 +89,7 @@ onMounted(() => {
             min="0"
             max="1"
             step="0.01"
-            aria-label="ຂີດຈຳກັດການຈັບຄູ່"
+            aria-label="Threshold"
           />
           <input
             v-model.number="threshold"
@@ -98,7 +98,7 @@ onMounted(() => {
             max="1"
             step="0.01"
             class="number"
-            aria-label="ຄ່າຂີດຈຳກັດການຈັບຄູ່"
+            aria-label="Threshold"
           />
         </div>
 

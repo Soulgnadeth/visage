@@ -175,5 +175,40 @@ def test_init_db_adds_category_used_to_old_tables(tmp_path):
                 for column in inspect(engine).get_columns(table)
             }
             assert "category_used" in columns, table
+        video_columns = {
+            column["name"]
+            for column in inspect(engine).get_columns("video_analyses")
+        }
+        assert {"width", "height"} <= video_columns
+    finally:
+        engine.dispose()
+
+
+def test_init_db_adds_source_to_old_camera_sessions(tmp_path):
+    engine = make_engine(tmp_path / "source.db")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE TABLE camera_sessions ("
+                    "id INTEGER PRIMARY KEY, "
+                    "started_at DATETIME NOT NULL, "
+                    "ended_at DATETIME, "
+                    "status TEXT NOT NULL)"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO camera_sessions "
+                    "(id, started_at, ended_at, status) VALUES "
+                    "(1, '2026-12-12 00:00:00', NULL, 'stopped')"
+                )
+            )
+        init_db(bind=engine)
+        with engine.connect() as connection:
+            source = connection.execute(
+                text("SELECT source FROM camera_sessions WHERE id = 1")
+            ).scalar()
+        assert source == "reolink"
     finally:
         engine.dispose()

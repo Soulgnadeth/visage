@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     max_faces: int = 50
     max_video_mb: int = 100
     max_video_seconds: int = 30
-    video_sample_fps: int = 1
+    video_sample_fps: int = 3
     model_name: str = "buffalo_s"
     cors_origin: str = "http://localhost:5173"
     camera_ip: str = ""
@@ -39,9 +39,10 @@ class Settings(BaseSettings):
     camera_rtsp_port: int = 554
     camera_rtsp_path: str = "/h264Preview_01_sub"
     camera_onvif_port: int = 8000
-    camera_detect_interval_seconds: float = 1.0
+    camera_detect_interval_seconds: float = 0.4
     camera_jpeg_width: int = 640
     camera_ptz_speed: float = 0.6
+    webcam_index: int = 0
 
 
 settings = Settings()

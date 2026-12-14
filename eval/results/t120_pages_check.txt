@@ -1,0 +1,27 @@
+T-120 — Three-page navigation and history search
+Run: 2026-12-14 15:49:24 UTC
+Temporary analyses: 3 (ids [1, 2, 3])
+Temporary videos: 2 (ids [3, 4])
+Temporary camera sessions: 3 (ids [3, 4, 5])
+
+Checks:
+  PASS  face engine ready
+  PASS  analysis search is case-insensitive (total=1)
+  PASS  analysis search trims whitespace (total=1)
+  PASS  analysis search escapes % and _ (total=1)
+  PASS  blank analysis query returns all (total=3)
+  PASS  analysis search with no match is empty (total=0)
+  PASS  query longer than 100 is rejected (status=422)
+  PASS  video search filters by filename (clip_total=1 wildcard_total=1)
+  PASS  camera search filters session names (gate=1 wildcard=1 blank=3)
+  PASS  temporary data removed (analyses=False videos=False sessions=False)
+  PASS  browser: analyze_list_to_new
+  PASS  browser: analyze_upload_to_detail
+  PASS  browser: analyze_detail_back_to_list
+  PASS  browser: analyze_search
+  PASS  browser: analyze_delete_back_to_list
+  PASS  browser: video_list_new_back
+  PASS  browser: camera_list_new_back
+  PASS  browser check reported ok (T-120 three-page navigation and search (Chromium, real API))
+
+RESULT: PASS

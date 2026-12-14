@@ -92,7 +92,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain(
-      'ໃສ່ຂີດຈຳກັດລະຫວ່າງ 0.00 ຫາ 1.00.',
+      'ໃສ່ Threshold ລະຫວ່າງ 0.00 ຫາ 1.00.',
     )
     expect(
       (fetchMock.mock.calls as unknown[][]).some(
@@ -110,7 +110,7 @@ describe('SettingsView', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain(
-      'ໃສ່ຂີດຈຳກັດລະຫວ່າງ 0.00 ຫາ 1.00.',
+      'ໃສ່ Threshold ລະຫວ່າງ 0.00 ຫາ 1.00.',
     )
     expect(
       (fetchMock.mock.calls as unknown[][]).some(

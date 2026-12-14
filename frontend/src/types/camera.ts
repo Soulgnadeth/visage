@@ -1,3 +1,4 @@
+export type CameraSource = 'reolink' | 'webcam'
 export type PtzDirection = 'left' | 'right' | 'up' | 'down'
 export type PtzAction = 'start' | 'stop'
 
@@ -15,6 +16,7 @@ export interface CameraPerson {
 export interface CameraSession {
   id: number
   name: string
+  source: CameraSource
   category_used: string | null
   status: 'active' | 'stopped'
   started_at: string
@@ -28,6 +30,7 @@ export interface CameraSession {
 export interface CameraSessionSummary {
   id: number
   name: string
+  source: CameraSource
   category_used: string | null
   status: 'active' | 'stopped'
   started_at: string

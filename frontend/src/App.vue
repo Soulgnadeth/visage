@@ -1,6 +1,21 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { computed } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import ToastHost from './components/ToastHost.vue'
+
+const route = useRoute()
+const analyzeActive = computed(
+  () =>
+    route.path === '/analyze' ||
+    route.path.startsWith('/analyze/') ||
+    route.path.startsWith('/analyses/'),
+)
+const videoActive = computed(
+  () => route.path === '/video' || route.path.startsWith('/video/'),
+)
+const cameraActive = computed(
+  () => route.path === '/camera' || route.path.startsWith('/camera/'),
+)
 </script>
 
 <template>
@@ -15,9 +30,24 @@ import ToastHost from './components/ToastHost.vue'
         >
           ໜ້າຫຼັກ
         </RouterLink>
-        <RouterLink to="/analyze">ວິເຄາະ</RouterLink>
-        <RouterLink to="/video">ວິດີໂອ</RouterLink>
-        <RouterLink to="/camera">ກ້ອງ</RouterLink>
+        <RouterLink
+          to="/analyze"
+          :class="{ 'router-link-active': analyzeActive }"
+        >
+          ວິເຄະ
+        </RouterLink>
+        <RouterLink
+          to="/video"
+          :class="{ 'router-link-active': videoActive }"
+        >
+          ວິດີໂອ
+        </RouterLink>
+        <RouterLink
+          to="/camera"
+          :class="{ 'router-link-active': cameraActive }"
+        >
+          ກ້ອງ
+        </RouterLink>
         <RouterLink to="/people">ບຸກຄົນ</RouterLink>
         <RouterLink to="/settings">ການຕັ້ງຄ່າ</RouterLink>
         <RouterLink to="/about">ກ່ຽວກັບ</RouterLink>
@@ -27,8 +57,11 @@ import ToastHost from './components/ToastHost.vue'
       <RouterView />
     </main>
     <footer class="footer">
-      <p class="notice">
-        <strong>ເພື່ອການສຶກສາເທົ່ານັ້ນ.</strong> Visage ຮູ້ຈັກສະເພາະຜູ້ທີ່ທ່ານໄດ້ເພີ່ມຮູບອ້າງອິງໃນຄັງຮູບຂອງທ່ານເທົ່ານັ້ນ; ຄົນອື່ນຈະສະແດງເປັນ “ບໍ່ຮູ້ຈັກ”. ຮູບອ້າງອິງຕ້ອງໄດ້ມາຢ່າງຖືກກົດໝາຍ ແລະ ໃຊ້ໂດຍມີການຍິນຍອມຈາກບຸກຄົນໃນຮູບ. ບໍ່ມີຖານຂໍ້ມູນດາລາສຳເລັດຮູບ ແລະ ແອັບບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ. ຮູບ ແລະ ເອັມເບດດິງທັງໝົດຢູ່ໃນເຄື່ອງນີ້.
+      <p class="license">
+        <a href="/LICENSE" target="_blank" rel="noopener noreferrer">
+          MIT License
+        </a>
+        · © 2026 Visage contributors
       </p>
     </footer>
     <ToastHost />
@@ -103,12 +136,17 @@ import ToastHost from './components/ToastHost.vue'
   background: #f8fafc;
 }
 
-.notice {
+.license {
   max-width: 72rem;
   margin: 0 auto;
   font-size: 0.8rem;
   line-height: 1.5;
   color: #52606d;
+}
+
+.license a {
+  color: #2563eb;
+  font-weight: 600;
 }
 
 @media (max-width: 640px) {

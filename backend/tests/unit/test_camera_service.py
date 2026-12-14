@@ -9,10 +9,14 @@ import numpy as np
 import pytest
 
 from app.core.errors import CameraUnavailableError
+from app.services import camera_service
 from app.services.camera_service import (
     CameraStream,
     OnvifPtzClient,
+    OverlayBox,
+    _open_webcam_capture,
     build_rtsp_url,
+    draw_overlays,
     encode_jpeg,
 )
 
@@ -184,6 +188,117 @@ def test_camera_stream_stop_without_start_is_safe():
     stream = CameraStream("rtsp://camera/stream")
     stream.stop()
     assert stream.connected is False
+
+
+def test_camera_stream_accepts_webcam_index_source():
+    capture = FakeCapture([_red_frame()])
+    seen: list[object] = []
+
+    def factory(source):
+        seen.append(source)
+        return capture
+
+    stream = CameraStream(1, capture_factory=factory, reconnect_delay=0.01)
+    stream.start()
+    try:
+        assert _wait_until(lambda: stream.frame_id >= 1)
+        assert stream.latest_frame()[1] is not None
+    finally:
+        stream.stop()
+    assert seen and seen[0] == 1
+    assert capture.released
+
+
+def test_draw_overlays_marks_known_and_unknown_without_mutating():
+    frame = np.zeros((48, 64, 3), dtype=np.uint8)
+    overlays = [
+        OverlayBox(8, 12, 24, 16, "Ada · 90%", known=True),
+        OverlayBox(40, 4, 16, 16, "ບໍ່ຮູ້ຈັກ", known=False),
+    ]
+    out = draw_overlays(frame, overlays)
+    assert out.shape == frame.shape
+    assert frame.sum() == 0
+    assert tuple(out[12, 8]) == (94, 197, 34)
+    assert tuple(out[4, 40]) == (68, 68, 239)
+
+
+def test_draw_overlays_falls_back_to_opencv_without_font(monkeypatch):
+    monkeypatch.setattr(camera_service, "_load_lao_font", lambda size: None)
+    frame = np.zeros((48, 64, 3), dtype=np.uint8)
+    out = draw_overlays(
+        frame, [OverlayBox(4, 8, 20, 16, "Unknown", known=False)]
+    )
+    assert tuple(out[8, 4]) == (68, 68, 239)
+    assert out.sum() > 0
+
+
+def test_camera_stream_draws_overlays_only_in_jpeg():
+    capture = FakeCapture([_red_frame(), _red_frame()])
+    stream = CameraStream(
+        "rtsp://camera/stream",
+        jpeg_width=0,
+        capture_factory=lambda _: capture,
+        reconnect_delay=0.01,
+    )
+    stream.set_overlays([OverlayBox(4, 4, 10, 10, "Ada", True)], (64, 48))
+    stream.start()
+    try:
+        assert _wait_until(lambda: stream.frame_id >= 1)
+        _, jpeg = stream.latest_jpeg()
+        decoded = cv2.imdecode(
+            np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR
+        ).astype(int)
+        green_dominant = (decoded[:, :, 1] > decoded[:, :, 2] + 30) & (
+            decoded[:, :, 1] > decoded[:, :, 0] + 30
+        )
+        assert green_dominant.any()
+        _, rgb = stream.latest_frame()
+        assert tuple(rgb[4, 4]) == (255, 0, 0)
+    finally:
+        stream.stop()
+    assert stream._overlays == []
+
+
+def test_camera_stream_skips_overlay_for_other_frame_size():
+    capture = FakeCapture([_red_frame(), _red_frame()])
+    stream = CameraStream(
+        "rtsp://camera/stream",
+        jpeg_width=0,
+        capture_factory=lambda _: capture,
+        reconnect_delay=0.01,
+    )
+    stream.set_overlays([OverlayBox(4, 4, 10, 10, "Ada", True)], (100, 100))
+    stream.start()
+    try:
+        assert _wait_until(lambda: stream.frame_id >= 1)
+        _, jpeg = stream.latest_jpeg()
+        decoded = cv2.imdecode(
+            np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR
+        ).astype(int)
+        green_dominant = (decoded[:, :, 1] > decoded[:, :, 2] + 30) & (
+            decoded[:, :, 1] > decoded[:, :, 0] + 30
+        )
+        assert not green_dominant.any()
+        blue, green, red = (int(v) for v in decoded[4, 4])
+        assert red > 180 and green < 80 and blue < 80
+    finally:
+        stream.stop()
+
+
+def test_open_webcam_capture_falls_back_after_failed_backend(monkeypatch):
+    failed = FakeCapture(opened=False)
+    working = FakeCapture(opened=True)
+    calls: list[tuple] = []
+
+    def fake_video_capture(index, backend=cv2.CAP_ANY):
+        calls.append((index, backend))
+        return failed if len(calls) == 1 else working
+
+    monkeypatch.setattr(cv2, "VideoCapture", fake_video_capture)
+    capture = _open_webcam_capture(2)
+    assert capture is working
+    assert calls[0][0] == 2
+    assert failed.released is True
 
 
 def test_onvif_move_and_stop_discover_services():

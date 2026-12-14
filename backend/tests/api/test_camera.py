@@ -25,6 +25,16 @@ class FakeStream:
         self.started = False
         self.stopped = False
         self.dead = not connected
+        self.overlays: list = []
+        self.overlay_size: tuple[int, int] | None = None
+
+    def set_overlays(self, overlays, frame_size) -> None:
+        self.overlays = list(overlays)
+        self.overlay_size = frame_size
+
+    def clear_overlays(self) -> None:
+        self.overlays = []
+        self.overlay_size = None
 
     def start(self) -> None:
         self.started = True
@@ -67,9 +77,12 @@ def camera_api(api_factory, monkeypatch):
     stream = FakeStream()
     ptz = FakePtz()
     urls: list[str] = []
+    sources: list[str | int] = []
 
-    def stream_factory(url: str) -> FakeStream:
-        urls.append(url)
+    def stream_factory(source: str | int) -> FakeStream:
+        sources.append(source)
+        if isinstance(source, str):
+            urls.append(source)
         return stream
 
     manager = CameraSessionManager(
@@ -81,6 +94,7 @@ def camera_api(api_factory, monkeypatch):
         context.stream = stream
         context.ptz = ptz
         context.urls = urls
+        context.sources = sources
         yield context
 
 
@@ -145,6 +159,7 @@ def test_start_recognizes_person_once_and_stops(camera_api):
     person = add_person(client)
     session = start_session(client)
     assert session["status"] == "active"
+    assert session["source"] == "reolink"
     assert session["connected"] is True
     assert session["people"] == []
 
@@ -153,11 +168,24 @@ def test_start_recognizes_person_once_and_stops(camera_api):
     assert row["person_id"] == person["id"]
     assert row["name"] == "Ada"
     assert row["best_similarity"] == pytest.approx(1.0)
+    [overlay] = camera_api.stream.overlays
+    assert overlay.label == "Ada · 100%"
+    assert overlay.known is True
+    assert (overlay.x, overlay.y, overlay.w, overlay.h) == (8, 0, 32, 32)
+    assert camera_api.stream.overlay_size == (48, 32)
 
     time.sleep(0.1)
     body = session_body(client, session["id"])
     assert len(body["people"]) == 1
-    assert body["people"][0]["sightings"] >= row["sightings"]
+    later = body["people"][0]
+    assert later["sightings"] == 1
+    assert later["first_seen"] == later["last_seen"]
+    assert later["last_seen"] == row["last_seen"]
+    assert later["best_similarity"] == pytest.approx(1.0)
+    assert later["crop_url"] == row["crop_url"]
+    assert later["frame_url"] == row["frame_url"]
+    [overlay] = camera_api.stream.overlays
+    assert overlay.label == "Ada · 100%"
 
     stopped = client.post(
         f"/api/v1/camera/sessions/{session['id']}/stop"
@@ -216,6 +244,9 @@ def test_unknown_faces_are_not_stored(camera_api):
 
     body = wait_for_unknown(client)
     assert body["people"] == []
+    [overlay] = camera_api.stream.overlays
+    assert overlay.label == "ບໍ່ຮູ້ຈັກ"
+    assert overlay.known is False
     client.post(f"/api/v1/camera/sessions/{session['id']}/stop")
 
 
@@ -395,20 +426,15 @@ def test_continue_reopens_the_same_session(camera_api):
     assert payload["ended_at"] is None
     assert payload["started_at"] == session["started_at"]
 
-    def sightings_grew():
-        body = session_body(client, session_id)
-        if not body["people"]:
-            return None
-        return (
-            body
-            if body["people"][0]["sightings"] > before["sightings"]
-            else None
-        )
-
-    after = wait_until(sightings_grew)
+    time.sleep(0.2)
+    after = session_body(client, session_id)
+    assert len(after["people"]) == 1
     row = after["people"][0]
     assert row["first_seen"] == before["first_seen"]
-    assert row["last_seen"] >= before["last_seen"]
+    assert row["last_seen"] == before["last_seen"]
+    assert row["sightings"] == before["sightings"] == 1
+    assert row["crop_url"] == before["crop_url"]
+    assert row["frame_url"] == before["frame_url"]
 
     conflict = client.post(
         f"/api/v1/camera/sessions/{session_id}/continue"
@@ -521,6 +547,74 @@ def test_start_uses_saved_camera_config(camera_api):
     assert "10.1.2.3" in url
     assert "camuser" in url
     client.post(f"/api/v1/camera/sessions/{session['id']}/stop")
+
+
+def test_webcam_session_needs_no_reolink_config_and_has_no_ptz(
+    camera_api, monkeypatch
+):
+    monkeypatch.setattr(settings, "camera_ip", "")
+    monkeypatch.setattr(settings, "camera_user", "")
+    monkeypatch.setattr(settings, "camera_password", "")
+    monkeypatch.setattr(settings, "webcam_index", 2)
+    client = camera_api.client
+    add_person(client)
+
+    session = start_session(client, {"source": "webcam", "name": "Desk"})
+    assert session["source"] == "webcam"
+    assert session["connected"] is True
+    assert camera_api.sources[-1] == 2
+    assert camera_api.urls == []
+
+    wait_for_people(client, session["id"])
+    ptz = client.post(
+        "/api/v1/camera/ptz",
+        json={"direction": "left", "action": "start"},
+    )
+    assert ptz.status_code == 400
+    assert ptz.json()["error"]["code"] == "BAD_REQUEST"
+    assert camera_api.ptz.calls == []
+
+    stopped = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/stop"
+    )
+    assert stopped.status_code == 200
+    assert stopped.json()["source"] == "webcam"
+    assert stopped.json()["status"] == "stopped"
+    assert camera_api.stream.stopped is True
+
+    history = client.get("/api/v1/camera/sessions").json()
+    assert history["items"][0]["source"] == "webcam"
+
+    continued = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/continue"
+    )
+    assert continued.status_code == 200
+    assert continued.json()["source"] == "webcam"
+    assert camera_api.sources[-1] == 2
+    assert camera_api.urls == []
+    client.post(f"/api/v1/camera/sessions/{session['id']}/stop")
+
+
+def test_invalid_source_is_rejected(camera_api):
+    response = camera_api.client.post(
+        "/api/v1/camera/sessions", json={"source": "other"}
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert camera_api.stream.started is False
+    assert camera_api.client.get("/api/v1/camera/status").json() is None
+
+
+def test_webcam_without_frames_is_unavailable(camera_api):
+    camera_api.stream.dead = True
+    camera_api.stream.connected = False
+    camera_api.stream.frame_id = 0
+    response = camera_api.client.post(
+        "/api/v1/camera/sessions", json={"source": "webcam"}
+    )
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "CAMERA_UNAVAILABLE"
+    assert camera_api.stream.stopped is True
 
 
 def test_delete_stopped_session_removes_its_people(camera_api):

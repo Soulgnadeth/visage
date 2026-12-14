@@ -1,117 +1,99 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+
+const cards = [
+  {
+    to: '/analyze',
+    title: 'ວິເຄາະ',
+    description: 'ອັບໂຫຼດຮູບ ແລະ ເບິ່ງປະຫວັດການວິເຄາະ.',
+  },
+  {
+    to: '/video',
+    title: 'ວິດີໂອ',
+    description: 'ວິເຄາະວິດີໂອສັ້ນ ແລະ ເບິ່ງກອບອ້ອມເທິງຕົວຫຼິ້ນ.',
+  },
+  {
+    to: '/camera',
+    title: 'ກ້ອງ',
+    description: 'session ກັບກ້ອງ IP ຫຼື ກ້ອງຄອມພິວເຕີ ແລະ ປະຫວັດ.',
+  },
+  {
+    to: '/people',
+    title: 'ບຸກຄົນ',
+    description: 'ຈັດການຄັງຮູບ ແລະ ຮູບອ້າງອິງ.',
+  },
+  {
+    to: '/settings',
+    title: 'ການຕັ້ງຄ່າ',
+    description: 'Threshold, ໝວດ ແລະ ການຕັ້ງຄ່າກ້ອງ.',
+  },
+  {
+    to: '/about',
+    title: 'ກ່ຽວກັບ',
+    description: 'ຂໍ້ມູນໂຄງການ, ຜູ້ຈັດທຳ ແລະ ຈັນຍາບັນ.',
+  },
+]
+</script>
+
 <template>
   <section class="page home">
-    <h1>ຍິນດີຕ້ອນຮັບສູ່ Visage</h1>
-    <p class="lead">
-      ແອັບຮູ້ຈັກໃບໜ້າໃນຮູບ — ທຸກຢ່າງເຮັດວຽກຢູ່ໃນເຄື່ອງຂອງທ່ານເທົ່ານັ້ນ.
-    </p>
+    <h1>Visage</h1>
+    <p class="lead">ເລືອກເມນູທີ່ຕ້ອງການ.</p>
 
-    <h2>ກ່ຽວກັບແອັບພລິເຄຊັນ</h2>
-    <p>
-      Visage ເປັນໂຄງການສຶກສາລະດັບປະລິນຍາໂທ ດ້ານວິໄສທັດຄອມພິວເຕີ.
-      ມັນກວດຫາໃບໜ້າທັງໝົດໃນຮູບທີ່ທ່ານອັບໂຫຼດ ແລະ ບອກວ່າແຕ່ລະໜ້າແມ່ນໃຜ
-      — ຄ້າຍຄືການແທັກຄົນໃນຮູບຂອງ Facebook. ການຮູ້ຈັກເປັນແບບ “ປິດຊຸດ”
-      (closed-set): ຈະບອກຊື່ສະເພາະຄົນທີ່ທ່ານໄດ້ເພີ່ມໄວ້ໃນຄັງຮູບຂອງທ່ານ;
-      ຄົນອື່ນຈະສະແດງເປັນ “ບໍ່ຮູ້ຈັກ”. ແອັບແລ່ນຢູ່ໃນເຄື່ອງຂອງທ່ານເທົ່ານັ້ນ
-      ແລະ ບໍ່ສົ່ງຮູບ ຫຼື ເອັມເບດດິງອອກສູ່ພາຍນອກ.
-    </p>
-
-    <h2>ຄຸນສົມບັດຫຼັກ</h2>
-    <ul class="features">
-      <li>
-        <strong>ກວດຫາຫຼາຍໃບໜ້າໃນຮູບດຽວ</strong> — ພ້ອມກອບຕຳແໜ່ງ ແລະ
-        ຄະແນນຄວາມຄ້າຍຄື.
-      </li>
-      <li>
-        <strong>ຮູ້ຈັກບຸກຄົນຈາກຄັງຮູບຂອງທ່ານ</strong> — ປຽບທຽບໃບໜ້າກັບຮູບອ້າງອິງທີ່
-        ທ່ານເພີ່ມໄວ້.
-      </li>
-      <li>
-        <strong>ຈັດການຄັງຮູບ</strong> — ເພີ່ມ, ແກ້ໄຂ ແລະ ລຶບບຸກຄົນພ້ອມຮູບອ້າງອິງ.
-      </li>
-      <li>
-        <strong>ແກ້ໄຂປ້າຍໄດ້</strong> — ກຳນົດໜ້າໃຫ້ບຸກຄົນ, ສ້າງຄົນໃໝ່ ຫຼື ໝາຍເປັນ
-        “ບໍ່ຮູ້ຈັກ”; ມີຕົວເລືອກ “ເພີ່ມເປັນຮູບອ້າງອິງ” ເພື່ອໃຫ້ຮູ້ຈັກດີຂຶ້ນ.
-      </li>
-      <li>
-        <strong>ປະຫວັດການວິເຄາະ</strong> — ເກັບທຸກການວິເຄາະ ເພື່ອເປີດເບິ່ງຄືນ ຫຼື ລຶບ.
-      </li>
-      <li>
-        <strong>ປັບຂີດຈຳກັດຄວາມຄ້າຍຄື</strong> — ຄ່າເລີ່ມຕົ້ນ 0.40; ປ່ຽນໄດ້ໃນໜ້າ
-        “ການຕັ້ງຄ່າ”.
-      </li>
-      <li>
-        <strong>ເປັນສ່ວນຕົວ</strong> — ຮູບ ແລະ ເອັມເບດດິງທັງໝົດຢູ່ໃນເຄື່ອງ, ບໍ່ສົ່ງອອກພາຍນອກ.
+    <ul class="card-grid">
+      <li v-for="card in cards" :key="card.to">
+        <RouterLink :to="card.to" class="card">
+          <strong>{{ card.title }}</strong>
+          <span>{{ card.description }}</span>
+        </RouterLink>
       </li>
     </ul>
-
-    <h2>ວິທີໃຊ້</h2>
-    <ol class="steps">
-      <li>
-        <strong>ເພີ່ມບຸກຄົນ</strong> — ໄປທີ່ “ບຸກຄົນ”, ກົດ “ເພີ່ມບຸກຄົນ”, ປ້ອນຊື່
-        ແລະ ເລືອກໝວດ, ແລ້ວອັບໂຫຼດຮູບອ້າງອິງ (1 ຮູບກໍ່ພຽງພໍ; ແນະນຳ 3–5 ຮູບທີ່
-        ຫຼາກຫຼາຍ). ແຕ່ລະຮູບຕ້ອງມີໜ້າດຽວ.
-      </li>
-      <li>
-        <strong>ອັບໂຫຼດຮູບ</strong> — ໄປທີ່ “ວິເຄາະ” ແລ້ວລາກ ຫຼື ເລືອກຮູບ JPEG/PNG;
-        ແອັບຈະກວດຫາ ແລະ ລະບຸບຸກຄົນໃຫ້ອັດຕະໂນມັດ.
-      </li>
-      <li>
-        <strong>ກວດເບິ່ງຜົນ</strong> — ກອບຈະປາກົດເທິງຮູບພ້ອມຊື່; ຄົນທີ່ບໍ່ຢູ່ໃນຄັງ
-        ຈະສະແດງ “ບໍ່ຮູ້ຈັກ”. ຖ້າຜົນຜິດ, ກົດ “ກຳນົດ” ເພື່ອແກ້ໄຂ.
-      </li>
-      <li>
-        <strong>ເບິ່ງປະຫວັດ</strong> — ລາຍການການວິເຄາະຢູ່ລຸ່ມໜ້າ “ວິເຄາະ”;
-        ກົດເພື່ອເປີດເບິ່ງຄືນ ຫຼື ລຶບ.
-      </li>
-      <li>
-        <strong>ປັບຂີດຈຳກັດ</strong> — ໜ້າ “ການຕັ້ງຄ່າ” ໃຫ້ປັບຄວາມເຂັ້ມງວດ; ຄ່າຕ່ຳ
-        ຈະຕັ້ງຊື່ຫຼາຍຂຶ້ນ (ຜິດພາດຫຼາຍຂຶ້ນ), ຄ່າສູງຈະຕັ້ງຊື່ໜ້ອຍລົງ
-        ແຕ່ພາດຫຼາຍຂຶ້ນ.
-      </li>
-    </ol>
-
-    <p class="actions">
-      <RouterLink to="/analyze" class="button">ເລີ່ມວິເຄາະ</RouterLink>
-      <RouterLink to="/people" class="button secondary">ຈັດການຄັງຮູບ</RouterLink>
-    </p>
   </section>
 </template>
 
 <style scoped>
 .lead {
-  font-size: 1.1rem;
-  color: #334155;
+  font-size: 1rem;
+  color: #52606d;
 }
 
-.features,
-.steps {
-  line-height: 1.7;
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.features li,
-.steps li {
-  margin-bottom: 0.5rem;
-}
-
-.actions {
+.card {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.button {
-  display: inline-block;
-  padding: 0.6rem 1.2rem;
-  border-radius: 0.5rem;
-  border: 1px solid #2563eb;
-  background: #2563eb;
-  color: #ffffff;
-  font-weight: 600;
+  flex-direction: column;
+  gap: 0.4rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: #0f172a;
   text-decoration: none;
 }
 
-.button.secondary {
-  background: #ffffff;
-  color: #2563eb;
+.card:hover,
+.card:focus-visible {
+  border-color: #2563eb;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+}
+
+.card strong {
+  font-size: 1.15rem;
+  color: #1d4ed8;
+}
+
+.card span {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #52606d;
 }
 </style>

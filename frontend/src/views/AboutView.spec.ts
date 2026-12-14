@@ -28,6 +28,15 @@ describe('AboutView', () => {
     expect(students[2]?.text()).toBe('ອັນດາມັນ ດອກມະນີຈັນ')
   })
 
+  it('shows the ethics notice', () => {
+    const wrapper = mount(AboutView)
+
+    const ethics = wrapper.find('.ethics')
+    expect(ethics.exists()).toBe(true)
+    expect(ethics.text()).toContain('ເພື່ອການສຶກສາເທົ່ານັ້ນ.')
+    expect(ethics.text()).toContain('ບໍ່ເຄີຍດຶງຮູບຈາກເວັບໄຊ')
+  })
+
   it('renders the NUOL logo with alt text', () => {
     const wrapper = mount(AboutView)
     const logo = wrapper.find('img.logo')

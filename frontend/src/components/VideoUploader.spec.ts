@@ -11,12 +11,15 @@ const analysis: VideoAnalysis = {
   category_used: null,
   created_at: '2026-12-11T10:00:00',
   video_url: '/media/videos/x.mp4',
+  width: 160,
+  height: 120,
   sampled_fps: 1,
   frames_analyzed: 2,
   model_name: 'fake_engine',
   threshold_used: 0.4,
   inference_ms: 12,
   people: [],
+  frames: [],
 }
 
 function respond(body: unknown, status = 200): Response {

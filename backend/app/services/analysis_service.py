@@ -26,6 +26,7 @@ from app.services.face_engine import FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import StorageService
 from app.utils.image_utils import decode_image, make_thumbnail
+from app.utils.search import LIKE_ESCAPE, like_pattern, normalize_query
 
 BYTES_PER_MB = 1024 * 1024
 DEFAULT_MATCH_THRESHOLD = 0.40
@@ -141,12 +142,26 @@ def analyze(
 
 
 def list_analyses(
-    db: Session, page: int = 1, page_size: int = 20
+    db: Session,
+    page: int = 1,
+    page_size: int = 20,
+    query: str | None = None,
 ) -> tuple[list[Analysis], int]:
-    """History, newest first (FR-015)."""
-    total = db.scalar(select(func.count(Analysis.id))) or 0
+    """History, newest first (FR-015); optional filename search (FR-046)."""
+    search = normalize_query(query)
+    filters = []
+    if search is not None:
+        filters.append(
+            Analysis.original_filename.ilike(
+                like_pattern(search), escape=LIKE_ESCAPE
+            )
+        )
+    total = db.scalar(
+        select(func.count(Analysis.id)).where(*filters)
+    ) or 0
     analyses = db.scalars(
         select(Analysis)
+        .where(*filters)
         .order_by(Analysis.created_at.desc(), Analysis.id.desc())
         .offset((page - 1) * page_size)
         .limit(page_size)

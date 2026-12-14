@@ -117,9 +117,10 @@ def list_analyses(
     storage: StorageDep,
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
+    query: str | None = None,
 ) -> Page[AnalysisSummary]:
     analyses, total = analysis_service.list_analyses(
-        db, page=page, page_size=page_size
+        db, page=page, page_size=page_size, query=query
     )
     return Page(
         items=[_summary(analysis, storage) for analysis in analyses],

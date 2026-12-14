@@ -23,7 +23,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 from app.core.errors import (
+    BadRequestError,
     CameraUnavailableError,
+    InvalidInputError,
     NotFoundError,
     SessionActiveError,
 )
@@ -33,15 +35,18 @@ from app.services import camera_config_service, category_service
 from app.services.camera_service import (
     CameraStream,
     OnvifPtzClient,
+    OverlayBox,
     build_rtsp_url,
 )
 from app.services.face_engine import FaceEngine
 from app.services.gallery_index import GalleryIndex
 from app.services.storage_service import StorageService
+from app.utils.search import LIKE_ESCAPE, like_pattern, normalize_query
 
 logger = logging.getLogger("visage.camera")
 
 DEFAULT_MATCH_THRESHOLD = 0.40
+SOURCES = ("reolink", "webcam")
 
 
 class CameraSessionManager:
@@ -50,7 +55,7 @@ class CameraSessionManager:
     def __init__(
         self,
         *,
-        stream_factory: Callable[[str], CameraStream] | None = None,
+        stream_factory: Callable[[str | int], CameraStream] | None = None,
         ptz_factory: (
             Callable[[str, int, str, str], OnvifPtzClient] | None
         ) = None,
@@ -71,11 +76,14 @@ class CameraSessionManager:
         self._storage: StorageService | None = None
         self._threshold = DEFAULT_MATCH_THRESHOLD
         self._category: str | None = None
+        self._seen_people: dict[int, tuple[str, float | None]] = {}
         self._unknown_current = 0
         self._unknown_sightings = 0
 
-    def _default_stream(self, url: str) -> CameraStream:
-        return CameraStream(url, jpeg_width=settings.camera_jpeg_width)
+    def _default_stream(self, source: str | int) -> CameraStream:
+        return CameraStream(
+            source, jpeg_width=settings.camera_jpeg_width
+        )
 
     def _default_ptz(
         self, host: str, port: int, user: str, password: str
@@ -94,8 +102,23 @@ class CameraSessionManager:
             raise SessionActiveError()
 
     def _open_camera(
-        self, db: Session, engine: FaceEngine, gallery: GalleryIndex
-    ) -> tuple[CameraStream, OnvifPtzClient]:
+        self,
+        db: Session,
+        engine: FaceEngine,
+        gallery: GalleryIndex,
+        source: str = "reolink",
+    ) -> tuple[CameraStream, OnvifPtzClient | None]:
+        if source == "webcam":
+            stream = self._stream_factory(settings.webcam_index)
+            stream.start()
+            if not self._wait_for_frames(stream):
+                stream.stop()
+                raise CameraUnavailableError(
+                    "ບໍ່ໄດ້ຮັບ frame ຈາກ webcam."
+                )
+            if not gallery.is_loaded:
+                gallery.build_from_session(db, engine.model_name)
+            return stream, None
         config = camera_config_service.get_config(db)
         if not camera_config_service.is_configured(config):
             raise CameraUnavailableError(
@@ -133,7 +156,7 @@ class CameraSessionManager:
         self,
         db: Session,
         stream: CameraStream,
-        ptz: OnvifPtzClient,
+        ptz: OnvifPtzClient | None,
         engine: FaceEngine,
         gallery: GalleryIndex,
         storage: StorageService,
@@ -147,6 +170,11 @@ class CameraSessionManager:
         self._storage = storage
         self._threshold = _match_threshold(db)
         self._category = session.category_used
+        self._seen_people = {
+            row.person_id: (row.name or "", row.best_similarity)
+            for row in session.people
+            if row.person_id is not None
+        }
         self._unknown_current = 0
         self._unknown_sightings = 0
         self._session_factory = sessionmaker(
@@ -169,15 +197,24 @@ class CameraSessionManager:
         storage: StorageService,
         name: str | None = None,
         category: str | None = None,
+        source: str = "reolink",
     ) -> CameraSession:
         """Open the camera, create the session row and start the worker."""
         with self._lock:
             self._ensure_idle(db)
+            if source not in SOURCES:
+                raise InvalidInputError("ແຫຼ່ງກ້ອງບໍ່ຖືກຕ້ອງ.")
             category = (category or "").strip() or None
             if category is not None:
                 category_service.ensure_category(db, category)
-            stream, ptz = self._open_camera(db, engine, gallery)
-            session = CameraSession(status="active", category_used=category)
+            stream, ptz = self._open_camera(
+                db, engine, gallery, source
+            )
+            session = CameraSession(
+                status="active",
+                category_used=category,
+                source=source,
+            )
             try:
                 db.add(session)
                 db.flush()
@@ -188,7 +225,8 @@ class CameraSessionManager:
             except SQLAlchemyError:
                 db.rollback()
                 stream.stop()
-                ptz.close()
+                if ptz is not None:
+                    ptz.close()
                 raise
             try:
                 self._attach(
@@ -199,7 +237,8 @@ class CameraSessionManager:
                 session.ended_at = datetime.now(UTC)
                 db.commit()
                 stream.stop()
-                ptz.close()
+                if ptz is not None:
+                    ptz.close()
                 raise
             return session
 
@@ -217,7 +256,10 @@ class CameraSessionManager:
             session = db.get(CameraSession, session_id)
             if session is None:
                 raise NotFoundError("ບໍ່ພົບ session ກ້ອງ.")
-            stream, ptz = self._open_camera(db, engine, gallery)
+            source = session.source or "reolink"
+            stream, ptz = self._open_camera(
+                db, engine, gallery, source
+            )
             session.status = "active"
             session.ended_at = None
             if not session.name:
@@ -228,7 +270,8 @@ class CameraSessionManager:
             except SQLAlchemyError:
                 db.rollback()
                 stream.stop()
-                ptz.close()
+                if ptz is not None:
+                    ptz.close()
                 raise
             try:
                 self._attach(
@@ -239,7 +282,8 @@ class CameraSessionManager:
                 session.ended_at = datetime.now(UTC)
                 db.commit()
                 stream.stop()
-                ptz.close()
+                if ptz is not None:
+                    ptz.close()
                 raise
             return session
 
@@ -269,15 +313,30 @@ class CameraSessionManager:
         storage.delete_many(paths)
 
     def history(
-        self, db: Session, page: int = 1, page_size: int = 20
+        self,
+        db: Session,
+        page: int = 1,
+        page_size: int = 20,
+        query: str | None = None,
     ) -> tuple[list[tuple[CameraSession, int]], int]:
-        total = db.scalar(select(func.count(CameraSession.id))) or 0
+        search = normalize_query(query)
+        filters = []
+        if search is not None:
+            filters.append(
+                func.coalesce(CameraSession.name, "").ilike(
+                    like_pattern(search), escape=LIKE_ESCAPE
+                )
+            )
+        total = db.scalar(
+            select(func.count(CameraSession.id)).where(*filters)
+        ) or 0
         rows = db.execute(
             select(CameraSession, func.count(SessionPerson.id))
             .outerjoin(
                 SessionPerson,
                 SessionPerson.session_id == CameraSession.id,
             )
+            .where(*filters)
             .group_by(CameraSession.id)
             .order_by(
                 CameraSession.started_at.desc(),
@@ -328,6 +387,7 @@ class CameraSessionManager:
                 self._thread = None
                 self._session_factory = None
                 self._category = None
+                self._seen_people = {}
                 self._unknown_current = 0
                 self._unknown_sightings = 0
         return session
@@ -354,10 +414,14 @@ class CameraSessionManager:
 
     def ptz(self, direction: str, action: str, speed: float) -> None:
         with self._lock:
-            ptz = self._ptz
-            if ptz is None or self._session_id is None:
+            if self._session_id is None:
                 raise NotFoundError(
                     "ບໍ່ມີ session ກ້ອງທີ່ກຳລັງເຮັດວຽກ."
+                )
+            ptz = self._ptz
+            if ptz is None:
+                raise BadRequestError(
+                    "session webcam ບໍ່ມີ pan/tilt."
                 )
         try:
             ptz.ptz(direction, action, speed)
@@ -409,6 +473,7 @@ class CameraSessionManager:
             self._session_factory = None
             self._storage = None
             self._category = None
+            self._seen_people = {}
             self._unknown_current = 0
             self._unknown_sightings = 0
 
@@ -443,16 +508,19 @@ class CameraSessionManager:
             return
         _, frame = stream.latest_frame()
         if frame is None:
+            stream.clear_overlays()
             with self._lock:
                 self._unknown_current = 0
             return
+        height, width = frame.shape[:2]
         storage = self._storage
         if storage is None:
             return
         db = factory()
         unknown_current = 0
         new_files: list[str] = []
-        stale_files: list[str] = []
+        overlays: list[OverlayBox] = []
+        newly_seen: list[tuple[int, str, float | None]] = []
         try:
             image = Image.fromarray(frame)
             faces = engine.detect_and_embed(image)[: settings.max_faces]
@@ -465,14 +533,50 @@ class CameraSessionManager:
             )
             now = datetime.now(UTC)
             for face, match in zip(faces, matches):
-                if match.person_id is None:
-                    unknown_current += 1
+                x, y, box_w, box_h = face.bbox
+                if (
+                    match.person_id is not None
+                    and match.person_id in self._seen_people
+                ):
+                    name, score = self._seen_people[match.person_id]
+                    percent = round((score or 0.0) * 100)
+                    overlays.append(
+                        OverlayBox(
+                            x,
+                            y,
+                            box_w,
+                            box_h,
+                            f"{name} · {percent}%" if name else
+                            "ບໍ່ຮູ້ຈັກ",
+                            known=bool(name),
+                        )
+                    )
                     continue
-                person = db.get(Person, match.person_id)
+                person = (
+                    db.get(Person, match.person_id)
+                    if match.person_id is not None
+                    else None
+                )
                 if person is None:
                     unknown_current += 1
+                    overlays.append(
+                        OverlayBox(
+                            x, y, box_w, box_h, "ບໍ່ຮູ້ຈັກ", known=False
+                        )
+                    )
                     continue
-                _upsert(
+                percent = round((match.similarity or 0.0) * 100)
+                overlays.append(
+                    OverlayBox(
+                        x,
+                        y,
+                        box_w,
+                        box_h,
+                        f"{person.name} · {percent}%",
+                        known=True,
+                    )
+                )
+                _record_first_sighting(
                     db,
                     session_id,
                     person,
@@ -482,25 +586,30 @@ class CameraSessionManager:
                     image,
                     storage,
                     new_files,
-                    stale_files,
+                )
+                newly_seen.append(
+                    (person.id, person.name, match.similarity)
                 )
             db.commit()
+            for person_id, name, score in newly_seen:
+                self._seen_people[person_id] = (name, score)
+            stream.set_overlays(overlays, (width, height))
         except Exception:
             db.rollback()
             storage.delete_many(new_files)
+            stream.clear_overlays()
             logger.exception(
                 "camera session %s sample failed", session_id
             )
             return
         finally:
             db.close()
-        storage.delete_many(stale_files)
         with self._lock:
             self._unknown_current = unknown_current
             self._unknown_sightings += unknown_current
 
 
-def _upsert(
+def _record_first_sighting(
     db: Session,
     session_id: int,
     person: Person,
@@ -510,51 +619,24 @@ def _upsert(
     frame: Image.Image,
     storage: StorageService,
     new_files: list[str],
-    stale_files: list[str],
 ) -> None:
-    row = db.scalar(
-        select(SessionPerson).where(
-            SessionPerson.session_id == session_id,
-            SessionPerson.person_id == person.id,
+    crop_path = storage.save_session_crop(crop, session_id)
+    new_files.append(crop_path)
+    frame_path = storage.save_session_frame(frame, session_id)
+    new_files.append(frame_path)
+    db.add(
+        SessionPerson(
+            session_id=session_id,
+            person_id=person.id,
+            name=person.name,
+            first_seen=now,
+            last_seen=now,
+            sightings=1,
+            best_similarity=similarity,
+            crop_path=crop_path,
+            frame_path=frame_path,
         )
     )
-    if row is None:
-        crop_path = storage.save_session_crop(crop, session_id)
-        new_files.append(crop_path)
-        frame_path = storage.save_session_frame(frame, session_id)
-        new_files.append(frame_path)
-        db.add(
-            SessionPerson(
-                session_id=session_id,
-                person_id=person.id,
-                name=person.name,
-                first_seen=now,
-                last_seen=now,
-                sightings=1,
-                best_similarity=similarity,
-                crop_path=crop_path,
-                frame_path=frame_path,
-            )
-        )
-        return
-    row.last_seen = now
-    row.sightings += 1
-    better = similarity is not None and (
-        row.best_similarity is None or similarity > row.best_similarity
-    )
-    if better or row.crop_path is None or row.frame_path is None:
-        crop_path = storage.save_session_crop(crop, session_id)
-        new_files.append(crop_path)
-        frame_path = storage.save_session_frame(frame, session_id)
-        new_files.append(frame_path)
-        if row.crop_path:
-            stale_files.append(row.crop_path)
-        if row.frame_path:
-            stale_files.append(row.frame_path)
-        row.crop_path = crop_path
-        row.frame_path = frame_path
-    if better:
-        row.best_similarity = similarity
 
 
 def _crop_box(face) -> tuple[int, int, int, int]:
