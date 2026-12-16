@@ -168,6 +168,84 @@ def _rebuild_persons_without_category_check(bind: Engine) -> None:
         raw.close()
 
 
+def _rebuild_camera_sessions_for_browser_source(bind: Engine) -> None:
+    """Allow `source='browser'` in old tables with a narrow CHECK (Phase 29)."""
+    if bind.dialect.name != "sqlite":
+        return
+    with bind.connect() as connection:
+        sql = connection.execute(
+            text(
+                "SELECT sql FROM sqlite_master "
+                "WHERE type='table' AND name='camera_sessions'"
+            )
+        ).scalar()
+    if (
+        not sql
+        or "ck_camera_sessions_source" not in sql
+        or "'browser'" in sql
+    ):
+        return
+
+    raw = bind.raw_connection()
+    previous_isolation = raw.isolation_level
+    raw.isolation_level = None
+    cursor = raw.cursor()
+    try:
+        cursor.execute("PRAGMA foreign_keys=OFF")
+        cursor.execute("BEGIN")
+        cursor.execute(
+            """
+            CREATE TABLE camera_sessions_new (
+                id INTEGER NOT NULL,
+                name VARCHAR,
+                source VARCHAR NOT NULL DEFAULT 'reolink',
+                category_used VARCHAR,
+                started_at DATETIME NOT NULL,
+                ended_at DATETIME,
+                status VARCHAR NOT NULL,
+                PRIMARY KEY (id),
+                CONSTRAINT ck_camera_sessions_status
+                    CHECK (status IN ('active', 'stopped')),
+                CONSTRAINT ck_camera_sessions_source
+                    CHECK (source IN ('reolink', 'webcam', 'browser'))
+            )
+            """
+        )
+        cursor.execute(
+            "INSERT INTO camera_sessions_new "
+            "(id, name, source, category_used, started_at, ended_at, "
+            "status) "
+            "SELECT id, name, source, category_used, started_at, ended_at, "
+            "status FROM camera_sessions"
+        )
+        cursor.execute("DROP TABLE camera_sessions")
+        cursor.execute(
+            "ALTER TABLE camera_sessions_new RENAME TO camera_sessions"
+        )
+        cursor.execute(
+            "CREATE INDEX IF NOT EXISTS ix_camera_sessions_started_at "
+            "ON camera_sessions (started_at)"
+        )
+        violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(
+                "camera_sessions rebuild broke foreign keys: "
+                f"{violations}"
+            )
+        cursor.execute("COMMIT")
+        cursor.execute("PRAGMA foreign_keys=ON")
+    except Exception:
+        with contextlib.suppress(Exception):
+            cursor.execute("ROLLBACK")
+        with contextlib.suppress(Exception):
+            cursor.execute("PRAGMA foreign_keys=ON")
+        raise
+    finally:
+        raw.isolation_level = previous_isolation
+        cursor.close()
+        raw.close()
+
+
 def init_db(bind: Engine | None = None) -> None:
     """Create any missing tables and seed defaults."""
     bind = bind or engine
@@ -175,4 +253,5 @@ def init_db(bind: Engine | None = None) -> None:
     _rebuild_persons_without_category_check(bind)
     seed_default_categories(bind)
     _add_missing_columns(bind)
+    _rebuild_camera_sessions_for_browser_source(bind)
     _seed_settings(bind)

@@ -19,10 +19,25 @@ class CameraPersonOut(BaseModel):
     frame_url: str | None = None
 
 
+class CameraFrameBox(BaseModel):
+    x: int
+    y: int
+    w: int
+    h: int
+    label: str
+    known: bool
+
+
+class CameraFrameOut(BaseModel):
+    width: int
+    height: int
+    boxes: list[CameraFrameBox] = Field(default_factory=list)
+
+
 class CameraSessionOut(BaseModel):
     id: int
     name: str
-    source: Literal["reolink", "webcam"] = "reolink"
+    source: Literal["reolink", "webcam", "browser"] = "reolink"
     category_used: str | None = None
     status: str
     started_at: datetime
@@ -36,7 +51,7 @@ class CameraSessionOut(BaseModel):
 class CameraSessionSummary(BaseModel):
     id: int
     name: str
-    source: Literal["reolink", "webcam"] = "reolink"
+    source: Literal["reolink", "webcam", "browser"] = "reolink"
     category_used: str | None = None
     status: str
     started_at: datetime
@@ -47,7 +62,7 @@ class CameraSessionSummary(BaseModel):
 class SessionCreateIn(BaseModel):
     name: str | None = Field(default=None, max_length=100)
     category: str | None = Field(default=None, max_length=100)
-    source: Literal["reolink", "webcam"] = "reolink"
+    source: Literal["reolink", "webcam", "browser"] = "reolink"
 
 
 class CameraConfigOut(BaseModel):

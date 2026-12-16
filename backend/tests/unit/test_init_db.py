@@ -212,3 +212,59 @@ def test_init_db_adds_source_to_old_camera_sessions(tmp_path):
         assert source == "reolink"
     finally:
         engine.dispose()
+
+
+def test_init_db_allows_browser_source_in_camera_sessions(tmp_path):
+    engine = make_engine(tmp_path / "browser.db")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "CREATE TABLE camera_sessions ("
+                    "id INTEGER NOT NULL, name VARCHAR, "
+                    "source VARCHAR NOT NULL DEFAULT 'reolink', "
+                    "category_used VARCHAR, started_at DATETIME NOT NULL, "
+                    "ended_at DATETIME, status VARCHAR NOT NULL, "
+                    "PRIMARY KEY (id), "
+                    "CONSTRAINT ck_camera_sessions_status "
+                    "CHECK (status IN ('active', 'stopped')), "
+                    "CONSTRAINT ck_camera_sessions_source "
+                    "CHECK (source IN ('reolink', 'webcam')))"
+                )
+            )
+            connection.execute(
+                text(
+                    "INSERT INTO camera_sessions "
+                    "(id, name, source, started_at, status) VALUES "
+                    "(1, 'Old', 'reolink', '2026-12-12 00:00:00', "
+                    "'stopped')"
+                )
+            )
+        init_db(bind=engine)
+        with engine.begin() as connection:
+            row = connection.execute(
+                text(
+                    "SELECT name, source FROM camera_sessions WHERE id = 1"
+                )
+            ).one()
+            assert tuple(row) == ("Old", "reolink")
+            connection.execute(
+                text(
+                    "INSERT INTO camera_sessions "
+                    "(id, name, source, started_at, status) VALUES "
+                    "(2, 'Page', 'browser', '2026-12-16 00:00:00', "
+                    "'stopped')"
+                )
+            )
+            sql = connection.execute(
+                text(
+                    "SELECT sql FROM sqlite_master "
+                    "WHERE type='table' AND name='camera_sessions'"
+                )
+            ).scalar()
+            assert "'browser'" in sql
+            assert connection.execute(
+                text("PRAGMA foreign_key_check")
+            ).fetchall() == []
+    finally:
+        engine.dispose()

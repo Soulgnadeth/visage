@@ -14,6 +14,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from PIL import Image
@@ -46,7 +47,16 @@ from app.utils.search import LIKE_ESCAPE, like_pattern, normalize_query
 logger = logging.getLogger("visage.camera")
 
 DEFAULT_MATCH_THRESHOLD = 0.40
-SOURCES = ("reolink", "webcam")
+SOURCES = ("reolink", "webcam", "browser")
+
+
+@dataclass
+class BrowserFrameResult:
+    """Overlay boxes for one frame posted by the browser camera."""
+
+    width: int
+    height: int
+    boxes: list[OverlayBox]
 
 
 class CameraSessionManager:
@@ -65,8 +75,10 @@ class CameraSessionManager:
         self._ptz_factory = ptz_factory or self._default_ptz
         self._connect_timeout = connect_timeout
         self._lock = threading.Lock()
+        self._frame_lock = threading.Lock()
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
+        self._browser_session_id: int | None = None
         self._stream: CameraStream | None = None
         self._ptz: OnvifPtzClient | None = None
         self._session_id: int | None = None
@@ -152,19 +164,15 @@ class CameraSessionManager:
             gallery.build_from_session(db, engine.model_name)
         return stream, ptz
 
-    def _attach(
+    def _load_session_state(
         self,
         db: Session,
-        stream: CameraStream,
-        ptz: OnvifPtzClient | None,
         engine: FaceEngine,
         gallery: GalleryIndex,
         storage: StorageService,
         session: CameraSession,
     ) -> None:
         self._session_id = session.id
-        self._stream = stream
-        self._ptz = ptz
         self._engine = engine
         self._gallery = gallery
         self._storage = storage
@@ -182,12 +190,47 @@ class CameraSessionManager:
             autoflush=False,
             expire_on_commit=False,
         )
+
+    def _attach(
+        self,
+        db: Session,
+        stream: CameraStream,
+        ptz: OnvifPtzClient | None,
+        engine: FaceEngine,
+        gallery: GalleryIndex,
+        storage: StorageService,
+        session: CameraSession,
+    ) -> None:
+        self._load_session_state(
+            db, engine, gallery, storage, session
+        )
+        self._browser_session_id = None
+        self._stream = stream
+        self._ptz = ptz
         self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._run, name="camera-session", daemon=True
         )
         self._thread.start()
         logger.info("camera session %s started", session.id)
+
+    def _attach_browser(
+        self,
+        db: Session,
+        engine: FaceEngine,
+        gallery: GalleryIndex,
+        storage: StorageService,
+        session: CameraSession,
+    ) -> None:
+        """Browser sessions are driven by frames posted from the page."""
+        self._load_session_state(
+            db, engine, gallery, storage, session
+        )
+        self._stream = None
+        self._ptz = None
+        self._thread = None
+        self._browser_session_id = session.id
+        logger.info("browser camera session %s started", session.id)
 
     def start(
         self,
@@ -207,9 +250,14 @@ class CameraSessionManager:
             category = (category or "").strip() or None
             if category is not None:
                 category_service.ensure_category(db, category)
-            stream, ptz = self._open_camera(
-                db, engine, gallery, source
-            )
+            stream: CameraStream | None
+            ptz: OnvifPtzClient | None
+            if source == "browser":
+                stream, ptz = None, None
+            else:
+                stream, ptz = self._open_camera(
+                    db, engine, gallery, source
+                )
             session = CameraSession(
                 status="active",
                 category_used=category,
@@ -224,19 +272,26 @@ class CameraSessionManager:
                 db.refresh(session)
             except SQLAlchemyError:
                 db.rollback()
-                stream.stop()
+                if stream is not None:
+                    stream.stop()
                 if ptz is not None:
                     ptz.close()
                 raise
             try:
-                self._attach(
-                    db, stream, ptz, engine, gallery, storage, session
-                )
+                if stream is None:
+                    self._attach_browser(
+                        db, engine, gallery, storage, session
+                    )
+                else:
+                    self._attach(
+                        db, stream, ptz, engine, gallery, storage, session
+                    )
             except Exception:
                 session.status = "stopped"
                 session.ended_at = datetime.now(UTC)
                 db.commit()
-                stream.stop()
+                if stream is not None:
+                    stream.stop()
                 if ptz is not None:
                     ptz.close()
                 raise
@@ -257,9 +312,14 @@ class CameraSessionManager:
             if session is None:
                 raise NotFoundError("ບໍ່ພົບ session ກ້ອງ.")
             source = session.source or "reolink"
-            stream, ptz = self._open_camera(
-                db, engine, gallery, source
-            )
+            stream: CameraStream | None
+            ptz: OnvifPtzClient | None
+            if source == "browser":
+                stream, ptz = None, None
+            else:
+                stream, ptz = self._open_camera(
+                    db, engine, gallery, source
+                )
             session.status = "active"
             session.ended_at = None
             if not session.name:
@@ -269,19 +329,26 @@ class CameraSessionManager:
                 db.refresh(session)
             except SQLAlchemyError:
                 db.rollback()
-                stream.stop()
+                if stream is not None:
+                    stream.stop()
                 if ptz is not None:
                     ptz.close()
                 raise
             try:
-                self._attach(
-                    db, stream, ptz, engine, gallery, storage, session
-                )
+                if stream is None:
+                    self._attach_browser(
+                        db, engine, gallery, storage, session
+                    )
+                else:
+                    self._attach(
+                        db, stream, ptz, engine, gallery, storage, session
+                    )
             except Exception:
                 session.status = "stopped"
                 session.ended_at = datetime.now(UTC)
                 db.commit()
-                stream.stop()
+                if stream is not None:
+                    stream.stop()
                 if ptz is not None:
                     ptz.close()
                 raise
@@ -382,6 +449,7 @@ class CameraSessionManager:
         with self._lock:
             if owned:
                 self._session_id = None
+                self._browser_session_id = None
                 self._stream = None
                 self._ptz = None
                 self._thread = None
@@ -404,6 +472,12 @@ class CameraSessionManager:
         """Return (connected, unknown_current, unknown_sightings)."""
         with self._lock:
             if status == "active" and self._session_id == session_id:
+                if self._browser_session_id == session_id:
+                    return (
+                        True,
+                        self._unknown_current,
+                        self._unknown_sightings,
+                    )
                 stream = self._stream
                 return (
                     bool(stream is not None and stream.connected),
@@ -420,9 +494,7 @@ class CameraSessionManager:
                 )
             ptz = self._ptz
             if ptz is None:
-                raise BadRequestError(
-                    "session webcam ບໍ່ມີ pan/tilt."
-                )
+                raise BadRequestError("session ນີ້ບໍ່ມີ pan/tilt.")
         try:
             ptz.ptz(direction, action, speed)
         except RuntimeError as exc:
@@ -467,6 +539,7 @@ class CameraSessionManager:
                     db.commit()
         with self._lock:
             self._session_id = None
+            self._browser_session_id = None
             self._stream = None
             self._ptz = None
             self._thread = None
@@ -512,88 +585,32 @@ class CameraSessionManager:
             with self._lock:
                 self._unknown_current = 0
             return
-        height, width = frame.shape[:2]
         storage = self._storage
         if storage is None:
             return
+        image = Image.fromarray(frame)
         db = factory()
-        unknown_current = 0
         new_files: list[str] = []
-        overlays: list[OverlayBox] = []
-        newly_seen: list[tuple[int, str, float | None]] = []
         try:
-            image = Image.fromarray(frame)
-            faces = engine.detect_and_embed(image)[: settings.max_faces]
-            if not gallery.is_loaded:
-                gallery.build_from_session(db, engine.model_name)
-            matches = gallery.match(
-                [face.embedding for face in faces],
-                self._threshold,
-                self._category,
-            )
-            now = datetime.now(UTC)
-            for face, match in zip(faces, matches):
-                x, y, box_w, box_h = face.bbox
-                if (
-                    match.person_id is not None
-                    and match.person_id in self._seen_people
-                ):
-                    name, score = self._seen_people[match.person_id]
-                    percent = round((score or 0.0) * 100)
-                    overlays.append(
-                        OverlayBox(
-                            x,
-                            y,
-                            box_w,
-                            box_h,
-                            f"{name} · {percent}%" if name else
-                            "ບໍ່ຮູ້ຈັກ",
-                            known=bool(name),
-                        )
-                    )
-                    continue
-                person = (
-                    db.get(Person, match.person_id)
-                    if match.person_id is not None
-                    else None
-                )
-                if person is None:
-                    unknown_current += 1
-                    overlays.append(
-                        OverlayBox(
-                            x, y, box_w, box_h, "ບໍ່ຮູ້ຈັກ", known=False
-                        )
-                    )
-                    continue
-                percent = round((match.similarity or 0.0) * 100)
-                overlays.append(
-                    OverlayBox(
-                        x,
-                        y,
-                        box_w,
-                        box_h,
-                        f"{person.name} · {percent}%",
-                        known=True,
-                    )
-                )
-                _record_first_sighting(
+            overlays, unknown_current, newly_seen, new_files = (
+                self._recognize(
                     db,
                     session_id,
-                    person,
-                    match.similarity,
-                    now,
-                    image.crop(_crop_box(face)),
                     image,
+                    engine,
+                    gallery,
                     storage,
+                    datetime.now(UTC),
                     new_files,
                 )
-                newly_seen.append(
-                    (person.id, person.name, match.similarity)
-                )
+            )
             db.commit()
-            for person_id, name, score in newly_seen:
-                self._seen_people[person_id] = (name, score)
-            stream.set_overlays(overlays, (width, height))
+            with self._lock:
+                for person_id, name, score in newly_seen:
+                    self._seen_people[person_id] = (name, score)
+            stream.set_overlays(
+                overlays, (image.width, image.height)
+            )
         except Exception:
             db.rollback()
             storage.delete_many(new_files)
@@ -607,6 +624,146 @@ class CameraSessionManager:
         with self._lock:
             self._unknown_current = unknown_current
             self._unknown_sightings += unknown_current
+
+    def process_browser_frame(
+        self, db: Session, session_id: int, image: Image.Image
+    ) -> BrowserFrameResult:
+        """Recognize one frame posted by the page (source `browser`)."""
+        with self._frame_lock:
+            with self._lock:
+                if (
+                    self._session_id != session_id
+                    or self._browser_session_id != session_id
+                ):
+                    raise BadRequestError(
+                        "session ນີ້ບໍ່ຮັບ frame ຈາກ browser."
+                    )
+                engine = self._engine
+                gallery = self._gallery
+                storage = self._storage
+            if engine is None or gallery is None or storage is None:
+                raise CameraUnavailableError(
+                    "ກ້ອງບໍ່ພ້ອມສຳລັບ session ນີ້."
+                )
+            new_files: list[str] = []
+            try:
+                overlays, unknown_current, newly_seen, new_files = (
+                    self._recognize(
+                        db,
+                        session_id,
+                        image,
+                        engine,
+                        gallery,
+                        storage,
+                        datetime.now(UTC),
+                        new_files,
+                    )
+                )
+                db.commit()
+                with self._lock:
+                    for person_id, name, score in newly_seen:
+                        self._seen_people[person_id] = (name, score)
+                    self._unknown_current = unknown_current
+                    self._unknown_sightings += unknown_current
+            except Exception:
+                db.rollback()
+                storage.delete_many(new_files)
+                logger.exception(
+                    "browser camera session %s frame failed", session_id
+                )
+                raise
+            return BrowserFrameResult(
+                width=image.width,
+                height=image.height,
+                boxes=overlays,
+            )
+
+    def _recognize(
+        self,
+        db: Session,
+        session_id: int,
+        image: Image.Image,
+        engine: FaceEngine,
+        gallery: GalleryIndex,
+        storage: StorageService,
+        now: datetime,
+        new_files: list[str],
+    ) -> tuple[
+        list[OverlayBox],
+        int,
+        list[tuple[int, str, float | None]],
+        list[str],
+    ]:
+        unknown_current = 0
+        overlays: list[OverlayBox] = []
+        newly_seen: list[tuple[int, str, float | None]] = []
+        faces = engine.detect_and_embed(image)[: settings.max_faces]
+        if not gallery.is_loaded:
+            gallery.build_from_session(db, engine.model_name)
+        matches = gallery.match(
+            [face.embedding for face in faces],
+            self._threshold,
+            self._category,
+        )
+        for face, match in zip(faces, matches):
+            x, y, box_w, box_h = face.bbox
+            if (
+                match.person_id is not None
+                and match.person_id in self._seen_people
+            ):
+                name, score = self._seen_people[match.person_id]
+                percent = round((score or 0.0) * 100)
+                overlays.append(
+                    OverlayBox(
+                        x,
+                        y,
+                        box_w,
+                        box_h,
+                        f"{name} · {percent}%" if name else "ບໍ່ຮູ້ຈັກ",
+                        known=bool(name),
+                    )
+                )
+                continue
+            person = (
+                db.get(Person, match.person_id)
+                if match.person_id is not None
+                else None
+            )
+            if person is None:
+                unknown_current += 1
+                overlays.append(
+                    OverlayBox(
+                        x, y, box_w, box_h, "ບໍ່ຮູ້ຈັກ", known=False
+                    )
+                )
+                continue
+            percent = round((match.similarity or 0.0) * 100)
+            overlays.append(
+                OverlayBox(
+                    x,
+                    y,
+                    box_w,
+                    box_h,
+                    f"{person.name} · {percent}%",
+                    known=True,
+                )
+            )
+            _record_first_sighting(
+                db,
+                session_id,
+                person,
+                match.similarity,
+                now,
+                image.crop(_crop_box(face)),
+                image,
+                storage,
+                new_files,
+            )
+            newly_seen.append(
+                (person.id, person.name, match.similarity)
+            )
+        return overlays, unknown_current, newly_seen, new_files
+
 
 
 def _record_first_sighting(

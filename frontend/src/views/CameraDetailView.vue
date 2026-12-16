@@ -36,9 +36,13 @@ function statusLabel(status: string): string {
 }
 
 function sourceLabel(value: CameraSource | undefined): string {
-  return value === 'webcam'
-    ? 'ກ້ອງຄອມພິວເຕີ'
-    : 'ກ້ອງ IP (Reolink)'
+  if (value === 'webcam') {
+    return 'ກ້ອງຄອມພິວເຕີ'
+  }
+  if (value === 'browser') {
+    return 'ກ້ອງບຣາວເຊີ'
+  }
+  return 'ກ້ອງ IP (Reolink)'
 }
 
 function score(person: CameraPerson): string {

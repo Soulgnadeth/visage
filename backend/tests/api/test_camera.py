@@ -710,3 +710,113 @@ def test_crop_and_frame_are_saved_once_and_removed_with_the_session(
     assert client.get(row["crop_url"]).status_code == 404
     assert client.get(row["frame_url"]).status_code == 404
     assert not list(folder.glob("*.jpg"))
+
+
+def jpeg(size: tuple[int, int] = (48, 32), color: str = "red") -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def post_frame(client, session_id: int, data: bytes | None = None):
+    return client.post(
+        f"/api/v1/camera/sessions/{session_id}/frame",
+        files={
+            "frame": (
+                "frame.jpg",
+                data if data is not None else jpeg(),
+                "image/jpeg",
+            )
+        },
+    )
+
+
+def test_browser_session_uses_posted_frames_and_has_no_ptz(
+    camera_api, monkeypatch
+):
+    monkeypatch.setattr(settings, "camera_ip", "")
+    monkeypatch.setattr(settings, "camera_user", "")
+    monkeypatch.setattr(settings, "camera_password", "")
+    client = camera_api.client
+    person = add_person(client)
+    session = start_session(
+        client, {"source": "browser", "name": "Laptop"}
+    )
+    assert session["source"] == "browser"
+    assert session["status"] == "active"
+    assert session["connected"] is True
+    assert camera_api.sources == []
+
+    response = post_frame(client, session["id"])
+    assert response.status_code == 200, response.text
+    frame = response.json()
+    assert frame["width"] == 48
+    assert frame["height"] == 32
+    [box] = frame["boxes"]
+    assert box == {
+        "x": 8,
+        "y": 0,
+        "w": 32,
+        "h": 32,
+        "label": "Ada · 100%",
+        "known": True,
+    }
+
+    body = session_body(client, session["id"])
+    assert len(body["people"]) == 1
+    row = body["people"][0]
+    assert row["person_id"] == person["id"]
+    assert row["sightings"] == 1
+    assert row["crop_url"] is not None
+    assert row["frame_url"] is not None
+    assert client.get(row["crop_url"]).status_code == 200
+    assert client.get(row["frame_url"]).status_code == 200
+
+    again = post_frame(client, session["id"])
+    assert again.status_code == 200
+    assert again.json()["boxes"][0]["label"] == "Ada · 100%"
+    later = session_body(client, session["id"])
+    assert later["people"][0]["crop_url"] == row["crop_url"]
+    assert later["people"][0]["sightings"] == 1
+
+    ptz = client.post(
+        "/api/v1/camera/ptz",
+        json={"direction": "left", "action": "start"},
+    )
+    assert ptz.status_code == 400
+    assert ptz.json()["error"]["code"] == "BAD_REQUEST"
+
+    stopped = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/stop"
+    )
+    assert stopped.status_code == 200
+    assert stopped.json()["status"] == "stopped"
+    rejected = post_frame(client, session["id"])
+    assert rejected.status_code == 400
+
+    continued = client.post(
+        f"/api/v1/camera/sessions/{session['id']}/continue"
+    )
+    assert continued.status_code == 200
+    assert continued.json()["status"] == "active"
+    assert continued.json()["source"] == "browser"
+    assert camera_api.sources == []
+    resumed = post_frame(client, session["id"])
+    assert resumed.status_code == 200
+    assert resumed.json()["boxes"][0]["label"] == "Ada · 100%"
+    client.post(f"/api/v1/camera/sessions/{session['id']}/stop")
+
+
+def test_browser_unknown_frame_is_not_stored(api):
+    client = api.client
+    session = start_session(client, {"source": "browser"})
+    response = post_frame(client, session["id"])
+    assert response.status_code == 200
+    [box] = response.json()["boxes"]
+    assert box["known"] is False
+    assert box["label"] == "ບໍ່ຮູ້ຈັກ"
+    body = session_body(client, session["id"])
+    assert body["people"] == []
+    assert body["unknown_current"] == 1
+    assert body["unknown_sightings"] == 1
+    client.post(f"/api/v1/camera/sessions/{session['id']}/stop")

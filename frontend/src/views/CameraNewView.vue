@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import {
   CAMERA_STREAM_URL,
@@ -10,6 +10,7 @@ import {
   sendPtz,
   startCameraSession,
   stopCameraSession,
+  uploadBrowserFrame,
 } from '../api/camera'
 import { ApiError } from '../api/http'
 import CategoryScopeSelect from '../components/CategoryScopeSelect.vue'
@@ -17,6 +18,7 @@ import { useToast } from '../composables/useToast'
 import { useCategoriesStore } from '../stores/categories'
 import type {
   CameraConfig,
+  CameraFrameBox,
   CameraPerson,
   CameraSession,
   CameraSource,
@@ -24,6 +26,8 @@ import type {
 } from '../types'
 
 const POLL_MS = 2000
+const FRAME_INTERVAL_MS = 400
+const MAX_FRAME_WIDTH = 640
 
 const KEY_DIRECTIONS: Record<string, PtzDirection> = {
   ArrowUp: 'up',
@@ -57,18 +61,27 @@ const source = ref<CameraSource>('reolink')
 const streamNonce = ref(0)
 const config = ref<CameraConfig | null>(null)
 const configError = ref<string | null>(null)
+const videoEl = ref<HTMLVideoElement | null>(null)
+const overlayBoxes = ref<CameraFrameBox[]>([])
+const overlaySize = ref<{ width: number; height: number } | null>(null)
 const configReady = computed(
   () =>
     (config.value?.ip.trim() ?? '') !== '' &&
     (config.value?.user.trim() ?? '') !== '',
 )
-const isWebcam = computed(
-  () => (session.value?.source ?? source.value) === 'webcam',
-)
+const sessionSource = computed(() => session.value?.source ?? source.value)
+const isReolink = computed(() => sessionSource.value === 'reolink')
+const isBrowser = computed(() => sessionSource.value === 'browser')
 const canStart = computed(
-  () => starting.value === false && (isWebcam.value || configReady.value),
+  () => starting.value === false && (!isReolink.value || configReady.value),
+)
+const labelSize = computed(() =>
+  Math.max(12, Math.round((overlaySize.value?.height ?? 360) / 30)),
 )
 let pollTimer: ReturnType<typeof setInterval> | undefined
+let frameTimer: ReturnType<typeof setInterval> | undefined
+let activeStream: MediaStream | null = null
+let sendingFrame = false
 
 const streamUrl = computed(
   () =>
@@ -105,6 +118,159 @@ function message(caught: unknown, fallback: string): string {
   return caught instanceof Error ? caught.message : fallback
 }
 
+function stopTracks(stream: MediaStream): void {
+  for (const track of stream.getTracks()) {
+    track.stop()
+  }
+}
+
+function browserCameraError(caught: unknown): string {
+  if (
+    !(caught instanceof Error) ||
+    caught.message === 'mediaDevices-unavailable'
+  ) {
+    return 'ບໍ່ສາມາດເຂົ້າເຖິງກ້ອງຂອງບຣາວເຊີໄດ້. ຕ້ອງໃຊ້ https ຫຼື localhost ຫຼື ເພີ່ມ origin ນີ້ໃນ flag ຂອງບຣາວເຊີ.'
+  }
+  if (
+    caught.name === 'NotAllowedError' ||
+    caught.name === 'SecurityError'
+  ) {
+    return 'ບໍ່ໄດ້ຮັບອະນຸຍາດໃຊ້ກ້ອງຂອງບຣາວເຊີ.'
+  }
+  if (
+    caught.name === 'NotFoundError' ||
+    caught.name === 'OverconstrainedError'
+  ) {
+    return 'ບໍ່ພົບກ້ອງຂອງບຣາວເຊີ.'
+  }
+  return 'ບໍ່ສາມາດເປີດກ້ອງຂອງບຣາວເຊີໄດ້.'
+}
+
+async function openBrowserCamera(): Promise<MediaStream> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error('mediaDevices-unavailable')
+  }
+  return navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: false,
+  })
+}
+
+function stopFrameLoop(): void {
+  if (frameTimer !== undefined) {
+    clearInterval(frameTimer)
+    frameTimer = undefined
+  }
+}
+
+function stopBrowserStream(): void {
+  stopFrameLoop()
+  sendingFrame = false
+  if (activeStream) {
+    stopTracks(activeStream)
+    activeStream = null
+  }
+  if (videoEl.value) {
+    videoEl.value.srcObject = null
+  }
+  overlayBoxes.value = []
+  overlaySize.value = null
+}
+
+async function attachBrowserStream(stream: MediaStream): Promise<void> {
+  stopBrowserStream()
+  activeStream = stream
+  await nextTick()
+  const video = videoEl.value
+  if (video) {
+    video.srcObject = stream
+    try {
+      await video.play()
+    } catch {
+      // Muted autoplay is allowed in most browsers; the user can play it.
+    }
+  }
+}
+
+function labelY(box: CameraFrameBox): number {
+  const offset = labelSize.value + 4
+  return box.y > offset ? box.y - 4 : box.y + offset
+}
+
+async function sendFrame(sessionId: number): Promise<void> {
+  if (sendingFrame) {
+    return
+  }
+  const video = videoEl.value
+  if (
+    !video ||
+    video.readyState < 2 ||
+    !video.videoWidth ||
+    !video.videoHeight
+  ) {
+    return
+  }
+  sendingFrame = true
+  try {
+    const scale = Math.min(1, MAX_FRAME_WIDTH / video.videoWidth)
+    const width = Math.max(1, Math.round(video.videoWidth * scale))
+    const height = Math.max(1, Math.round(video.videoHeight * scale))
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const context = canvas.getContext('2d')
+    if (!context) {
+      return
+    }
+    context.drawImage(video, 0, 0, width, height)
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.8),
+    )
+    if (!blob) {
+      return
+    }
+    const result = await uploadBrowserFrame(sessionId, blob)
+    if (session.value?.id === sessionId) {
+      overlayBoxes.value = result.boxes
+      overlaySize.value = {
+        width: result.width,
+        height: result.height,
+      }
+    }
+  } catch (caught) {
+    if (
+      caught instanceof ApiError &&
+      (caught.code === 'NOT_FOUND' || caught.code === 'BAD_REQUEST')
+    ) {
+      stopFrameLoop()
+    }
+  } finally {
+    sendingFrame = false
+  }
+}
+
+function startFrameLoop(sessionId: number): void {
+  stopFrameLoop()
+  frameTimer = setInterval(() => {
+    void sendFrame(sessionId)
+  }, FRAME_INTERVAL_MS)
+  void sendFrame(sessionId)
+}
+
+async function resumeBrowserSession(sessionId: number): Promise<void> {
+  try {
+    const stream = await openBrowserCamera()
+    if (session.value?.id !== sessionId) {
+      stopTracks(stream)
+      return
+    }
+    await attachBrowserStream(stream)
+    startFrameLoop(sessionId)
+  } catch (caught) {
+    error.value = browserCameraError(caught)
+  }
+}
+
 async function loadConfig(): Promise<void> {
   configError.value = null
   try {
@@ -123,17 +289,41 @@ async function start(): Promise<void> {
   }
   starting.value = true
   error.value = null
+  const wantsBrowser = source.value === 'browser'
+  let stream: MediaStream | null = null
+  if (wantsBrowser) {
+    try {
+      stream = await openBrowserCamera()
+    } catch (caught) {
+      error.value = browserCameraError(caught)
+      starting.value = false
+      return
+    }
+  }
   try {
-    session.value = await startCameraSession(
+    const created = await startCameraSession(
       sessionName.value,
       scope.value,
       source.value,
     )
+    session.value = created
     sessionName.value = ''
     streamNonce.value += 1
-    startPolling(session.value.id)
+    startPolling(created.id)
+    if (created.source === 'browser' && stream) {
+      const browserStream = stream
+      stream = null
+      await attachBrowserStream(browserStream)
+      startFrameLoop(created.id)
+    } else if (stream) {
+      stopTracks(stream)
+      stream = null
+    }
     success('ເລີ່ມ session ແລ້ວ.')
   } catch (caught) {
+    if (stream) {
+      stopTracks(stream)
+    }
     error.value = message(caught, 'ບໍ່ສາມາດເລີ່ມ session ໄດ້.')
   } finally {
     starting.value = false
@@ -145,6 +335,7 @@ async function stop(): Promise<void> {
     return
   }
   void release()
+  stopBrowserStream()
   const id = session.value.id
   stopping.value = true
   try {
@@ -167,7 +358,7 @@ async function stop(): Promise<void> {
 }
 
 async function press(direction: PtzDirection): Promise<void> {
-  if (!session.value || isWebcam.value || pressed.value !== null) {
+  if (!session.value || !isReolink.value || pressed.value !== null) {
     return
   }
   pressed.value = direction
@@ -208,7 +399,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 function onKeyDown(event: KeyboardEvent): void {
   if (
     !session.value ||
-    isWebcam.value ||
+    !isReolink.value ||
     event.ctrlKey ||
     event.metaKey ||
     event.altKey
@@ -249,9 +440,13 @@ function fullImageUrl(person: CameraPerson): string {
 }
 
 function sourceLabel(value: CameraSource | undefined): string {
-  return value === 'webcam'
-    ? 'ກ້ອງຄອມພິວເຕີ'
-    : 'ກ້ອງ IP (Reolink)'
+  if (value === 'webcam') {
+    return 'ກ້ອງຄອມພິວເຕີ'
+  }
+  if (value === 'browser') {
+    return 'ກ້ອງບຣາວເຊີ'
+  }
+  return 'ກ້ອງ IP (Reolink)'
 }
 
 function formatDate(value: string): string {
@@ -276,6 +471,9 @@ onMounted(async () => {
       session.value = active
       streamNonce.value += 1
       startPolling(active.id)
+      if (active.source === 'browser') {
+        void resumeBrowserSession(active.id)
+      }
     }
   } catch {
     // The page still works: the user can try to start a session.
@@ -284,6 +482,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   stopPolling()
+  stopBrowserStream()
   void release()
   window.removeEventListener('keydown', onKeyDown)
   window.removeEventListener('keyup', onKeyUp)
@@ -302,11 +501,11 @@ onUnmounted(() => {
     </p>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-if="!isWebcam && configError" class="error" role="alert">
+    <p v-if="isReolink && configError" class="error" role="alert">
       {{ configError }}
     </p>
 
-    <div v-if="!session && !isWebcam" class="config-summary">
+    <div v-if="!session && isReolink" class="config-summary">
       <span v-if="configReady" class="config-status">
         ກ້ອງ: {{ config?.ip }} · {{ config?.user }} ·
         {{ config?.password_set ? 'ມີລະຫັດຜ່ານ' : 'ບໍ່ມີລະຫັດຜ່ານ' }}
@@ -329,7 +528,13 @@ onUnmounted(() => {
       >
         <option value="reolink">ກ້ອງ IP (Reolink)</option>
         <option value="webcam">ກ້ອງຄອມພິວເຕີ</option>
+        <option value="browser">ກ້ອງບຣາວເຊີ (ຄອມພິວເຕີທີ່ເປີດເວັບນີ້)</option>
       </select>
+      <p v-if="source === 'browser'" class="hint browser-hint">
+        ຕ້ອງເປີດເວັບຜ່ານ https ຫຼື localhost; ຖ້າໃຊ້ LAN HTTP ໃຫ້ເພີ່ມ
+        origin ນີ້ໃນ flag --unsafely-treat-insecure-origin-as-secure ຂອງ
+        Chrome/Edge.
+      </p>
       <CategoryScopeSelect
         v-model="scope"
         id="camera-scope"
@@ -382,7 +587,43 @@ onUnmounted(() => {
 
     <div v-if="session" class="live">
       <div class="video-wrap">
+        <template v-if="isBrowser">
+          <video
+            ref="videoEl"
+            class="live-video"
+            autoplay
+            playsinline
+            muted
+            aria-label="ວິດີໂອສົດຈາກກ້ອງບຣາວເຊີ"
+          ></video>
+          <svg
+            v-if="overlaySize && overlayBoxes.length > 0"
+            class="live-overlay"
+            :viewBox="`0 0 ${overlaySize.width} ${overlaySize.height}`"
+            preserveAspectRatio="xMidYMid meet"
+            aria-hidden="true"
+          >
+            <g v-for="(box, index) in overlayBoxes" :key="index">
+              <rect
+                :x="box.x"
+                :y="box.y"
+                :width="box.w"
+                :height="box.h"
+                :class="['box', box.known ? 'known' : 'unknown']"
+              />
+              <text
+                :x="box.x + 3"
+                :y="labelY(box)"
+                :font-size="labelSize"
+                :class="['label', box.known ? 'known' : 'unknown']"
+              >
+                {{ box.label }}
+              </text>
+            </g>
+          </svg>
+        </template>
         <img
+          v-else
           :key="streamUrl"
           class="live-video"
           :src="streamUrl"
@@ -392,7 +633,7 @@ onUnmounted(() => {
 
       <div class="side">
         <div
-          v-if="!isWebcam"
+          v-if="isReolink"
           class="ptz"
           role="group"
           aria-label="ຄວບຄຸມ pan/tilt"
@@ -430,7 +671,7 @@ onUnmounted(() => {
             ■
           </button>
         </div>
-        <p v-if="!isWebcam" class="hint">
+        <p v-if="isReolink" class="hint">
           ກົດຄ້າງປຸ່ມ ຫຼື ຄີ ← ↑ → ↓ ເພື່ອເຄື່ອນ; ປ່ອຍເພື່ອຢຸດ.
         </p>
 
@@ -605,11 +846,50 @@ onUnmounted(() => {
   align-items: start;
 }
 
+.video-wrap {
+  position: relative;
+}
+
 .live-video {
   display: block;
   width: 100%;
   border-radius: 0.75rem;
   background: #0f172a;
+}
+
+.live-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.live-overlay .box {
+  fill: none;
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.live-overlay .box.known {
+  stroke: #22c55e;
+}
+
+.live-overlay .box.unknown {
+  stroke: #ef4444;
+  stroke-dasharray: 6 4;
+}
+
+.live-overlay .label {
+  fill: #ffffff;
+  stroke: rgba(15, 23, 42, 0.85);
+  stroke-width: 3;
+  paint-order: stroke;
+  font-weight: 600;
+}
+
+.browser-hint {
+  margin: -0.5rem 0 0.9rem;
 }
 
 .side {

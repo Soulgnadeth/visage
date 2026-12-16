@@ -577,4 +577,136 @@ describe('three-page navigation', () => {
     expect(router.currentRoute.value.query.q).toBe('gate')
     wrapper.unmount()
   })
+
+  it('starts a browser camera session with live overlay boxes', async () => {
+    const stopTrack = vi.fn()
+    const fakeStream = {
+      getTracks: () => [{ stop: stopTrack }],
+    } as unknown as MediaStream
+    const getUserMedia = vi.fn(async () => fakeStream)
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    })
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(
+      undefined,
+    )
+    vi.spyOn(HTMLVideoElement.prototype, 'readyState', 'get').mockReturnValue(
+      4,
+    )
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(
+      640,
+    )
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(
+      480,
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+      (callback) => {
+        callback(new Blob(['frame'], { type: 'image/jpeg' }))
+      },
+    )
+    const activeBrowser = {
+      ...cameraSession,
+      id: 7,
+      name: 'Laptop',
+      source: 'browser',
+      status: 'active',
+      ended_at: null,
+      connected: true,
+      people: [],
+    }
+    const fetchMock = vi.fn(
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url === '/api/v1/camera/config') {
+          return respond({ ip: '', user: '', password_set: false })
+        }
+        if (url === '/api/v1/categories') {
+          return respond({ items: [] })
+        }
+        if (url === '/api/v1/camera/status') {
+          return respond(null)
+        }
+        if (
+          url === '/api/v1/camera/sessions' &&
+          init?.method === 'POST'
+        ) {
+          return respond(activeBrowser, 201)
+        }
+        if (
+          url === '/api/v1/camera/sessions/7/frame' &&
+          init?.method === 'POST'
+        ) {
+          return respond({
+            width: 640,
+            height: 480,
+            boxes: [
+              {
+                x: 10,
+                y: 20,
+                w: 100,
+                h: 120,
+                label: 'Ada · 90%',
+                known: true,
+              },
+            ],
+          })
+        }
+        if (
+          url === '/api/v1/camera/sessions/7/stop' &&
+          init?.method === 'POST'
+        ) {
+          return respond({ ...activeBrowser, status: 'stopped' })
+        }
+        if (url === '/api/v1/camera/sessions/7') {
+          return respond(activeBrowser)
+        }
+        return respond(cameraSession)
+      },
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const { wrapper, router } = await mountAt(
+      '/camera/new',
+      CameraNewView,
+    )
+
+    await wrapper.find('#camera-source').setValue('browser')
+    expect(wrapper.find('.browser-hint').exists()).toBe(true)
+    await wrapper.find('button.start').trigger('click')
+    await flushPromises()
+    await flushPromises()
+
+    expect(getUserMedia).toHaveBeenCalledWith({
+      video: true,
+      audio: false,
+    })
+    const post = fetchMock.mock.calls.find(
+      ([url, init]) =>
+        String(url) === '/api/v1/camera/sessions' &&
+        init?.method === 'POST',
+    )
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      name: null,
+      category: null,
+      source: 'browser',
+    })
+    expect(wrapper.find('video.live-video').exists()).toBe(true)
+    expect(wrapper.find('img.live-video').exists()).toBe(false)
+    expect(wrapper.find('.ptz').exists()).toBe(false)
+    expect(wrapper.text()).toContain('ກ້ອງບຣາວເຊີ')
+    expect(wrapper.find('svg.live-overlay').exists()).toBe(true)
+    expect(wrapper.find('svg.live-overlay text').text()).toBe(
+      'Ada · 90%',
+    )
+
+    await wrapper.find('button.stop').trigger('click')
+    await flushPromises()
+    expect(stopTrack).toHaveBeenCalled()
+    expect(router.currentRoute.value.path).toBe('/camera/sessions/7')
+    wrapper.unmount()
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
 })

@@ -1,6 +1,7 @@
 import type {
   CameraConfig,
   CameraConfigInput,
+  CameraFrameResult,
   CameraSession,
   CameraSessionSummary,
   CameraSource,
@@ -84,4 +85,16 @@ export function getCameraStatus(): Promise<CameraSession | null> {
 
 export function sendPtz(command: PtzCommand): Promise<void> {
   return http.postJson<void>('/api/v1/camera/ptz', command)
+}
+
+export function uploadBrowserFrame(
+  sessionId: number,
+  frame: Blob,
+): Promise<CameraFrameResult> {
+  const form = new FormData()
+  form.append('frame', frame, 'frame.jpg')
+  return http.postForm<CameraFrameResult>(
+    `/api/v1/camera/sessions/${sessionId}/frame`,
+    form,
+  )
 }

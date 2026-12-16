@@ -3,7 +3,7 @@
 import asyncio
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response, status
+from fastapi import APIRouter, File, Query, Response, UploadFile, status
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import (
@@ -18,6 +18,8 @@ from app.models import CameraSession
 from app.schemas.camera import (
     CameraConfigIn,
     CameraConfigOut,
+    CameraFrameBox,
+    CameraFrameOut,
     CameraPersonOut,
     CameraSessionOut,
     CameraSessionSummary,
@@ -26,6 +28,7 @@ from app.schemas.camera import (
 )
 from app.schemas.common import Page
 from app.services import camera_config_service
+from app.services.analysis_service import decode_upload
 from app.services.camera_session_service import (
     CameraSessionManager,
     display_name,
@@ -157,6 +160,32 @@ def list_sessions(
         total=total,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.post("/sessions/{session_id}/frame")
+def post_browser_frame(
+    session_id: int,
+    db: DbSession,
+    manager: CameraManagerDep,
+    frame: Annotated[UploadFile, File()],
+) -> CameraFrameOut:
+    image = decode_upload(frame.file.read())
+    result = manager.process_browser_frame(db, session_id, image)
+    return CameraFrameOut(
+        width=result.width,
+        height=result.height,
+        boxes=[
+            CameraFrameBox(
+                x=box.x,
+                y=box.y,
+                w=box.w,
+                h=box.h,
+                label=box.label,
+                known=box.known,
+            )
+            for box in result.boxes
+        ],
     )
 
 

@@ -618,6 +618,23 @@
 
 ---
 
+---
+
+## ໄລຍະທີ 29 — ກ້ອງບຣາວເຊີ (ຫຼັງ MVP)
+
+**ໝາຍເຫດ:** ເພີ່ມ 2026-12-16 ຕາມຄຳຂໍຂອງຜູ້ໃຊ້: ໃຊ້ກ້ອງຂອງຄອມພິວເຕີອື່ນທີ່ເປີດເວັບໃນ LAN ເປັນແຫຼ່ງກ້ອງທີ່ສາມ (`browser`), ດ້ວຍ secure-context flag ຢູ່ບຣາວເຊີຂອງຄອມພິວເຕີທີ່ເບິ່ງ.
+
+- [x] **T-123** ຮ່າງຂໍ້ກຳນົດ ແລະ ການອອກແບບ: FR-047/FR-048, US-029, A-21, E-70..E-74, §2.18, §6.18; AD-34, §1.2.6, API #36, `CameraFrameOut`, component rows, `source` CHECK ລວມ `browser`, ຄວາມສ່ຽງ ແລະ Phase 29.
+  ສຳເລັດ (2026-12-16): ອັບເດດ `docs/requirements.md`, `docs/architecture.md`, `docs/task.md`; ບໍ່ມີການປ່ຽນໂຄດໃນຂັ້ນນີ້.
+- [x] **T-124** Backend: `source=browser` (manager ບໍ່ເປີດ stream/thread, `process_browser_frame` ໃຊ້ `_recognize` ຮ່ວມ), `POST /camera/sessions/{id}/frame` (multipart `frame` → `width/height/boxes`), migration rebuild CHECK ຂອງ `camera_sessions`, ທົດສອບ.
+  ສຳເລັດ (2026-12-16): `models/camera.py`/`schemas/camera.py` ຮັບ `browser`; `camera_session_service.py` (`SOURCES`, `_attach_browser`, `process_browser_frame`, `_recognize`, `info` connected, ບໍ່ມີ PTZ); `api/v1/camera.py` endpoint `/sessions/{id}/frame`; `db/init_db.py` `_rebuild_camera_sessions_for_browser_source`; tests ໃໝ່ໃນ `tests/api/test_camera.py` (frame/overlay/first-sighting/continue/PTZ 400/unknown) ແລະ `tests/unit/test_init_db.py`; **244 backend ຜ່ານ**, ruff ສະອາດ.
+- [x] **T-125** UI: ເພີ່ມແຫຼ່ງ "ກ້ອງບຣາວເຊີ" ໃນ `CameraNewView` (`getUserMedia`, `<video>`, ສົ່ງ frame ທຸກ ~0.4 s, SVG overlay, ຂໍ້ຄວາມເມື່ອບໍ່ມີສິດ/ບໍ່ມີກ້ອງ, ຢຸດ track ເມື່ອ stop/unmount, resume session browser), ປ້າຍແຫຼ່ງໃນ list/detail, types/api, tests.
+  ສຳເລັດ (2026-12-16): `types/camera.ts` (`CameraFrameBox`, `CameraFrameResult`, `browser`); `api/camera.ts` `uploadBrowserFrame`; `CameraNewView.vue` ສົ່ງ frame ແລະ ແຕ້ມ SVG overlay, ບໍ່ມີ PTZ/config Reolink; `CameraListView.vue`/`CameraDetailView.vue` ສະແດງ "ກ້ອງບຣາວເຊີ"; test ໃໝ່ໃນ `PagesFlow.spec.ts`; **148 frontend ຜ່ານ**, lint/build ສະອາດ.
+- [x] **T-126** ກວດກັບການທົດສອບອັດຕະໂນມັດ ແລະ ທົບທວນໄລຍະທີ 29.
+  ສຳເລັດ (2026-12-16): backend 244 ການທົດສອບ + ruff; frontend 148 ການທົດສອບ + lint + build ຜ່ານ. ການກວດດ້ວຍກ້ອງຈິງຜ່ານ LAN ດ້ວຍ browser flag ໃຫ້ຜູ້ໃຊ້ທົດສອບ (ບໍ່ໄດ້ກວດໃນ session ນີ້).
+
+---
+
 ## ການກວດການກວມຂໍ້ກຳນົດ
 
 | ຂໍ້ກຳນົດ | ໜ້າວຽກ |
@@ -651,6 +668,7 @@
 | FR-043 | T-115 |
 | FR-044 | T-116 |
 | FR-045, FR-046 | T-118, T-119, T-120 |
+| FR-047, FR-048 | T-124, T-125, T-126 |
 | NFR-001 | T-008, T-062 |
 | NFR-002 | T-059, T-060, T-061 |
 | NFR-004 | T-017, T-026, T-034 |

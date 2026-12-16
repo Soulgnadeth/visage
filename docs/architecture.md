@@ -169,6 +169,42 @@ sequenceDiagram
 - ເມນູໃນ header ຊີ້ໄປໜ້າລາຍການ ແລະ ຍັງເນັ້ນເມນູນັ້ນໃນເສັ້ນທາງຍ່ອຍ (prefix match ຕໍ່ເມນູ).
 - ຄົ້ນຫາ (FR-046): `GET /analyses?query=`, `GET /video-analyses?query=`, `GET /camera/sessions?query=` — ຄົ້ນຫາ `original_filename` ຫຼື `camera_sessions.name` ແບບ case-insensitive substring; trim ຊ່ອງວ່າງ = ບໍ່ກັ່ນຕອງ; escape `%`/`_` ໃນ LIKE; ການແບ່ງໜ້າ ແລະ `total` ນັບສະເພາະທີ່ກົງກັບ query.
 
+### 1.2.6 ຂະບວນການຫຼັກ: session ກ້ອງບຣາວເຊີ (FR-047, FR-048, ຫຼັງ MVP)
+
+```mermaid
+sequenceDiagram
+    participant B as Browser (CameraNewView)
+    participant A as API (/camera)
+    participant M as CameraSessionManager
+    participant E as FaceEngine
+    participant G as GalleryIndex
+    participant D as SQLite
+    B->>B: getUserMedia({video: true}) → <video> ສົດ (secure context ຫຼື flag)
+    B->>A: POST /camera/sessions {source: "browser", name?, category?}
+    A->>M: start browser session (ບໍ່ເປີດ stream/thread; ໜຶ່ງ session active)
+    loop ທຸກ ~0.4 s
+        B->>B: canvas → JPEG (ກວ້າງ ≤ 640 px)
+        B->>A: POST /camera/sessions/{id}/frame (multipart frame)
+        A->>M: process_browser_frame(db, id, image)
+        M->>E: detect + embed
+        E-->>M: faces + 512-d embeddings
+        M->>G: match(embeddings, threshold, category)
+        G-->>M: person ids or Unknown
+        M->>D: insert session_people ຄັ້ງທຳອິດດຽວ (AD-30)
+        A-->>B: {width, height, boxes[]{x,y,w,h,label,known}}
+        B->>B: SVG overlay ເທິງ <video>
+    end
+    B->>A: GET /camera/sessions/{id} (poll every 2 s)
+    A-->>B: people list + unknown counts + source
+    B->>A: POST /camera/sessions/{id}/stop
+    M->>D: ended_at, status = stopped
+```
+
+- `source = browser` ບໍ່ເປີດ RTSP/webcam ແລະ ບໍ່ມີ worker thread; `CameraSessionManager._attach_browser` ໂຫຼດ state (cache ຄົນທີ່ເຄີຍເຫັນ, threshold, scope) ແລະ `process_browser_frame` ແລ່ນ `_recognize` ດຽວກັນກັບ worker ພາຍໃຕ້ `_frame_lock`; ບໍ່ມີ MJPEG (`/camera/stream` → 404 ສຳລັບ browser).
+- ການສືບຕໍ່ session browser ເປີດ session ເດີມໂດຍບໍ່ເປີດກ້ອງຝັ່ງ server; ໜ້າ `/camera/new` ຂໍ `getUserMedia` ໃໝ່ ແລະ ເລີ່ມສົ່ງ frame ອີກຄັ້ງ.
+- ຟອນປ້າຍໃນ overlay ໃຊ້ CSS ຂອງແອັບ (Noto Serif Lao); ບໍ່ມີການແຕ້ມຝັ່ງ backend.
+- Secure context: `getUserMedia` ໃຊ້ໄດ້ເທິງ `https://` ຫຼື `localhost`; ສຳລັບ LAN HTTP ຜູ້ໃຊ້ເພີ່ມ `--unsafely-treat-insecure-origin-as-secure=<origin>` ໃນບຣາວເຊີຂອງຄອມພິວເຕີທີ່ເປີດເວັບ (A-21).
+
 ### 1.3 ການຕັດສິນອອກແບບຫຼັກ
 
 | ID | ການຕັດສິນ | ເຫດຜົນ / ການແລກປ່ຽນ |
@@ -207,6 +243,7 @@ sequenceDiagram
 
 | AD-32 | ໂຄງສ້າງ 3 ໜ້າຕໍ່ເມນູ (Phase 27): ແຕ່ລະເມນູ Analyze/Video/Camera ແຍກເປັນ **ລາຍການ → ສ້າງໃໝ່ → ລາຍລະອຽດ** ດ້ວຍເສັ້ນທາງໃນ §1.2.5; ປຸ່ມ "ໃໝ່" ແລະ "ກັບໄປລາຍການ" ໃນທຸກເມນູ; ຝ່າຍຫຼັງ `/analyses/:id` ຍັງຄົງເດີມ. | ສອດຄ່ອນ ແລະ ຂະຫຍາຍງ່າຍ; ແຕ່ລະຜົນມີ URL ຂອງຕົນ; ກົດ "ປະຫວັດຢູ່ລຸ່ມໜ້າ" ເດີມ (2026-12-11) ຖືກປ່ຽນແປງຕາມຄຳຂໍຜູ້ໃຊ້; ຕ້ອງແບ່ງ component ລາຍການ/ຄົ້ນຫາເພື່ອບໍ່ສຳເນົາ UI. |
 | AD-33 | ການຄົ້ນຫາປະຫວັດຝັ່ງ backend (Phase 27): ເພີ່ມ query param `query?` (string, ≤ 100, trim; ວ່າງ = ບໍ່ກັ່ນຕອງ) ໃນ `GET /analyses`, `GET /video-analyses`, `GET /camera/sessions`; ຄົ້ນຫາ `original_filename`/`name` ດ້ວຍ case-insensitive LIKE ແລະ escape `%`/`_`, ຮ່ວມກັບ pagination ເດີມ. | ຄົ້ນຫາທັງຖານບໍ່ແມ່ນພຽງໜ້າທີ່ໂຫຼດ; ຮູບແບບ response ບໍ່ປ່ຽນ; ຄົ້ນຫາຕາມຊື່ບຸກຄົນ/ວັນທີ ຢູ່ນອກຂອບເຂດ (A-20). |
+| AD-34 | **ກ້ອງບຣາວເຊີ (Phase 29)**: ແຫຼ່ງ `source = browser` ທີສາມ; ໜ້າເວັບຂໍກ້ອງດ້ວຍ `getUserMedia` ແລະ ສົ່ງ frame JPEG (≤ 640 px, ທຸກ ~0.4 s) ຜ່ານ `POST /camera/sessions/{id}/frame`; backend ບໍ່ເປີດ stream/thread ແລະ ແລ່ນ `_recognize` ດຽວກັນ (first-sighting, cache, scope, ຮູບຕັດ/frame); ຕອບ overlay ເປັນ JSON ໃຫ້ browser ແຕ້ມ SVG ເທິງ `<video>`; ບໍ່ມີ MJPEG/PTZ; ສືບຕໍ່ session ໂດຍບໍ່ເປີດກ້ອງຝັ່ງ server; LAN HTTP ຕ້ອງເປີດ browser flag (A-21). | ໃຊ້ກ້ອງຂອງຄອມພິວເຕີທີ່ເປີດເວັບໄດ້ໂດຍບໍ່ຕ້ອງ dependency ໃໝ່ (WebRTC/HTTPS); ໃຊ້ຮ່ວມ DB/ປະຫວັດ/CSV ເດີມ; ຂໍ້ຈຳກັດ: ຕ້ອງ secure context ຫຼື flag, ບໍ່ມີ PTZ, ການຮັບຮູ້ເປັນແບບ request/response ຕໍ່ frame. |
 
 ### 1.4 ລາຍການເທັກໂນໂລຊີ
 
@@ -241,7 +278,7 @@ sequenceDiagram
 | `VideoNewView` | ໜ້າອັບໂຫຼດວິດີໂອ (`/video/new`): ຕົວອັບໂຫຼດ + ໂຕເລືອກຂອບເຂດໝວດ; ສຳເລັດ → ໄປ `/video/:id`. | 019–020, 037, 045 |
 | `VideoDetailView` | ໜ້າລາຍລະອຽດ (`/video/:id`): ເຄື່ອງຫຼິ້ນ + SVG overlay ກອບອ້ອມ/ປ້າຍຕາມເວລາຫຼິ້ນ (ອັບເດດດ້ວຍ rAF) + ຫຼິ້ນອັດຕະໂນມັດສຽງປິດສຳລັບການວິເຄາະໃໝ່ + ລາຍຊື່ບຸກຄົນ/Unknown + ປຸ່ມລຶບ ແລະ "ກັບໄປລາຍການ". | 021, 041, 044, 045 |
 | `CameraListView` | ໜ້າລາຍການ session ກ້ອງ (`/camera`): ປະຫວັດ + ຄົ້ນຫາ + ປຸ່ມ "ໃໝ່" → `/camera/new`; ເປີດ → `/camera/sessions/:id`; ສືບຕໍ່/ລຶບ/CSV ຕາມເດີມ. | 027, 028, 032, 045, 046 |
-| `CameraNewView` | ໜ້າສ້າງ session ກ້ອງສົດ (`/camera/new`, resume session active ຜ່ານ `/camera/status`): ແຫຼ່ງກ້ອງ, ຊື່, ຂອບເຂດ, ສະຫຼຸບການຕັ້ງຄ່າ (Reolink), ເລີ່ມ/ຢຸດ, MJPEG, PTZ + ຄີບອດ (Reolink), ລາຍຊື່ສົດ; ຢຸດ → ໄປ `/camera/sessions/:id`. | 022–025, 030–031, 038–040, 045 |
+| `CameraNewView` | ໜ້າສ້າງ session ກ້ອງສົດ (`/camera/new`, resume session active ຜ່ານ `/camera/status`): ແຫຼ່ງກ້ອງ (`reolink`/`webcam`/`browser`), ຊື່, ຂອບເຂດ, ສະຫຼຸບການຕັ້ງຄ່າ (Reolink), ເລີ່ມ/ຢຸດ, MJPEG ຫຼື `<video>` ບຣາວເຊີ + SVG overlay, PTZ + ຄີບອດ (Reolink ເທົ່ານັ້ນ), ລາຍຊື່ສົດ; ຢຸດ → ໄປ `/camera/sessions/:id`. browser ສົ່ງ frame ທຸກ ~0.4 s ແລະ ຢຸດ track ເມື່ອ unmount. | 022–025, 030–031, 038–040, 045, 047–048 |
 | `CameraDetailView` | ໜ້າລາຍລະອຽດ session (`/camera/sessions/:id`): ລາຍຊື່ບຸກຄົນ, ຮູບຕັດ/thumbnail, CSV, ສືບຕໍ່ (ເອີ້ນ continue ແລ້ວໄປ `/camera/new`), ລຶບ ແລະ "ກັບໄປລາຍການ". | 027–029, 032–034, 040, 045 |
 | `SettingsView` | ແກ້ໄຂຂີດຈຳກັດການຈັບຄູ່; ບັນຈຸ `CameraConfigForm`; ສະແດງຄຳປະກາດດ້ານຈັນຍາບັນ. | 018, 030, NFR-005 |
 | `CameraConfigForm` | ຟອມ IP/user/password ຂອງກ້ອງ (password write-only, `password_set`). | 030 |
@@ -258,7 +295,7 @@ sequenceDiagram
 | **AnalysisService** | ປະສານງານ ການກວດສອບການອັບໂຫຼດ → engine → matching → ການເກັບ; ແກ້ໄຂປ້າຍ; ການລຶບ. |
 | **VideoService** | ກວດສອບວິດີໂອ, ຖອດລະຫັດ, ສຸ່ມ frame 3 fps (ຄ່າເລີ້ມຕົ້ນ), ເອີ້ນ engine + matching, ລວມຜົນຕໍ່ບຸກຄົນ, ບັນທຶກກອບອ້ອມຕໍ່ frame ໃນ `video_frames`/`video_boxes` (AD-28), ບັນທຶກ/ລຶບ. |
 | **CameraService** | ເປີດ RTSP (Reolink) ຫຼື webcam (OpenCV device index), ອ່ານ frame, ແຕ້ມ overlay ກອບອ້ອມ/ປ້າຍໃສ່ສຳເນົາ frame ກ່ອນ encode JPEG MJPEG (AD-29), ເຊື່ອມຕໍ່ຄືນ (Reolink), ແລະ ສົ່ງ ONVIF `ContinuousMove`/`Stop` (Reolink). |
-| **CameraSessionService** | ຄຸ້ມຄອງ thread ຂອງ session, ການຮັບຮູ້ຕາມໄລຍະ, ສົ່ງ overlay ກອບ/ປ້າຍໃຫ້ `CameraStream` ທຸກຮອບ (AD-29), ບັນທຶກ `session_people` ຄັ້ງທຳອິດດຽວ ແລະ cache ຄົນທີ່ເຄີຍເຫັນ (AD-30), ຮູບຕັດ + frame ຄັ້ງທຳອິດ, ສະຖານະ live, ການຢຸດ/ປ່ອຍກ້ອງ, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສ້າງ CSV; ອ່ານການຕັ້ງຄ່າກ້ອງຈາກ DB ສະເພາະແຫຼ່ງ `reolink`; ບັນທຶກ/ໃຊ້ `source` ຂອງ session (AD-27). |
+| **CameraSessionService** | ຄຸ້ມຄອງ thread ຂອງ session, ການຮັບຮູ້ຕາມໄລຍະ, ສົ່ງ overlay ກອບ/ປ້າຍໃຫ້ `CameraStream` ທຸກຮອບ (AD-29), ບັນທຶກ `session_people` ຄັ້ງທຳອິດດຽວ ແລະ cache ຄົນທີ່ເຄີຍເຫັນ (AD-30), ຮູບຕັດ + frame ຄັ້ງທຳອິດ, ສະຖານະ live, ການຢຸດ/ປ່ອຍກ້ອງ, ປະຫວັດ, ການສືບຕໍ່ session ເດີມ ແລະ ການສ້າງ CSV; ອ່ານການຕັ້ງຄ່າກ້ອງຈາກ DB ສະເພາະແຫຼ່ງ `reolink`; ບັນທຶກ/ໃຊ້ `source` ຂອງ session (AD-27); ສຳລັບ `browser` ບໍ່ມີ stream/thread — ປະມວນຜົນ frame ທີ່ສົ່ງມາດ້ວຍ `_recognize` ດຽວກັນ (AD-34). |
 | **CameraConfigService** | ອ່ານ/ຂຽນ `camera_ip`, `camera_user`, `camera_password` ໃນ `settings`; ລະຫັດຜ່ານ write-only. |
 | **PersonService** | CRUD ບຸກຄົນ ແລະ ຮູບອ້າງອິງ; ກວດສອບ "ໜ້າພໍດີໜຶ່ງໜ້າ" ແລະ ໝວດທີ່ມີຢູ່; ໂຫຼດດັດຊະນີຄັງຮູບໃໝ່. |
 | **CategoryService** | CRUD ໝວດ: ລາຍການ + ຈຳນວນຄົນ, ສ້າງ key ໃໝ່, ປ່ຽນຊື່ສະແດງ, ລຶບແບບບລັອກຖ້າມີຄົນໃຊ້. |
@@ -409,12 +446,12 @@ visage/
 | 17 | `GET /video-analyses` | ລາຍການການວິເຄາະວິດີໂອ, ໃໝ່ສຸດກ່ອນ. | `page`, `page_size`, `query?` (ຊື່ໄຟລ້ອມ) | ລາຍການສະຫຼຸບແບ່ງໜ້າ | 021, 046 |
 | 18 | `GET /video-analyses/{id}` | ໜຶ່ງການວິເຄາະວິດີໂອພ້ອມບຸກຄົນ ແລະ ກອບອ້ອມຕໍ່ frame. | – | ລາຍລະອຽດ (ພ້ອມ `width`/`height`, `frames[]`) | 021, 041 |
 | 19 | `DELETE /video-analyses/{id}` | ລຶບການວິເຄາະວິດີໂອ ແລະ ໄຟລ໌. | – | 204 | 021 |
-| 20 | `POST /camera/sessions` | ເລີ່ມ session ກ້ອງ (ພຽງໜຶ່ງ session). | `name?` (≤ 100 ຕົວອັກສອນ), `category?` (ວ່າງ = ທັງໝົດ), `source?` (`reolink` ຄ່າເລີ້ມຕົ້ນ \| `webcam`) | 201 ສະຖານະ session (ພ້ອມ `source`) | 022, 026, 038–040 |
+| 20 | `POST /camera/sessions` | ເລີ່ມ session ກ້ອງ (ພຽງໜຶ່ງ session). | `name?` (≤ 100 ຕົວອັກສອນ), `category?` (ວ່າງ = ທັງໝົດ), `source?` (`reolink` ຄ່າເລີ້ມຕົ້ນ \| `webcam` \| `browser`) | 201 ສະຖານະ session (ພ້ອມ `source`) | 022, 026, 038–040, 047 |
 | 21 | `POST /camera/sessions/{id}/stop` | ຢຸດ session, ຢຸດ PTZ (Reolink) ແລະ ປ່ອຍກ້ອງ/webcam. | – | ສະຖານະ session | 022 |
 | 22 | `GET /camera/sessions/{id}` | ສະຖານະ session + ລາຍຊື່ບຸກຄົນທີ່ຖືກຮັບຮູ້. | – | session ພ້ອມ `people[]` | 023, 024 |
 | 23 | `GET /camera/status` | session ທີ່ active ຫຼື null (ສຳລັບໂຫຼດໜ້າຄືນ). | – | session ຫຼື `null` | 022 |
-| 24 | `GET /camera/stream` | MJPEG ສົດຈາກກ້ອງ (`multipart/x-mixed-replace`); ກອບອ້ອມ/ປ້າຍຖືກແຕ້ມໃສ່ JPEG (AD-29). | – | ກະແສ JPEG | 022, 042 |
-| 25 | `POST /camera/ptz` | ເຄື່ອນ/ຢຸດ pan/tilt ຜ່ານ ONVIF (Reolink ເທົ່ານັ້ນ; session webcam → 400). | `direction` (left/right/up/down), `action` (start/stop), `speed` 0–1 | 204 | 025, 040 |
+| 24 | `GET /camera/stream` | MJPEG ສົດຈາກກ້ອງ (`multipart/x-mixed-replace`); ກອບອ້ອມ/ປ້າຍຖືກແຕ້ມໃສ່ JPEG (AD-29); ສະເພາະ `reolink`/`webcam` (browser → 404). | – | ກະແສ JPEG | 022, 042 |
+| 25 | `POST /camera/ptz` | ເຄື່ອນ/ຢຸດ pan/tilt ຜ່ານ ONVIF (Reolink ເທົ່ານັ້ນ; session webcam/browser → 400). | `direction` (left/right/up/down), `action` (start/stop), `speed` 0–1 | 204 | 025, 040 |
 | 26 | `GET /camera/sessions` | ປະຫວັດ session ໃໝ່ສຸດກ່ອນ. | `page`, `page_size`, `query?` (ຊື່ session) | ລາຍການສະຫຼຸບແບ່ງໜ້າ | 027, 046 |
 | 27 | `POST /camera/sessions/{id}/continue` | ເປີດ session ເດີມຄືນ (id/ຊື່ເດີມ). | – | ສະຖານະ session | 028 |
 | 28 | `GET /camera/sessions/{id}/export.csv` | ດາວໂຫຼດລາຍລະອຽດ session ເປັນ CSV. | – | `text/csv` (UTF-8 + BOM) | 029 |
@@ -425,6 +462,7 @@ visage/
 | 33 | `POST /categories` | ເພີ່ມໝວດ. | `name` | 201 ໝວດ | 035 |
 | 34 | `PATCH /categories/{id}` | ປ່ຽນຊື່ສະແດງ. | `name` | ໝວດ | 035 |
 | 35 | `DELETE /categories/{id}` | ລຶບໝວດທີ່ບໍ່ມີຄົນໃຊ້. | – | 204 (409 ຖ້າໃຊ້ຢູ່) | 035 |
+| 36 | `POST /camera/sessions/{id}/frame` | ສົ່ງ frame ຈາກກ້ອງບຣາວເຊີ ແລະ ຮັບກອບ overlay (session `browser` ທີ່ active ເທົ່ານັ້ນ; ອື່ນ → 400). | multipart `frame` (JPEG/PNG, ຂີດຈຳກັດອັບໂຫຼດ) | `{width, height, boxes[]{x,y,w,h,label,known}}` | 048 |
 | – | `GET /media/{path}` | ໄຟລ໌ຮູບສະຖິຕິ (ບໍ່ຢູ່ພາຍໃຕ້ `/api`). | – | ໄບຕ໌ຂອງຮູບ | 004, 010 |
 
 ### 4.3 ຮູບຮ່າງການຕອບສະໜອງຫຼັກ (ລາຍການຟິລດ໌)
@@ -453,8 +491,11 @@ visage/
 **ກອບໃນ frame ວິດີໂອ (VideoBox, Phase 24)**
 `x`, `y`, `w`, `h` (ພິກເຊວຂອງວິດີໂອຕົ້ນສະບັບ), `person_id` ຫຼື `null` (Unknown), `similarity` ຫຼື `null`
 
-**Session ກ້ອງ (CameraSession, Phase 12/13)**
-`id`, `name`, `source` (`reolink` ຫຼື `webcam`, Phase 23), `category_used` (key ຫຼື `null`), `status` (`active`, `stopped`), `started_at`, `ended_at`, `connected`, `people[]`, `unknown_current`, `unknown_sightings`
+**Session ກ້ອງ (CameraSession, Phase 12/13/29)**
+`id`, `name`, `source` (`reolink`, `webcam` ຫຼື `browser`), `category_used` (key ຫຼື `null`), `status` (`active`, `stopped`), `started_at`, `ended_at`, `connected`, `people[]`, `unknown_current`, `unknown_sightings`
+
+**Frame ກ້ອງບຣາວເຊີ (CameraFrameOut, Phase 29)**
+`width`, `height` (ພິກເຊວຂອງ frame ທີ່ສົ່ງມາ), `boxes[] {x, y, w, h, label, known}`
 
 **Session ສະຫຼຸບ (CameraSessionSummary, Phase 13)**
 `id`, `name`, `source`, `category_used`, `status`, `started_at`, `ended_at`, `people_count`
@@ -492,6 +533,7 @@ visage/
 - ການລຶບ session: ອະນຸຍາດສະເພາະ session ທີ່ຢຸດແລ້ວ (409 ຖ້າ active, 404 ຖ້າບໍ່ມີ); ແຖວ `session_people` ແລະ ຮູບຕັດ `sessions/{session_id}/` ຖືກລຶບ (E-39, E-40).
 - ການຄົ້ນຫາປະຫວັດ (AD-33): `query?` ໃນ #3/#17/#26, trim ແລະ ຈຳກັດ ≤ 100; ວ່າງ = ບໍ່ກັ່ນຕອງ (E-66); ກັ່ນຕອງ `original_filename` ຫຼື `camera_sessions.name` ດ້ວຍ `LIKE` case-insensitive ແລະ escape `%`/`_` (E-67); `total` ນັບສະເພາະທີ່ກົງ (E-68); ຜົນວ່າງສົ່ງ `items: []`. ໜ້າ UI reset ໜ້າ 1 ເມື່ອຄົ້ນຫາ (E-69).
 - ຮູບຕັດ ແລະ frame (AD-23/AD-24, ປ່ຽນແປງໂດຍ AD-30): ໜຶ່ງໄຟລ໌ແຕ່ລະຊະນິດຕໍ່ຄົນຕໍ່ session ຈາກການຈັບຄູ່ **ຄັ້ງທຳອິດ**; ບໍ່ມີການແທນເມື່ອຄະແນນດີຂຶ້ນ; ຖ້າ commit ລົ້ມເຫຼວ ລຶບໄຟລ໌ໃໝ່ (E-41). Unknown ບໍ່ມີໄຟລ໌; ລຶບບຸກຄົນບໍ່ລຶບຮູບໃນ session.
+- ກ້ອງບຣາວເຊີ (AD-34): `source = browser` ບໍ່ເປີດ stream/thread; frame ທີ່ສົ່ງຜ່ານ #36 ຖືກປະມວນຜົນແບບ synchronous ດ້ວຍ `_recognize` ດຽວກັນ (first-sighting, cache, scope, ຮູບຕັດ/frame); ຕອບ `boxes` ໃນພິກເຊວຂອງ frame; session ອື່ນ ຫຼື ຢຸດແລ້ວ → 400 (E-72); ບໍ່ມີໃບໜ້າ → `boxes: []` (E-74); ການສືບຕໍ່ບໍ່ເປີດກ້ອງຝັ່ງ server; ບໍ່ມີ PTZ (400) ແລະ ບໍ່ມີ MJPEG (404); ຕ້ອງ secure context ຫຼື flag (A-21, E-70/E-71).
 - ກ້ອງຄອມພິວເຕີ (AD-27): `source` ໃນ `POST /camera/sessions` (ຄ່າເລີ້ມຕົ້ນ `reolink`; ຄ່າອື່ນ → 422, E-54); `webcam` ເປີດດ້ວຍ OpenCV index ຈາກ `VISAGE_WEBCAM_INDEX` (ຄ່າເລີ້ມຕົ້ນ 0), ບໍ່ອ່ານ `camera_*` settings; ເປີດບໍ່ໄດ້ → 503 `CAMERA_UNAVAILABLE` (E-50); `POST /camera/ptz` ຂະນະ session webcam → 400 `BAD_REQUEST` (E-51); ການສືບຕໍ່ໃຊ້ `source` ເດີມ (E-52); ປ່ອຍ webcam ຕອນຢຸດ/shutdown (NFR-016).
 - ກອບອ້ອມວິດີໂອ (AD-28): ແຕ່ລະ frame ທີ່ສຸ່ມມີແຖວ `video_frames` ແມ້ກະທັ້ງບໍ່ມີກອບ (`boxes: []`, E-58); ກອບຖືກປັບເປັນພິກເຊວວິດີໂອຕົ້ນສະບັບ (E-59); ຕັດຕາມ `max_faces` (E-55); ບຸກຄົນຖືກລຶບ → `person_id = NULL` (E-57); ແຖວເກົ່າ → `frames: []` (E-56); overlay ໃຊ້ frame ທີ່ສຸ່ມຫຼ້າສຸດທີ່ `time_ms ≤ currentTime` (E-60).
 - ກອບອ້ອມກ້ອງ (AD-29): overlay ຖືກແຕ້ມໃສ່ JPEG MJPEG ເທົ່ານັ້ນ; ປ້າຍ `ຊື່ · XX%` (ຂຽວ) / `ບໍ່ຮູ້ຈັກ` (ແດງ); ລ້າງເມື່ອຂາດສະຕຣີມ ຫຼື ຂະໜາດ frame ບໍ່ກົງ (E-61); ບໍ່ພົບຟອນລາວ → OpenCV `putText` (E-62).
@@ -744,7 +786,7 @@ erDiagram
 |---|---|---|
 | id | INTEGER | PK |
 | name | TEXT | NULL — ຊື່ session; NULL → ສະແດງ `Session #<id>` |
-| source | TEXT | NOT NULL, DEFAULT `'reolink'`, CHECK ໃນ (`reolink`, `webcam`) — ແຫຼ່ງກ້ອງ (AD-27, Phase 23) |
+| source | TEXT | NOT NULL, DEFAULT `'reolink'`, CHECK ໃນ (`reolink`, `webcam`, `browser`) — ແຫຼ່ງກ້ອງ (AD-27, Phase 23; `browser` Phase 29) |
 | category_used | TEXT | NULL — key ໝວດຂອງ scope; NULL = ທັງໝົດ (AD-26) |
 | started_at | DATETIME | NOT NULL, ມີດັດຊະນີ |
 | ended_at | DATETIME | NULL |
@@ -836,6 +878,8 @@ backend/storage/
 | 25 | ບັນທຶກຄັ້ງທຳອິດໃນ session ກ້ອງ (ຫຼັງ MVP) | ແຕ່ລະຄົນບັນທຶກຄັ້ງທຳອິດດຽວ, ບໍ່ອັບເດດ, overlay ຈາກ cache (T-115). |
 | 26 | ຄວາມລຽນຂອງກອບ ແລະ autoplay (ຫຼັງ MVP) | ວິດີໂອ 3 fps, ກ້ອງ 0.4 s, overlay rAF, ຫຼິ້ນ muted ອັດຕະໂນມັດ (T-116). |
 | 27 | ສາມໜ້າຕໍ່ເມນູ ແລະ ການຄົ້ນຫາ (ຫຼັງ MVP) | ລາຍການ/ສ້າງໃໝ່/ລາຍລະອຽດ ສຳລັບ Analyze, Video, Camera; `query?` ຝັ່ງ backend (T-117..T-120). |
+| 28 | ໜ້າຫຼັກແບບກາດ ແລະ MIT (ຫຼັງ MVP) | ກາດ 6 ເມນູ, footer MIT License, ຈັນຍາບັນຢູ່ About (T-121..T-122). |
+| 29 | ກ້ອງບຣາວເຊີ (ຫຼັງ MVP) | ແຫຼ່ງ `browser` ດ້ວຍ `getUserMedia` + `POST .../frame` + SVG overlay (T-123..T-126). |
 
 ---
 
@@ -867,4 +911,6 @@ backend/storage/
 | `video_frames`/`video_boxes` ສຳລັບການວິເຄາະເກົ່າ | ບໍ່ມີ overlay | ຕາຕະລາງໃໝ່ຖືກສ້າງດ້ວຍ `create_all`; ແຖວເກົ່າມີ `frames: []` (E-56); `video_analyses.width/height` ເພີ່ມແບບ idempotent (NULL). |
 | ແຍກໜ້າເປັນ 3 ໜ້າ/ເມນູ | ການນຳທາງຊັບຊ້ອນ ຫຼື ເສຍທາງເດີມ | ຮັກສາ `/analyses/:id` ແລະ ເພີ່ມ redirect/route ສຳລັບ path ເດີມ; ແບ່ງ component ລາຍການ/ຄົ້ນຫາໃຊ້ຮ່ວມ; ທົດສອບ route ໃນ T-119/T-120. |
 | LIKE wildcard ໃນ query ຜູ້ໃຊ້ | ຄົ້ນຫາຜິດ ຫຼື ຊ້າ | escape `%`/`_` ແລະ ໃຊ້ bound parameter; ທົດສອບ E-67. |
+| ກ້ອງບຣາວເຊີຖືກບລັອກໃນ LAN HTTP | ເປີດກ້ອງບໍ່ໄດ້ | ສະແດງຂໍ້ຄວາມແນະນຳ https/localhost ຫຼື flag `--unsafely-treat-insecure-origin-as-secure` (A-21, E-70); UI ບໍ່ສ້າງ session ຈົນກວ່າກ້ອງຈະເປີດໄດ້ (E-71). |
+| CHECK ເກົ່າຂອງ `camera_sessions.source` ບໍ່ມີ `browser` | ເລີ່ມ session browser ລົ້ມ | rebuild ຕາຕະລາງແບບ idempotent ໃນ `init_db` ເມື່ອພົບ CHECK ແຄບ, ຮັກສາແຖວເດີມ ແລະ ກວດ `foreign_key_check`. |
 | ຮູບທົດສອບມີລິຂະສິດ ຫຼື ເປັນສ່ວນຕົວ | ບັນຫາທາງກົດໝາຍ / ຈັນຍາບັນ | ໃຊ້ຮູບທີ່ມີລິຂະສິດ ຫຼື ສ້າງເອງ; ບັນທຶກແຫຼ່ງໃນ `eval/README.md`; ເກັບຂໍ້ມູນທີ່ບໍ່ມີລິຂະສິດອອກຈາກ Git. |

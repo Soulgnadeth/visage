@@ -33,7 +33,7 @@ class CameraSession(Base):
             name="ck_camera_sessions_status",
         ),
         CheckConstraint(
-            "source IN ('reolink', 'webcam')",
+            "source IN ('reolink', 'webcam', 'browser')",
             name="ck_camera_sessions_source",
         ),
     )
